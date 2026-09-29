@@ -1,0 +1,25 @@
+{
+  "name": "tracely",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "shared",
+    "companion",
+    "extension"
+  ],
+  "scripts": {
+    "build": "npm run build -w @tracely/companion && npm run build -w @tracely/extension",
+    "test": "npm run test --workspaces --if-present",
+    "typecheck": "tsc -p shared && tsc -p companion && tsc -p extension",
+    "install-host": "node companion/dist/install-host.js",
+    "setup": "sh scripts/install.sh",
+    "package:extension": "sh scripts/package-extension.sh",
+    "package:macos": "sh scripts/build-macos-pkg.sh",
+    "eval:real": "node eval/run.mjs",
+    "eval:ranges": "esbuild eval/function-ranges.ts --bundle --platform=node --format=esm --external:@vscode/tree-sitter-wasm --outfile=companion/.ranges.mjs --log-level=warning && node companion/.ranges.mjs; rm -f companion/.ranges.mjs"
+  },
+  "devDependencies": {
+    "typescript": "~5.6.3",
+    "vitest": "~2.1.9"
+  }
+}

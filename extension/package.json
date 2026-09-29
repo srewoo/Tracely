@@ -1,0 +1,24 @@
+{
+  "name": "@tracely/extension",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vite build",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@preact/signals": "^2.0.0",
+    "@tracely/shared": "0.2.0",
+    "preact": "^10.25.0",
+    "zod": "~3.25.76"
+  },
+  "devDependencies": {
+    "@babel/core": "^7.26.0",
+    "@preact/preset-vite": "^2.10.0",
+    "@testing-library/preact": "^3.2.4",
+    "@types/chrome": "~0.1.43",
+    "jsdom": "~25.0.1",
+    "vite": "~5.4.21"
+  }
+}

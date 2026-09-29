@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- Toolbar sizes (16–48px): full-bleed tile, thicker strokes, no halo. -->
+  <rect width="32" height="32" rx="8" fill="#212B35"/>
+  <path d="M8.5 10 H13 Q17 10 17 14 V18 Q17 22 21 22" fill="none" stroke="#DCE3EA" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="8.5" cy="10" r="2.6" fill="#DCE3EA"/>
+  <circle cx="22.5" cy="22" r="4" fill="#7FA6EE"/>
+</svg>

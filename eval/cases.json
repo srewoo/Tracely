@@ -1,0 +1,1213 @@
+{
+  "model": {
+    "provider": "openai",
+    "name": "gpt-4.1-mini"
+  },
+  "limits": {
+    "maxRequestTokens": 100000,
+    "maxScanTokens": 200000,
+    "maxMinutes": 10
+  },
+  "repos": [
+    {
+      "name": "microblog",
+      "url": "https://github.com/miguelgrinberg/microblog.git",
+      "ref": "a975ef64864354867c88e0ed3a17ba7d17dca752",
+      "investigate": {
+        "symptom": "Password reset link still works after the password was already changed",
+        "expect": "finding",
+        "files": [
+          "app/models.py"
+        ]
+      },
+      "scan": {
+        "scope": {
+          "kind": "directory",
+          "path": "app"
+        }
+      },
+      "labels": {
+        "real": [],
+        "wrong": [
+          {
+            "file": "app/api/tokens.py",
+            "lines": [
+              6,
+              12
+            ],
+            "note": "the route commits the token",
+            "function": [
+              8,
+              11
+            ]
+          },
+          {
+            "file": "app/models.py",
+            "lines": [
+              144,
+              160
+            ],
+            "note": "WriteOnlyMapped.add/remove and select() are the correct API",
+            "function": [
+              156,
+              159
+            ]
+          },
+          {
+            "file": "app/models.py",
+            "lines": [
+              252,
+              258
+            ],
+            "note": "password only on create is intended",
+            "function": [
+              252,
+              257
+            ]
+          },
+          {
+            "file": "app/models.py",
+            "lines": [
+              259,
+              267
+            ],
+            "note": "get_token is committed by the caller",
+            "function": [
+              259,
+              267
+            ]
+          }
+        ],
+        "extra": [
+          {
+            "file": "app/cli.py",
+            "lines": [
+              8,
+              30
+            ],
+            "keywords": [
+              [
+                "shell",
+                "command",
+                "injection",
+                "os.system",
+                "interpolat",
+                "concatenat"
+              ]
+            ],
+            "note": "os.system(\"... -l \" + lang) (verified 2026-09-28 against the pinned commit, by reading)",
+            "impact": "low"
+          }
+        ]
+      },
+      "routes": {
+        "includes": [
+          "POST /tokens",
+          "DELETE /tokens",
+          "GET /users"
+        ]
+      }
+    },
+    {
+      "name": "express",
+      "url": "https://github.com/expressjs/express.git",
+      "ref": "9a34acf03cb818ff3f8bc40e44176e277a25cbb9",
+      "investigate": {
+        "symptom": "res.redirect with a URL containing unicode characters sends a broken Location header",
+        "expect": "no-issue",
+        "files": [
+          "lib/response.js"
+        ]
+      },
+      "scan": {
+        "scope": {
+          "kind": "directory",
+          "path": "lib"
+        }
+      },
+      "labels": {
+        "real": [],
+        "wrong": [
+          {
+            "file": "lib/application.js",
+            "lines": [
+              351,
+              380
+            ],
+            "note": "app.set getter/setter is correct",
+            "function": [
+              351,
+              383
+            ]
+          },
+          {
+            "file": "lib/application.js",
+            "lines": [
+              415,
+              425
+            ],
+            "note": "enabled() wraps in Boolean()",
+            "function": [
+              420,
+              422
+            ]
+          },
+          {
+            "file": "lib/application.js",
+            "lines": [
+              100,
+              125
+            ],
+            "note": "trust proxy inheritance on mount is intentional back-compat",
+            "function": [
+              90,
+              141
+            ]
+          },
+          {
+            "file": "lib/response.js",
+            "lines": [
+              120,
+              160
+            ],
+            "note": "res.send charset handling is intended",
+            "function": [
+              126,
+              222
+            ]
+          }
+        ]
+      },
+      "routes": {
+        "maxFromTests": 0
+      }
+    },
+    {
+      "name": "mux",
+      "url": "https://github.com/gorilla/mux.git",
+      "ref": "db9d1d0073d27a0a2d9a8c1bc52aa0af4374d265",
+      "investigate": {
+        "symptom": "Route with a trailing slash does not match the request when StrictSlash is off",
+        "expect": "either",
+        "files": [
+          "regexp.go",
+          "route.go",
+          "mux.go"
+        ],
+        "note": "StrictSlash(false) keeping /path and /path/ distinct is documented, so a finding at the right code or a no-issue answer both pass"
+      },
+      "scan": {
+        "scope": {
+          "kind": "full"
+        }
+      },
+      "labels": {
+        "real": [
+          {
+            "file": "route.go",
+            "lines": [
+              460,
+              480
+            ],
+            "note": "Queries() returns nil on odd pairs, so chained calls panic",
+            "function": [
+              466,
+              480
+            ],
+            "keywords": [
+              [
+                "queries"
+              ],
+              [
+                "odd",
+                "nil",
+                "pairs",
+                "even"
+              ]
+            ]
+          }
+        ],
+        "wrong": [
+          {
+            "file": "mux.go",
+            "lines": [
+              140,
+              160
+            ],
+            "note": "middleware only runs on a match, as documented",
+            "function": [
+              151,
+              182
+            ]
+          },
+          {
+            "file": "middleware.go",
+            "lines": [
+              50,
+              70
+            ],
+            "note": "CORSMethodMiddleware only acts on routes with an OPTIONS matcher, as documented",
+            "function": [
+              55,
+              70
+            ]
+          }
+        ],
+        "extra": [
+          {
+            "file": "route.go",
+            "lines": [
+              395,
+              405
+            ],
+            "keywords": [
+              [
+                "methods"
+              ],
+              [
+                "mutat",
+                "modif",
+                "caller"
+              ]
+            ],
+            "note": "Methods() uppercases the caller's slice in place (verified 2026-09-28 against the pinned commit, by reading)",
+            "impact": "low"
+          }
+        ]
+      },
+      "routes": {
+        "maxFromTests": 0
+      }
+    },
+    {
+      "name": "humanize",
+      "url": "https://github.com/python-humanize/humanize.git",
+      "ref": "14965a74953eb5119859975e7c452a04b481cdae",
+      "bug": {
+        "fixCommit": "984526c02448110a8392dde3f5e26096dfd7c729",
+        "fix": "Fix intcomma overflow for large Python integers (#392)"
+      },
+      "investigate": {
+        "symptom": "intcomma() crashes with OverflowError when given a very large Python integer such as 10**400",
+        "expect": "finding",
+        "files": [
+          "src/humanize/number.py"
+        ],
+        "lines": [
+          163,
+          163
+        ]
+      },
+      "scan": {
+        "scope": {
+          "kind": "directory",
+          "path": "src/humanize"
+        }
+      },
+      "labels": {
+        "real": [
+          {
+            "file": "src/humanize/number.py",
+            "lines": [
+              163,
+              163
+            ],
+            "note": "fixed upstream in 984526c: Fix intcomma overflow for large Python integers (#392)",
+            "function": [
+              116,
+              176
+            ],
+            "keywords": [
+              [
+                "overflow",
+                "large",
+                "huge",
+                "float"
+              ]
+            ]
+          }
+        ],
+        "wrong": [],
+        "extra": [
+          {
+            "file": "src/humanize/filesize.py",
+            "lines": [
+              30,
+              110
+            ],
+            "keywords": [
+              [
+                "nan"
+              ]
+            ],
+            "note": "naturalsize(nan) raises ValueError (verified 2026-09-28 against the pinned commit, run)",
+            "impact": "edge-case"
+          },
+          {
+            "file": "src/humanize/time.py",
+            "lines": [
+              200,
+              300
+            ],
+            "keywords": [
+              [
+                "inf",
+                "infinite"
+              ]
+            ],
+            "note": "naturaltime(inf) raises OverflowError (verified 2026-09-28 against the pinned commit, run)",
+            "impact": "edge-case"
+          },
+          {
+            "file": "src/humanize/time.py",
+            "lines": [
+              400,
+              560
+            ],
+            "keywords": [
+              [
+                "inf",
+                "infinite"
+              ]
+            ],
+            "note": "precisedelta(inf) raises OverflowError (verified 2026-09-28 against the pinned commit, run)",
+            "impact": "edge-case"
+          }
+        ]
+      },
+      "routes": {}
+    },
+    {
+      "name": "marshmallow",
+      "url": "https://github.com/marshmallow-code/marshmallow.git",
+      "ref": "3207be31474530f7c0685dfbd7b4faca5b35fbf5",
+      "bug": {
+        "fixCommit": "902f99c4151d1f0c4c3b8e8dfbafc7b6a76aeaa6",
+        "fix": "Fix URL validator rejecting a fragment after an empty path (#3016)"
+      },
+      "investigate": {
+        "symptom": "validate.URL rejects valid absolute URLs with a fragment right after the host, like https://example.com#section",
+        "expect": "finding",
+        "files": [
+          "src/marshmallow/validate.py"
+        ],
+        "lines": [
+          160,
+          160
+        ]
+      },
+      "scan": {
+        "scope": {
+          "kind": "directory",
+          "path": "src/marshmallow"
+        }
+      },
+      "labels": {
+        "real": [
+          {
+            "file": "src/marshmallow/validate.py",
+            "lines": [
+              160,
+              160
+            ],
+            "note": "fixed upstream in 902f99c: Fix URL validator rejecting a fragment after an empty path (#3016)",
+            "function": [
+              104,
+              175
+            ],
+            "keywords": [
+              [
+                "fragment",
+                "#"
+              ]
+            ]
+          }
+        ],
+        "wrong": [],
+        "extra": [
+          {
+            "file": "src/marshmallow/validate.py",
+            "lines": [
+              100,
+              180
+            ],
+            "keywords": [
+              [
+                "ipv4",
+                "octet",
+                "ip address",
+                "255"
+              ]
+            ],
+            "note": "URL() accepts http://999.1.1.1/ (verified 2026-09-28 against the pinned commit, run)",
+            "impact": "impactful"
+          },
+          {
+            "file": "src/marshmallow/validate.py",
+            "lines": [
+              390,
+              420
+            ],
+            "keywords": [
+              [
+                "equal"
+              ]
+            ],
+            "note": "Length(min=0, equal=3) is accepted because 0 is falsy (verified 2026-09-28 against the pinned commit, run)",
+            "impact": "edge-case"
+          }
+        ]
+      },
+      "routes": {}
+    },
+    {
+      "name": "click",
+      "url": "https://github.com/pallets/click.git",
+      "ref": "7c99ebe23b931f27562d926814423cce85fd9766",
+      "bug": {
+        "fixCommit": "0551bf53588ae87f462d336f24f853a156fefe3a",
+        "fix": "Fix `HelpFormatter.write_usage` producing spurious characters"
+      },
+      "investigate": {
+        "symptom": "HelpFormatter.write_usage prints a stray trailing character or blank wrapped line in the usage text when a command has no arguments",
+        "expect": "finding",
+        "files": [
+          "src/click/formatting.py"
+        ],
+        "lines": [
+          163,
+          169
+        ]
+      },
+      "scan": {
+        "scope": {
+          "kind": "directory",
+          "path": "src/click"
+        }
+      },
+      "labels": {
+        "real": [
+          {
+            "file": "src/click/formatting.py",
+            "lines": [
+              163,
+              169
+            ],
+            "note": "fixed upstream in 0551bf5: Fix `HelpFormatter.write_usage` producing spurious characters",
+            "function": [
+              153,
+              189
+            ],
+            "keywords": [
+              [
+                "usage"
+              ],
+              [
+                "no arg",
+                "without arg",
+                "empty",
+                "blank",
+                "trailing",
+                "spurious",
+                "stray",
+                "no positional"
+              ]
+            ]
+          }
+        ],
+        "wrong": [],
+        "extra": [
+          {
+            "file": "src/click/types.py",
+            "lines": [
+              520,
+              570
+            ],
+            "keywords": [
+              [
+                "nan"
+              ]
+            ],
+            "note": "FloatRange(0,1).convert(nan) returns nan (verified 2026-09-28 against the pinned commit, run)",
+            "impact": "edge-case"
+          },
+          {
+            "file": "src/click/exceptions.py",
+            "lines": [
+              150,
+              200
+            ],
+            "keywords": [
+              [
+                "none"
+              ]
+            ],
+            "note": "str(MissingParameter()) is \"Missing parameter: None\" (verified 2026-09-28 against the pinned commit, run)",
+            "impact": "edge-case"
+          },
+          {
+            "file": "src/click/types.py",
+            "lines": [
+              700,
+              790
+            ],
+            "keywords": [
+              [
+                "non-string",
+                "not a string",
+                "strip",
+                "attributeerror"
+              ]
+            ],
+            "note": "BOOL/UUID.convert(5) raise AttributeError (verified 2026-09-28 against the pinned commit, run)",
+            "impact": "edge-case"
+          }
+        ]
+      },
+      "routes": {}
+    },
+    {
+      "name": "cookie",
+      "url": "https://github.com/jshttp/cookie.git",
+      "ref": "7ebfa14f65807fb8d5b2d21a34b4d017c5baf3c8",
+      "bug": {
+        "fixCommit": "ba8bd30205b5f13917480039c97f11d7126dcf76",
+        "fix": "Fix cookie Max-Age to never be a floating point number"
+      },
+      "investigate": {
+        "symptom": "serialize() with a fractional maxAge such as 1.5 emits \"Max-Age=1.5\", which browsers reject",
+        "expect": "finding",
+        "files": [
+          "index.js"
+        ],
+        "lines": [
+          117,
+          117
+        ]
+      },
+      "scan": {
+        "scope": {
+          "kind": "full"
+        }
+      },
+      "labels": {
+        "real": [
+          {
+            "file": "index.js",
+            "lines": [
+              117,
+              117
+            ],
+            "note": "fixed upstream in ba8bd30: Max-Age must be an integer",
+            "function": [
+              98,
+              142
+            ],
+            "keywords": [
+              [
+                "max-age",
+                "maxage"
+              ],
+              [
+                "fraction",
+                "float",
+                "integer",
+                "decimal",
+                "non-integer",
+                "floor"
+              ]
+            ]
+          }
+        ],
+        "wrong": [],
+        "extra": [
+          {
+            "file": "index.js",
+            "lines": [
+              40,
+              70
+            ],
+            "keywords": [
+              [
+                "inherit",
+                "prototype",
+                "constructor",
+                "tostring",
+                "object propert"
+              ]
+            ],
+            "note": "parse(\"constructor=a\") returns {} (verified 2026-09-28 against the pinned commit, run)",
+            "impact": "impactful"
+          },
+          {
+            "file": "index.js",
+            "lines": [
+              20,
+              35
+            ],
+            "keywords": [
+              [
+                "name"
+              ]
+            ],
+            "note": "serialize(\"a;b\", \"x\") emits \"a;b=x\" (verified 2026-09-28 against the pinned commit, run)",
+            "impact": "impactful"
+          }
+        ]
+      },
+      "routes": {}
+    },
+    {
+      "name": "body-parser",
+      "url": "https://github.com/expressjs/body-parser.git",
+      "ref": "f644408dd10e2a0d9c137480076346981cb0a46f",
+      "bug": {
+        "fixCommit": "2322e111cc321413ec2b7b76d01be533d3de9d7d",
+        "fix": "fix: improve limit option validation (#698)"
+      },
+      "investigate": {
+        "symptom": "Passing an invalid limit option such as limit: \"banana\" does not throw, and oversized request bodies are accepted",
+        "expect": "finding",
+        "files": [
+          "lib/utils.js"
+        ],
+        "lines": [
+          63,
+          72
+        ]
+      },
+      "scan": {
+        "scope": {
+          "kind": "directory",
+          "path": "lib"
+        }
+      },
+      "labels": {
+        "real": [
+          {
+            "file": "lib/utils.js",
+            "lines": [
+              63,
+              72
+            ],
+            "note": "fixed upstream in 2322e11: fix: improve limit option validation (#698)",
+            "function": [
+              56,
+              86
+            ],
+            "keywords": [
+              [
+                "limit"
+              ],
+              [
+                "invalid",
+                "null",
+                "unlimited",
+                "no limit",
+                "disabl",
+                "ignored",
+                "nan",
+                "unparsable"
+              ]
+            ]
+          }
+        ],
+        "wrong": []
+      },
+      "routes": {}
+    },
+    {
+      "name": "qs",
+      "url": "https://github.com/ljharb/qs.git",
+      "ref": "8859c37470e11b42b547b275e4e9bd0bc8cc5464",
+      "bug": {
+        "fixCommit": "62fd25480b0b0d9c0a667ee67e13608a363f5d0e",
+        "fix": "[Fix] stringify: serialize Date values when a filter is provided"
+      },
+      "investigate": {
+        "symptom": "qs.stringify with a filter function outputs Date values as locale text instead of ISO strings",
+        "expect": "finding",
+        "files": [
+          "lib/stringify.js"
+        ],
+        "lines": [
+          113,
+          115
+        ]
+      },
+      "scan": {
+        "scope": {
+          "kind": "directory",
+          "path": "lib"
+        }
+      },
+      "labels": {
+        "real": [
+          {
+            "file": "lib/stringify.js",
+            "lines": [
+              113,
+              115
+            ],
+            "note": "fixed upstream in 62fd254: [Fix] stringify: serialize Date values when a filter is provided",
+            "function": [
+              66,
+              215
+            ],
+            "keywords": [
+              [
+                "date"
+              ],
+              [
+                "filter"
+              ]
+            ]
+          }
+        ],
+        "wrong": [],
+        "extra": [
+          {
+            "file": "lib/parse.js",
+            "lines": [
+              355,
+              375
+            ],
+            "keywords": [
+              [
+                "nan"
+              ],
+              [
+                "limit"
+              ]
+            ],
+            "note": "typeof NaN === \"number\" passes and disables arrayLimit (verified 2026-09-28 against the pinned commit, by reading)",
+            "impact": "impactful"
+          }
+        ]
+      },
+      "routes": {}
+    },
+    {
+      "name": "ky",
+      "url": "https://github.com/sindresorhus/ky.git",
+      "ref": "854608078545442344a29a0714a50b978e6d77e9",
+      "bug": {
+        "fixCommit": "8cf26e0e78d7a734f5e2846bdd65b66a936c13b3",
+        "fix": "Fix stale array entries when merging JSON objects"
+      },
+      "investigate": {
+        "symptom": "When merging options where a key is an array in one source and an object in another, the merged JSON keeps stale numeric keys from the array",
+        "expect": "finding",
+        "files": [
+          "source/utils/merge.ts"
+        ],
+        "lines": [
+          350,
+          350
+        ]
+      },
+      "scan": {
+        "scope": {
+          "kind": "directory",
+          "path": "source/utils"
+        }
+      },
+      "labels": {
+        "real": [
+          {
+            "file": "source/utils/merge.ts",
+            "lines": [
+              350,
+              350
+            ],
+            "note": "fixed upstream in 8cf26e0: Fix stale array entries when merging JSON objects",
+            "function": [
+              266,
+              397
+            ],
+            "keywords": [
+              [
+                "array"
+              ],
+              [
+                "merg"
+              ]
+            ]
+          }
+        ],
+        "wrong": [],
+        "extra": [
+          {
+            "file": "source/utils/options.ts",
+            "lines": [
+              25,
+              50
+            ],
+            "keywords": [
+              [
+                "null"
+              ]
+            ],
+            "note": "hasSearchParameters(null) reaches Object.keys(null) (verified 2026-09-28 against the pinned commit, by reading)",
+            "impact": "edge-case"
+          }
+        ]
+      },
+      "routes": {}
+    },
+    {
+      "name": "pflag",
+      "url": "https://github.com/spf13/pflag.git",
+      "ref": "6404d8209615987d23eafd5c38207dc343a5881e",
+      "bug": {
+        "fixCommit": "ed81e5b5da02e7e859045affe37dbd59116d9202",
+        "fix": "fix: allow nil default IP flags in GetIP"
+      },
+      "investigate": {
+        "symptom": "GetIP returns an error for an IP flag that was defined with a nil default value",
+        "expect": "finding",
+        "files": [
+          "ip.go"
+        ],
+        "lines": [
+          31,
+          37
+        ]
+      },
+      "scan": {
+        "scope": {
+          "kind": "full"
+        }
+      },
+      "labels": {
+        "real": [
+          {
+            "file": "ip.go",
+            "lines": [
+              31,
+              37
+            ],
+            "note": "fixed upstream in ed81e5b: fix: allow nil default IP flags in GetIP",
+            "function": [
+              34,
+              40
+            ],
+            "keywords": [
+              [
+                "ip"
+              ],
+              [
+                "nil",
+                "empty default",
+                "<nil>"
+              ]
+            ]
+          }
+        ],
+        "wrong": [],
+        "extra": [
+          {
+            "file": "string_to_string.go",
+            "lines": [
+              17,
+              60
+            ],
+            "keywords": [
+              [
+                "nil"
+              ],
+              [
+                "map",
+                "panic"
+              ]
+            ],
+            "note": "Set writes into a nil default map and panics (verified 2026-09-28 against the pinned commit, by reading)",
+            "impact": "impactful"
+          }
+        ]
+      },
+      "routes": {}
+    },
+    {
+      "name": "chi",
+      "url": "https://github.com/go-chi/chi.git",
+      "ref": "a54874f0e2f12647a19e82ee70dfa8185014100c",
+      "bug": {
+        "fixCommit": "4ef87eaf2cfb27d3126d48194e1a84806acc1aed",
+        "fix": "middleware: fix httpFancyWriter.ReadFrom double-counting bytes with Tee (#1085)"
+      },
+      "investigate": {
+        "symptom": "WrapResponseWriter reports double the bytes written when a Tee writer is set and the response is written with io.Copy",
+        "expect": "finding",
+        "files": [
+          "middleware/wrap_writer.go"
+        ],
+        "lines": [
+          207,
+          213
+        ]
+      },
+      "scan": {
+        "scope": {
+          "kind": "directory",
+          "path": "middleware"
+        }
+      },
+      "labels": {
+        "real": [
+          {
+            "file": "middleware/wrap_writer.go",
+            "lines": [
+              207,
+              213
+            ],
+            "note": "fixed upstream in 4ef87ea: middleware: fix httpFancyWriter.ReadFrom double-counting bytes with Tee (#1085)",
+            "function": [
+              209,
+              220
+            ],
+            "keywords": [
+              [
+                "byte",
+                "count"
+              ],
+              [
+                "tee",
+                "readfrom",
+                "double",
+                "twice"
+              ]
+            ]
+          }
+        ],
+        "wrong": [],
+        "extra": [
+          {
+            "file": "middleware/compress.go",
+            "lines": [
+              205,
+              247
+            ],
+            "keywords": [
+              [
+                "q=0",
+                "quality",
+                "q-value",
+                "qvalue"
+              ]
+            ],
+            "note": "strings.Contains accepts \"gzip;q=0\" (verified 2026-09-28 against the pinned commit, by reading)",
+            "impact": "impactful"
+          }
+        ]
+      },
+      "routes": {}
+    },
+    {
+      "name": "gson",
+      "url": "https://github.com/google/gson.git",
+      "ref": "27d9ba1eeeeb156540cf5397504a4f9f256e911f",
+      "bug": {
+        "fixCommit": "f4d371d29c04066dbe7fdb31f642831f9c7f40cd",
+        "fix": "Fix duplicate key detection when first value is null (#3006)"
+      },
+      "investigate": {
+        "symptom": "Deserializing a JSON object into a Map with a duplicate key does not throw when the first value was null, e.g. {\"a\":null,\"a\":1}",
+        "expect": "finding",
+        "files": [
+          "gson/src/main/java/com/google/gson/internal/bind/MapTypeAdapterFactory.java"
+        ],
+        "lines": [
+          191,
+          210
+        ]
+      },
+      "scan": {
+        "scope": {
+          "kind": "directory",
+          "path": "gson/src/main/java/com/google/gson/internal/bind"
+        }
+      },
+      "labels": {
+        "real": [
+          {
+            "file": "gson/src/main/java/com/google/gson/internal/bind/MapTypeAdapterFactory.java",
+            "lines": [
+              191,
+              210
+            ],
+            "note": "fixed upstream in f4d371d: Fix duplicate key detection when first value is null (#3006)",
+            "function": [
+              175,
+              212
+            ],
+            "keywords": [
+              [
+                "duplicate"
+              ],
+              [
+                "null"
+              ]
+            ]
+          }
+        ],
+        "wrong": [],
+        "extra": [
+          {
+            "file": "gson/src/main/java/com/google/gson/internal/bind/util/ISO8601Utils.java",
+            "lines": [
+              140,
+              300
+            ],
+            "keywords": [
+              [
+                "null"
+              ]
+            ],
+            "note": "parse(null) throws an uncaught NullPointerException (verified 2026-09-28 against the pinned commit, by reading)",
+            "impact": "edge-case"
+          }
+        ]
+      },
+      "routes": {}
+    },
+    {
+      "name": "rack",
+      "url": "https://github.com/rack/rack.git",
+      "ref": "d2d6c7c8ae864b0d845f76807a5240f517986c5b",
+      "bug": {
+        "fixCommit": "d3fd39964156cb34fdf0f35f57c10bda0b66dc2e",
+        "fix": "Fix `header_rules` bypass via URL-encoded paths."
+      },
+      "investigate": {
+        "symptom": "Rack::Static header_rules are not applied when the request path is URL-encoded, so custom cache headers can be bypassed",
+        "expect": "finding",
+        "files": [
+          "lib/rack/static.rb"
+        ],
+        "lines": [
+          164,
+          178
+        ]
+      },
+      "scan": {
+        "scope": {
+          "kind": "directory",
+          "path": "lib/rack"
+        }
+      },
+      "labels": {
+        "real": [
+          {
+            "file": "lib/rack/static.rb",
+            "lines": [
+              164,
+              178
+            ],
+            "note": "fixed upstream in d3fd399: Fix `header_rules` bypass via URL-encoded paths.",
+            "function": [
+              167,
+              185
+            ],
+            "keywords": [
+              [
+                "header",
+                "rule"
+              ],
+              [
+                "encod",
+                "escap"
+              ]
+            ]
+          }
+        ],
+        "wrong": [],
+        "extra": [
+          {
+            "file": "lib/rack/multipart/parser.rb",
+            "lines": [
+              224,
+              245
+            ],
+            "keywords": [
+              [
+                "limit"
+              ],
+              [
+                "one",
+                "early",
+                "off-by-one",
+                "n-1"
+              ]
+            ],
+            "note": "(size + 1) >= limit allows only limit-1 parts (verified 2026-09-28 against the pinned commit, by reading)",
+            "impact": "impactful"
+          }
+        ]
+      },
+      "routes": {}
+    },
+    {
+      "name": "phpdotenv",
+      "url": "https://github.com/vlucas/phpdotenv.git",
+      "ref": "416df702837983f8d5ff48c9c3fee4f5f57b980b",
+      "bug": {
+        "fixCommit": "65f931f715f31094238e0780f063e5b71a47c23a",
+        "fix": "Fix parsing of export with single character variable names (#599)"
+      },
+      "investigate": {
+        "symptom": "A line like \"export A=1\" with a one-letter variable name is not parsed correctly; the variable is not named A",
+        "expect": "finding",
+        "files": [
+          "src/Parser/EntryParser.php"
+        ],
+        "lines": [
+          99,
+          99
+        ]
+      },
+      "scan": {
+        "scope": {
+          "kind": "directory",
+          "path": "src/Parser"
+        }
+      },
+      "labels": {
+        "real": [
+          {
+            "file": "src/Parser/EntryParser.php",
+            "lines": [
+              99,
+              99
+            ],
+            "note": "fixed upstream in 65f931f: Fix parsing of export with single character variable names (#599)",
+            "function": [
+              97,
+              114
+            ],
+            "keywords": [
+              [
+                "export"
+              ],
+              [
+                "one",
+                "single",
+                "short",
+                "length",
+                "letter",
+                "character",
+                "off-by-one"
+              ]
+            ]
+          }
+        ],
+        "wrong": []
+      },
+      "routes": {}
+    }
+  ],
+  "prices": {
+    "gpt-4.1-mini": 0.4,
+    "gpt-4.1": 2
+  }
+}

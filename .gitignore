@@ -1,0 +1,32 @@
+# Dependencies and build output
+node_modules/
+dist/
+*.tsbuildinfo
+coverage/
+companion/.ranges.mjs
+
+# Secrets: never commit keys or tokens
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Release artifacts (built by npm run package:*)
+release/
+*.zip
+*.pkg
+
+# Local eval runs (cost real tokens, differ per machine)
+eval/results/
+
+# Store listing assets, kept out of the code repository
+store-assets/
+
+# Editors, OS, and local tool state
+.DS_Store
+.vscode/
+.idea/
+.claude/
+.superpowers/
+*.log

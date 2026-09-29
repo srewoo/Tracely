@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tracely Privacy Policy</title>
+<meta name="description" content="How the Tracely Chrome extension handles your data: no server, no telemetry, and code sent to a model only with your consent.">
+<style>
+  :root { --bg: #f7f8fa; --fg: #1d2330; --muted: #5b6475; --line: #dde1e8; --accent: #3b5bdb; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #14171d; --fg: #e4e7ee; --muted: #9aa3b5; --line: #2a303b; --accent: #8ea4ff; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 720px; margin: 0 auto; padding: 48px 16px 64px; }
+  h1 { font-size: 1.9rem; line-height: 1.2; margin: 0 0 4px; }
+  h2 { font-size: 1.15rem; margin: 36px 0 8px; padding-top: 20px; border-top: 1px solid var(--line); }
+  p, li { margin: 0 0 10px; }
+  ul { padding-left: 1.2em; }
+  .muted { color: var(--muted); }
+  code { font: 0.9em ui-monospace, SFMono-Regular, Menlo, monospace; }
+  a { color: var(--accent); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Tracely Privacy Policy</h1>
+  <p class="muted">Effective September 29, 2026</p>
+
+  <p>Tracely is a Chrome extension that traces a reported bug to the code behind it. It runs entirely on your computer, together with a small companion service you install locally. Tracely has no server. Its authors receive no data from it: no analytics, no telemetry, and no crash reports.</p>
+
+  <h2>What Tracely stores, and where</h2>
+  <ul>
+    <li><strong>Settings</strong> are stored in your browser and are not synced.</li>
+    <li><strong>Credentials</strong> such as AI provider API keys, Git tokens, and a Jira token are encrypted in your browser with a key that cannot be exported. They are never synced and never shown in full.</li>
+    <li><strong>Repository clones and analysis history</strong> are stored in the <code>.tracely</code> folder in your home directory.</li>
+  </ul>
+
+  <h2>When data leaves your computer</h2>
+  <p>Data leaves your computer only when you take an action, and only to the service you chose.</p>
+  <ul>
+    <li><strong>AI providers.</strong> Tracely sends selected source code, your symptom description, and any issue text or page errors you attach to an AI provider only when you pick that provider and confirm, once per repository. That provider's own privacy policy then applies. With a local model through Ollama, or with local-only mode on, no code leaves your computer. Likely secrets in code are redacted before anything is sent.</li>
+    <li><strong>Git hosts.</strong> A Git token is sent only to the host it belongs to, such as GitHub or GitLab, to clone or update a repository you connected.</li>
+    <li><strong>Jira.</strong> If you connect Jira, your token is sent only to the Jira site you entered. A finding's title, summary, and cited code lines are sent there only when you click <em>Create issue</em>.</li>
+    <li><strong>GitHub and GitLab issues.</strong> <em>Open issue</em> opens the host's new-issue page in your browser, prefilled with the finding. Nothing is posted unless you submit it there yourself.</li>
+  </ul>
+
+  <h2>Web pages Tracely reads</h2>
+  <p>Each of these is off by default and asks for its own site permission when you turn it on.</p>
+  <ul>
+    <li><strong>Repository pages</strong> on GitHub, GitLab, and Bitbucket, to offer connecting the repository you are viewing.</li>
+    <li><strong>Issue pages</strong> on GitHub, Jira, and Sentry, read only when you click <em>Investigate this issue</em>.</li>
+    <li><strong>Localhost pages</strong>, where a recorder keeps the last 50 console errors and failed requests. They are read only when you click <em>Trace from this page</em>.</li>
+  </ul>
+  <p>What Tracely reads stays on your computer unless you then start an analysis with a remote AI provider, as described above.</p>
+
+  <h2>What Tracely does not do</h2>
+  <ul>
+    <li>It does not sell, share, or transfer your data to anyone.</li>
+    <li>It does not use your data for advertising, credit, or lending purposes.</li>
+    <li>It does not load or run remote code.</li>
+  </ul>
+
+  <h2>Deleting your data</h2>
+  <p>You can delete saved credentials and repository clones at any time in Tracely's settings. Delete the <code>.tracely</code> folder in your home directory to remove analysis history. Uninstalling the extension removes its browser storage.</p>
+
+  <h2>Changes</h2>
+  <p>If this policy changes, the new version will be published at this address with a new effective date.</p>
+</main>
+</body>
+</html>

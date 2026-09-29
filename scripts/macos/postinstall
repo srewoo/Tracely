@@ -1,0 +1,10 @@
+#!/bin/sh
+# Runs as root after the package is installed: registers the companion for every user of this Mac.
+set -eu
+APP="/Library/Application Support/Tracely"
+for DIR in "/Library/Google/Chrome/NativeMessagingHosts" "/Library/Application Support/Chromium/NativeMessagingHosts"; do
+  mkdir -p "$DIR"
+  cp "$APP/com.tracely.companion.json" "$DIR/com.tracely.companion.json"
+  chmod 644 "$DIR/com.tracely.companion.json"
+done
+exit 0

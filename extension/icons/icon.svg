@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <!-- Store size: 96px artwork inside 16px transparent padding, per Chrome Web Store icon guidelines. -->
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2A3642"/>
+      <stop offset="1" stop-color="#1A222B"/>
+    </linearGradient>
+  </defs>
+  <rect x="16" y="16" width="96" height="96" rx="24" fill="url(#tile)"/>
+  <rect x="16.5" y="16.5" width="95" height="95" rx="23.5" fill="none" stroke="#FFFFFF" stroke-opacity="0.08"/>
+  <circle cx="84" cy="82" r="15" fill="#7FA6EE" fill-opacity="0.22"/>
+  <path d="M42 46 H56 Q68 46 68 58 V70 Q68 82 80 82 H82" fill="none" stroke="#C9D4E0" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="42" cy="46" r="7" fill="#1F2933" stroke="#C9D4E0" stroke-width="5"/>
+  <circle cx="84" cy="82" r="8.5" fill="#7FA6EE"/>
+</svg>
