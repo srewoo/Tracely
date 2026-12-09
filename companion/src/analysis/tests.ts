@@ -2,7 +2,7 @@ import { basename, dirname, join, normalize } from 'node:path';
 import type { TestLink } from '@tracely/shared';
 import type { SourceFile } from './files';
 
-const TEST_FILE = /(\.(test|spec)\.[cm]?[jt]sx?$)|(_test\.go$)|((^|\/)test_[^/]+\.py$)|(_test\.py$)|(_spec\.rb$)|(Tests?\.(java|cs|php)$)|((^|\/)(__tests__|tests?|spec)\/)/;
+const TEST_FILE = /(\.(test|spec)\.[cm]?[jt]sx?$)|(_test\.go$)|((^|\/)test_[^/]+\.py$)|(_test\.py$)|(_spec\.rb$)|(Tests?\.(java|cs|php)$)|(_(test|unittest)\.(c|cc|cpp|cxx)$)|((^|\/)test_[^/]+\.(c|cc|cpp|cxx)$)|((^|\/)(__tests__|tests?|spec)\/)/;
 
 export const isTestFile = (path: string): boolean => TEST_FILE.test(path);
 
@@ -37,6 +37,8 @@ function namedSubject(path: string, byName: ReadonlyMap<string, readonly string[
     .replace(/_spec\.rb$/, '.rb')
     .replace(/^test_(.+\.py)$/, '$1')
     .replace(/_test\.py$/, '.py')
+    .replace(/_(test|unittest)\.(c|cc|cpp|cxx)$/, '.$2')
+    .replace(/^test_(.+\.(c|cc|cpp|cxx))$/, '$1')
     .replace(/\.(test|spec)(\.[cm]?[jt]sx?)$/, '$2');
   return subject === name ? [] : [...(byName.get(subject) ?? [])];
 }

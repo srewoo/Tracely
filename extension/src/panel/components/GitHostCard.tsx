@@ -1,6 +1,6 @@
 import { useState } from 'preact/hooks';
 import type { GitHostKind } from '@tracely/shared';
-import { GIT_HOST_LABELS, removeGitToken, saveGitToken, setGitLabHost } from '../actions/git';
+import { GIT_HOST_LABELS, hostOf, removeGitToken, saveGitToken, setGitLabHost } from '../actions/git';
 import { reportError } from '../actions/errors';
 import { toErrorPayload } from '../api';
 import { settings, vault } from '../state';
@@ -8,7 +8,10 @@ import { settings, vault } from '../state';
 const SCOPES: Readonly<Record<GitHostKind, string>> = {
   github: 'Create a fine-grained token at github.com → Settings → Developer settings, with read-only Contents access.',
   gitlab: 'Create a personal access token with the read_repository and read_user scopes.',
+  bitbucket: 'Create a repository, project, or workspace access token with the Repositories: Read scope (Bitbucket Cloud).',
 };
+
+const PLACEHOLDERS: Readonly<Record<GitHostKind, string>> = { github: 'github_pat_…', gitlab: 'glpat-…', bitbucket: 'ATCTT…' };
 
 function TokenForm({ kind, onDone }: { readonly kind: GitHostKind; readonly onDone: () => void }) {
   const [secret, setSecret] = useState('');
@@ -33,7 +36,7 @@ function TokenForm({ kind, onDone }: { readonly kind: GitHostKind; readonly onDo
     <form class="stack" style={{ gap: '8px' }} onSubmit={(e) => void submit(e)}>
       <div class="row">
         <input class="input mono" aria-label={`${GIT_HOST_LABELS[kind]} token`} type={show ? 'text' : 'password'} autocomplete="off"
-          spellcheck={false} placeholder={kind === 'github' ? 'github_pat_…' : 'glpat-…'} value={secret} onInput={(e) => setSecret(e.currentTarget.value)} />
+          spellcheck={false} placeholder={PLACEHOLDERS[kind]} value={secret} onInput={(e) => setSecret(e.currentTarget.value)} />
         <button type="button" class="btn btn-sm" aria-pressed={show} onClick={() => setShow(!show)}>{show ? 'Hide' : 'Show'}</button>
       </div>
       <p class="small muted" style={{ margin: 0 }}>{SCOPES[kind]} Stored encrypted in this browser and never synced.</p>
@@ -61,7 +64,7 @@ export function GitHostCard({ kind }: { readonly kind: GitHostKind }) {
   const [editing, setEditing] = useState(false);
   const config = settings.value.git[kind];
   const credential = vault.value?.credentials.find((c) => c.id === config.credentialId);
-  const host = kind === 'github' ? 'github.com' : settings.value.git.gitlab.host;
+  const host = hostOf(kind);
   return (
     <article class="card provider" aria-label={GIT_HOST_LABELS[kind]}>
       <div class="row">

@@ -1,4 +1,4 @@
-/** Strips likely secrets from code and captured context before anything reaches a model (PRD §8). */
+/** Strips likely secrets from code and captured context before anything reaches a model. */
 
 const TOKEN_PATTERNS: readonly RegExp[] = [
   /\bAKIA[0-9A-Z]{16}\b/g,

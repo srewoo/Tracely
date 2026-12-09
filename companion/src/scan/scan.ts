@@ -10,8 +10,10 @@ import { getRun, saveRun } from '../store/runs';
 import { isTestFile } from '../analysis/tests';
 import { recencyScores } from './recency';
 import { batchedReview } from './review';
-import { skepticPass } from '../investigate/skeptic';
+import { lowered, skepticPass, type SkepticResult } from '../investigate/skeptic';
+import { isCancelError, isCancelled } from '../cancel';
 import { describeScope, scopeWithFocus } from './scope';
+import { groupAndRank } from './dedupe';
 
 type ScanStart = CompanionRequest<'scan.start'>;
 
@@ -53,7 +55,7 @@ async function scan(ctl: RunControl, repo: RepoRecord, input: ScanStart, deadlin
   // With a model, progress counts files the model has reviewed; without one, the rules already covered everything.
   if (!input.model || Date.now() > deadline) {
     await ctl.stage('analyzing', paths.length);
-    return { findings: rules, filesScanned: paths.length };
+    return { findings: groupAndRank(rules), filesScanned: paths.length };
   }
   const req = {
     repoId: repo.repoId, symptom: RISK_PROMPT, model: input.model.name, provider: input.model.provider,
@@ -62,14 +64,22 @@ async function scan(ctl: RunControl, repo: RepoRecord, input: ScanStart, deadlin
   // Tests are the evidence for a finding, not the place bugs are hunted; reviewing them produced noise.
   const order = rankForModel(paths, rules, flowFiles, await recencyScores(repo.path)).map((r) => r.file).filter((f) => !isTestFile(f));
   const pass = await batchedReview(ctl, repo, req, order, { deadline, maxScanTokens: input.maxScanTokens, focus });
-  const checked = await skepticPass(req, repo, pass.findings, pass.window);
+  // A cancelled scan returns what the review found so far, unchecked and at low confidence.
+  const unchecked = (): SkepticResult => ({ findings: pass.findings.map(lowered), promptTokens: 0, verification: { checked: 0, confirmed: 0, rejected: 0 }, rejections: [] });
+  const checked = isCancelled()
+    ? unchecked()
+    : await skepticPass(req, repo, pass.findings, pass.window).catch((err: unknown) => {
+      if (isCancelError(err)) return unchecked();
+      throw err;
+    });
+  if (isCancelled() && pass.coverage.stoppedBy === undefined) pass.coverage.stoppedBy = 'cancelled';
   const provenance = {
     repoId: repo.repoId, sha: (await buildMap(repo)).sha, source: repo.source, provider: input.model.provider.kind, model: input.model.name,
     local: isLocalProvider(input.model.provider), promptTokens: pass.promptTokens + checked.promptTokens, redactions: pass.redactions,
     coverage: pass.coverage, verification: checked.verification,
     startedAt: ctl.current().startedAt, finishedAt: now(),
   };
-  return { findings: [...rules, ...checked.findings], provenance, filesScanned: paths.length };
+  return { findings: groupAndRank([...rules, ...checked.findings]), provenance, filesScanned: paths.length };
 }
 
 /** A broad risk scan: static rules over the whole scope, then (optionally) a batched model review of all of it. */

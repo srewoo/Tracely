@@ -9,7 +9,7 @@ const SEMGREP: Readonly<Record<string, string>> = {
   failed: 'Semgrep failed; see logs',
 };
 
-const LANG_LABELS: Readonly<Record<string, string>> = { typescript: 'TypeScript', tsx: 'TSX', javascript: 'JavaScript', python: 'Python', java: 'Java', go: 'Go', ruby: 'Ruby', 'c-sharp': 'C#', php: 'PHP', rust: 'Rust' };
+const LANG_LABELS: Readonly<Record<string, string>> = { typescript: 'TypeScript', tsx: 'TSX', javascript: 'JavaScript', python: 'Python', java: 'Java', go: 'Go', ruby: 'Ruby', 'c-sharp': 'C#', php: 'PHP', rust: 'Rust', cpp: 'C/C++' };
 
 /** The static picture of the repository, available without any model. */
 export function CodeMapCard() {

@@ -1,12 +1,26 @@
 import { randomBytes } from 'node:crypto';
 import { RECOVERY, TracelyError, type ErrorPayload, type Run, type Stage } from '@tracely/shared';
+import { throwIfCancelled, withSignal } from '../cancel';
 import type { Emitter } from '../host/dispatch';
 import { log } from '../log';
 import { applyLifecycle } from '../store/lifecycle';
-import { listRuns, saveRun } from '../store/runs';
+import { withRepoLock } from '../repo/lock';
+import { listRuns, pruneRuns, saveRun } from '../store/runs';
+import { loadSuppressions } from '../store/suppressions';
 
 export const now = (): string => new Date().toISOString();
 export const newRunId = (prefix = 'r'): string => `${prefix}-${Date.now().toString(36)}-${randomBytes(4).toString('hex')}`;
+
+/** Abort controllers of runs in progress, so `run.cancel` can stop them. */
+const active = new Map<string, AbortController>();
+
+/** Cancels a run in progress. Returns false when it already finished (or never existed). */
+export function cancelRun(runId: string): { cancelled: boolean } {
+  const controller = active.get(runId);
+  if (!controller) return { cancelled: false };
+  controller.abort();
+  return { cancelled: true };
+}
 
 export interface RunControl {
   readonly current: () => Run;
@@ -32,19 +46,26 @@ export async function execute(run: Run, emit: Emitter, work: (ctl: RunControl) =
   const ctl: RunControl = {
     current: () => state,
     stage: async (next, filesScanned) => {
+      throwIfCancelled();
       await update({ stage: next, ...(filesScanned === undefined ? {} : { filesScanned }) });
       emit('run.progress', state.runId, { runId: state.runId, stage: state.stage, filesScanned: state.filesScanned });
     },
   };
+  const controller = new AbortController();
+  active.set(run.runId, controller);
   try {
-    const result = await work(ctl);
+    // Runs on one repository share its clone, so they take turns; the run shows "queued" meanwhile.
+    const result = await withSignal(controller.signal, () => withRepoLock(run.repoId, () => work(ctl)));
     const history = (await listRuns(state.repoId)).filter((r) => r.runId !== state.runId && (r.kind ?? 'investigate') === (state.kind ?? 'investigate'));
-    const lifecycle = applyLifecycle(result.findings ?? [], history);
+    const lifecycle = applyLifecycle(result.findings ?? [], history, await loadSuppressions(state.repoId));
     await update({ ...result, status: 'done', stage: 'ready', findings: lifecycle.findings, resolved: lifecycle.resolved, finishedAt: now() });
     emit('run.done', state.runId, { runId: state.runId });
+    await pruneRuns(state.repoId).catch((err: unknown) => log('warn', 'could not prune old runs', err));
   } catch (err) {
     const error = toErrorPayload(err);
     await update({ status: 'error', error, finishedAt: now() }).catch((saveErr: unknown) => log('error', 'could not save the failed run', saveErr));
     emit('run.error', state.runId, { runId: state.runId, error });
+  } finally {
+    active.delete(run.runId);
   }
 }

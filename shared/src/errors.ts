@@ -4,7 +4,7 @@ export const ErrorCodeSchema = z.enum([
   'HOST_NOT_INSTALLED', 'HOST_OFFLINE', 'VERSION_MISMATCH', 'CLONE_AUTH', 'CLONE_NETWORK', 'CLONE_NOT_FOUND', 'DISK', 'BAD_URL',
   'NOT_A_REPO', 'OLLAMA_UNREACHABLE', 'MODEL_MISSING', 'CONTEXT_LIMIT', 'MODEL_OUTPUT_INVALID',
   'NO_CANDIDATE_FILES', 'PROVIDER_AUTH', 'RATE_LIMITED', 'PROVIDER_UNREACHABLE', 'MODEL_REFUSED',
-  'REMOTE_NOT_ALLOWED', 'BAD_REQUEST', 'INTERNAL',
+  'REMOTE_NOT_ALLOWED', 'BAD_REQUEST', 'CANCELLED', 'REPO_BUSY', 'VAULT_LOCKED', 'INTERNAL',
 ]);
 export type ErrorCode = z.infer<typeof ErrorCodeSchema>;
 
@@ -34,6 +34,9 @@ export const RECOVERY: Readonly<Record<ErrorCode, Recovery>> = {
   MODEL_REFUSED: { message: 'The model declined to analyze this request.', action: 'Rephrase the symptom, or pick another model' },
   REMOTE_NOT_ALLOWED: { message: 'Sending code to a remote provider needs your confirmation.', action: 'Confirm sending code in the analysis sheet' },
   BAD_REQUEST: { message: 'Tracely received an invalid request.', action: 'Retry' },
+  CANCELLED: { message: 'The analysis was cancelled.', action: 'Start a new analysis when you are ready' },
+  REPO_BUSY: { message: 'Another analysis is using this repository.', action: 'Wait for it to finish, or cancel it, then retry' },
+  VAULT_LOCKED: { message: 'Saved keys and tokens are locked.', action: 'Unlock them with your passphrase' },
   INTERNAL: { message: 'Something went wrong in Tracely.', action: 'Retry. Details are in ~/.tracely/logs' },
 };
 

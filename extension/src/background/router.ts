@@ -53,6 +53,10 @@ async function handle(deps: RouterDeps, msg: PanelMessage): Promise<unknown> {
     case 'vault.put': return deps.vault.put({ kind: msg.credentialKind, label: msg.label, host: msg.host, secret: msg.secret });
     case 'vault.remove': await deps.vault.remove(msg.id); return {};
     case 'vault.clear': await deps.vault.clear(); return {};
+    case 'vault.unlock': await deps.vault.unlock(msg.passphrase); return deps.vault.status();
+    case 'vault.lock': await deps.vault.lock(); return deps.vault.status();
+    case 'vault.setPassphrase': await deps.vault.setPassphrase(msg.passphrase); return deps.vault.status();
+    case 'vault.removePassphrase': await deps.vault.removePassphrase(); return deps.vault.status();
     case 'companion': return companion(deps, msg);
   }
 }

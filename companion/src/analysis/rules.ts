@@ -29,7 +29,7 @@ const SWALLOWED = {
 
 const onlyLogs = (block: SyntaxNode): boolean => {
   const body = statements(block);
-  return body.length === 1 && /^\s*(console\.(log|warn|error)|print|e\.printStackTrace|log\.|_?logger\.|Console\.Write|error_log|Log::|\$this->logger)/.test(body[0]?.text ?? '');
+  return body.length === 1 && /^\s*(console\.(log|warn|error)|print|e\.printStackTrace|log\.|_?logger\.|Console\.Write|error_log|Log::|\$this->logger|std::cerr|fprintf\(stderr|printf\()/.test(body[0]?.text ?? '');
 };
 
 function jsRules(n: SyntaxNode, emit: Emit): void {
@@ -109,7 +109,8 @@ function rustRules(n: SyntaxNode, emit: Emit): void {
   }
 }
 
-const RULES = { js: jsRules, python: pythonRules, java: javaRules, go: goRules, ruby: rubyRules, 'c-sharp': catchRules, php: phpRules, rust: rustRules } as const;
+// C++ shares the catch-clause shape too: catch (...) {} with an empty or log-only body.
+const RULES = { js: jsRules, python: pythonRules, java: javaRules, go: goRules, ruby: rubyRules, 'c-sharp': catchRules, php: phpRules, rust: rustRules, cpp: catchRules } as const;
 
 function secretIssues(file: SourceFile): StaticIssue[] {
   // Demo apps and fixtures use placeholder secrets on purpose ("keyboard cat"); real code is what matters.

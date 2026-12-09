@@ -1,5 +1,5 @@
 import {
-  DEFAULT_BASE_URLS, TracelyError, contextWindow, isLocalProvider, type Finding, type ProviderRef, type RepoRecord, type RunStart,
+  DEFAULT_BASE_URLS, TracelyError, contextWindow, isLocalProvider, type ProviderRef, type RepoRecord, type RunStart,
 } from '@tracely/shared';
 import { cachedMap } from '../analysis/map';
 import { log } from '../log';

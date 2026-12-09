@@ -190,7 +190,6 @@ for (const r of results) {
   if (r.scan.verification) console.log(`  skeptic pass: ${JSON.stringify(r.scan.verification)}`);
   for (const t of r.scan.titles) console.log(`  ${t}`);
 }
-const labeled = sum((r) => r.scan.real + r.scan.wrong);
 const withBug = results.filter((r) => r.scan.found !== null);
 console.log(`\nInvestigations at the right code: ${results.filter((r) => r.investigate.ok).length}/${results.length}`);
 console.log(`Investigations that pinpointed the fixed lines: ${withBug.filter((r) => r.investigate.pinpointed).length}/${withBug.length}`);

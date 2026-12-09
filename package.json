@@ -16,10 +16,16 @@
     "package:extension": "sh scripts/package-extension.sh",
     "package:macos": "sh scripts/build-macos-pkg.sh",
     "eval:real": "node eval/run.mjs",
-    "eval:ranges": "esbuild eval/function-ranges.ts --bundle --platform=node --format=esm --external:@vscode/tree-sitter-wasm --outfile=companion/.ranges.mjs --log-level=warning && node companion/.ranges.mjs; rm -f companion/.ranges.mjs"
+    "eval:ranges": "esbuild eval/function-ranges.ts --bundle --platform=node --format=esm --external:@vscode/tree-sitter-wasm --outfile=companion/.ranges.mjs --log-level=warning && node companion/.ranges.mjs; rm -f companion/.ranges.mjs",
+    "lint": "eslint .",
+    "check": "npm run typecheck && npm run lint && npm test"
   },
   "devDependencies": {
+    "@eslint/js": "~10.0.1",
+    "eslint": "~10.16.0",
+    "globals": "^17.15.0",
     "typescript": "~5.6.3",
+    "typescript-eslint": "~8.75.0",
     "vitest": "~2.1.9"
   }
 }

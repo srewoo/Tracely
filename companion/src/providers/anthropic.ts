@@ -1,5 +1,6 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { TracelyError, type ProviderModel, type ProviderRef } from '@tracely/shared';
+import { currentSignal, isCancelled } from '../cancel';
 import { parseModelJson, requireKey, schemaInstruction, type ChatRequest, type ProviderAdapter } from './types';
 
 const MAX_OUTPUT_TOKENS = 16_000;
@@ -11,6 +12,7 @@ function client(ref: ProviderRef, apiKey: string | undefined): Anthropic {
 
 function toTracelyError(err: unknown): unknown {
   if (err instanceof TracelyError) return err;
+  if (isCancelled()) return new TracelyError('CANCELLED');
   if (err instanceof Anthropic.AuthenticationError || err instanceof Anthropic.PermissionDeniedError) return new TracelyError('PROVIDER_AUTH');
   if (err instanceof Anthropic.RateLimitError) return new TracelyError('RATE_LIMITED');
   if (err instanceof Anthropic.NotFoundError) return new TracelyError('MODEL_MISSING');
@@ -44,6 +46,11 @@ async function contextLength(ref: ProviderRef, model: string, apiKey?: string): 
   }
 }
 
+const signalOption = (): { signal?: AbortSignal } => {
+  const signal = currentSignal();
+  return signal ? { signal } : {};
+};
+
 async function create(c: Anthropic, req: ChatRequest, structured: boolean): Promise<Anthropic.Message> {
   return c.messages.create({
     model: req.model,
@@ -51,7 +58,7 @@ async function create(c: Anthropic, req: ChatRequest, structured: boolean): Prom
     system: structured ? req.system : req.system + schemaInstruction(req.schema),
     messages: [{ role: 'user', content: req.user }],
     ...(structured ? { output_config: { format: { type: 'json_schema', schema: { ...req.schema } } } } : {}),
-  });
+  }, signalOption());
 }
 
 async function chatJson(ref: ProviderRef, req: ChatRequest, apiKey?: string): Promise<unknown> {

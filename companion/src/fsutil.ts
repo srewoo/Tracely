@@ -1,4 +1,5 @@
 import { mkdir, readdir, rename, stat, writeFile } from 'node:fs/promises';
+import { randomBytes } from 'node:crypto';
 import { dirname, join } from 'node:path';
 
 export function isNotFound(err: unknown): boolean {
@@ -39,7 +40,8 @@ export async function dirSize(root: string): Promise<number> {
 
 export async function writeJsonAtomic(path: string, data: unknown): Promise<void> {
   await mkdir(dirname(path), { recursive: true });
-  const tmp = `${path}.${process.pid}.tmp`;
+  // Unique per write: two writers of the same file must not share a temp file.
+  const tmp = `${path}.${process.pid}.${randomBytes(4).toString('hex')}.tmp`;
   await writeFile(tmp, JSON.stringify(data, null, 2), { mode: 0o600 });
   await rename(tmp, path);
 }

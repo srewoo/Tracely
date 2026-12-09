@@ -24,6 +24,19 @@ describe('checkGitToken', () => {
     expect(stub.calls[0]?.headers['private-token']).toBe('glpat-x');
   });
 
+  it('accepts a Bitbucket access token, including one scoped to a single repository', async () => {
+    stub = await startStubServer(() => ({ body: { values: [{ workspace: { slug: 'acme' } }] } }));
+    expect(await checkGitToken({ kind: 'bitbucket', host: 'bitbucket.org', token: 'ATCTT3x', apiBase: stub.url })).toEqual({ account: 'Bitbucket access token (acme)' });
+    expect(stub.calls[0]?.path).toBe('/repositories?role=member&pagelen=1');
+    expect(stub.calls[0]?.headers.authorization).toBe('Bearer ATCTT3x');
+    await stub.close();
+    stub = await startStubServer(() => ({ status: 403, body: {} }));
+    expect((await checkGitToken({ kind: 'bitbucket', host: 'bitbucket.org', token: 'ATCTT3x', apiBase: stub.url })).account).toContain('one repository');
+    await stub.close();
+    stub = await startStubServer(() => ({ status: 401, body: {} }));
+    await expect(checkGitToken({ kind: 'bitbucket', host: 'bitbucket.org', token: 'bad', apiBase: stub.url })).rejects.toMatchObject({ code: 'CLONE_AUTH' });
+  });
+
   it('reports a rejected token as CLONE_AUTH', async () => {
     stub = await startStubServer(() => ({ status: 401, body: { message: 'Bad credentials' } }));
     await expect(checkGitToken({ kind: 'github', host: 'github.com', token: 'bad', apiBase: stub.url })).rejects.toMatchObject({ code: 'CLONE_AUTH' });

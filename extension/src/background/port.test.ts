@@ -36,11 +36,11 @@ function setup(lastError?: string) {
 describe('CompanionPort', () => {
   it('resolves replies by id and forwards other envelopes as events', async () => {
     const s = setup();
-    const reply = s.port.request('hello', { extVersion: '0.2.0' });
+    const reply = s.port.request('hello', { extVersion: '0.3.0' });
     const id = s.current().sent[0]?.id;
     s.current().deliver({ id: 'r-1', type: 'run.progress', payload: { stage: 'analyzing' } });
-    s.current().deliver({ id, type: 'hello.ok', payload: { version: '0.2.0' } });
-    await expect(reply).resolves.toEqual({ version: '0.2.0' });
+    s.current().deliver({ id, type: 'hello.ok', payload: { version: '0.3.0' } });
+    await expect(reply).resolves.toEqual({ version: '0.3.0' });
     expect(s.events).toEqual([{ id: 'r-1', type: 'run.progress', payload: { stage: 'analyzing' } }]);
   });
 

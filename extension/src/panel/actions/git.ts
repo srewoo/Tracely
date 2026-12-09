@@ -4,10 +4,11 @@ import { settings } from '../state';
 import { updateSettings } from './settings';
 import { addToken, removeToken } from './vault';
 
-export const GIT_HOST_LABELS: Readonly<Record<GitHostKind, string>> = { github: 'GitHub', gitlab: 'GitLab' };
+export const GIT_HOST_LABELS: Readonly<Record<GitHostKind, string>> = { github: 'GitHub', gitlab: 'GitLab', bitbucket: 'Bitbucket' };
 
-function hostOf(kind: GitHostKind): string {
-  return kind === 'github' ? 'github.com' : settings.value.git.gitlab.host;
+export function hostOf(kind: GitHostKind): string {
+  if (kind === 'github') return 'github.com';
+  return kind === 'bitbucket' ? 'bitbucket.org' : settings.value.git.gitlab.host;
 }
 
 /** Saves the token only after the host confirms it works; a rejected token is discarded. */

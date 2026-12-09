@@ -40,3 +40,5 @@ Bump `version` in `extension/public/manifest.json`, `companion/package.json`, an
 ## Store listing
 
 The listing text, permission justifications, data-usage answers, and privacy policy are in `store-assets/LISTING.md`, next to the images they go with. The policy page to host is `store-assets/privacy-policy.html`.
+
+Since 0.3.0 the manifest lists `https://*/*` under `optional_host_permissions`. Add its justification to the listing: nothing is granted at install, and the extension requests only the exact host a user configures (a self-managed GitLab, a Jira Data Center site, or a self-hosted Sentry) when they turn on repository or issue-page detection. Chrome can only prompt for origins the manifest lists as optional.

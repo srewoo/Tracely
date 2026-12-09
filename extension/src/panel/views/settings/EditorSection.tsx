@@ -7,7 +7,7 @@ const EDITORS = Object.keys(EDITOR_LABELS) as Editor[];
 
 export function EditorSection() {
   return (
-    <Section title="Editor" hint="Evidence links open files in this editor. JetBrains links need JetBrains Toolbox.">
+    <Section title="Editor" hint="Evidence links open files in this editor. JetBrains links need JetBrains Toolbox. Claude Code opens a terminal session in the repository with a prompt about that line, ready for you to edit and send; run claude once on this machine first so its link handler is registered.">
       <label class="field">
         <span>Open files in</span>
         <select class="input" value={settings.value.editor} onChange={(e) => {

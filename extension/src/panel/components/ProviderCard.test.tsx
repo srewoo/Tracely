@@ -17,7 +17,7 @@ vi.mock('../actions/providers', () => ({
 beforeEach(() => {
   settings.value = DEFAULT_SETTINGS;
   providerStatus.value = {};
-  vault.value = { credentials: [] };
+  vault.value = { credentials: [], protected: false, locked: false };
 });
 afterEach(cleanup);
 
@@ -34,7 +34,7 @@ describe('ProviderCard', () => {
 
   it('shows readiness and the saved key suffix, never the key', () => {
     settings.value = { ...DEFAULT_SETTINGS, providers: { ...DEFAULT_SETTINGS.providers, openai: { credentialId: 'k9', manualModels: [] } } };
-    vault.value = { credentials: [{ id: 'k9', kind: 'provider', label: 'OpenAI', host: 'api.openai.com', last4: 'Zx9Q', createdAt: '2026-09-28T00:00:00Z' }] };
+    vault.value = { credentials: [{ id: 'k9', kind: 'provider', label: 'OpenAI', host: 'api.openai.com', last4: 'Zx9Q', createdAt: '2026-09-28T00:00:00Z' }], protected: false, locked: false };
     providerStatus.value = { openai: { state: 'ready', models: [{ name: 'gpt-5' }, { name: 'o4-mini' }] } };
     render(<ProviderCard kind="openai" />);
     expect(screen.getByText('Ready · 2 models')).toBeTruthy();

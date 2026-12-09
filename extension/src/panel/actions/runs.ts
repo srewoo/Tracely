@@ -57,6 +57,11 @@ export async function startInvestigation(input: InvestigateInput): Promise<void>
   await reloadRun(runId);
 }
 
+/** Asks the companion to stop a run. A scan keeps what its model review found so far. */
+export async function cancelRun(runId: string): Promise<void> {
+  await companion('run.cancel', { runId }, z.object({ cancelled: z.boolean() }));
+}
+
 export interface ReviewPatch {
   readonly verdict?: 'useful' | 'incorrect' | null;
   readonly reason?: 'wrong-trace' | 'intended-behavior' | 'already-handled' | null;

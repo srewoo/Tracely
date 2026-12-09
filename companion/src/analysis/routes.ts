@@ -1,5 +1,6 @@
 import { familyOf, lineOf, unquote, walk, type Lang, type SyntaxNode } from './parser';
 import { callsIn } from './symbols';
+import { CLIENT_OBJECTS } from './client-calls';
 
 export interface ExtractedRoute {
   readonly method: string;
@@ -38,6 +39,10 @@ function jsRoute(n: SyntaxNode, file: string, lang: Lang): ExtractedRoute | null
   const fn = n.childForFieldName('function');
   const verb = fn?.type === 'member_expression' ? fn.childForFieldName('property')?.text : undefined;
   if (!verb || !JS_VERBS.has(verb)) return null;
+  // axios.get('/api/x') and this.http.get('/api/x') request a route; they don't declare one.
+  const object = fn?.childForFieldName('object');
+  const objectName = object?.type === 'member_expression' ? object.childForFieldName('property')?.text : object?.text;
+  if (objectName && CLIENT_OBJECTS.test(objectName)) return null;
   const list = args(n.childForFieldName('arguments'));
   const path = list[0] && /string|template_string/.test(list[0].type) ? unquote(list[0].text) : undefined;
   if (!isPath(path)) return null;
@@ -226,7 +231,8 @@ export function routesIn(root: SyntaxNode, file: string, lang: Lang): ExtractedR
       : family === 'ruby' ? rubyRoute(n, file)
       : family === 'c-sharp' ? csharpAttributeRoute(n, file) ?? csharpMinimalRoute(n, file, lang)
       : family === 'php' ? phpRoute(n, file, lang)
-      : rustRoute(n, file);
+      : family === 'rust' ? rustRoute(n, file)
+      : null;
     if (route) routes.push(route);
   });
   return routes;

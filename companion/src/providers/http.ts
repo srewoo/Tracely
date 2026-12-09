@@ -1,3 +1,4 @@
+import { isCancelled, requestSignal, sleep } from '../cancel';
 import { CONFIGURABLE_BASE_URL, DEFAULT_BASE_URLS, TracelyError, isLoopbackUrl, type ProviderRef } from '@tracely/shared';
 
 /** A non-2xx reply the adapter may want to handle itself (e.g. retry a 400 without a schema). */
@@ -20,7 +21,6 @@ export interface HttpOptions {
 // Waits before retry 1 and 2. A timeout is retried once only: each attempt can already take minutes.
 export const retryPolicy = { delaysMs: [2_000, 8_000] as readonly number[], maxRetryAfterMs: 30_000 };
 const TRANSIENT_STATUS = new Set([408, 409, 425, 429, 500, 502, 503, 504, 529]);
-const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 
 class Transient extends Error {
   constructor(readonly final: Error, readonly timedOut: boolean, readonly retryAfterMs?: number) {
@@ -67,9 +67,10 @@ async function attempt(url: string, opts: HttpOptions): Promise<unknown> {
       method: opts.method ?? (opts.body === undefined ? 'GET' : 'POST'),
       headers: { ...(opts.body === undefined ? {} : { 'content-type': 'application/json' }), ...opts.headers },
       ...(opts.body === undefined ? {} : { body: JSON.stringify(opts.body) }),
-      signal: AbortSignal.timeout(opts.timeoutMs),
+      signal: requestSignal(opts.timeoutMs),
     });
   } catch (err) {
+    if (isCancelled()) throw new TracelyError('CANCELLED');
     const timedOut = err instanceof Error && err.name === 'TimeoutError';
     throw new Transient(new TracelyError('PROVIDER_UNREACHABLE', timedOut ? 'The provider took too long to respond.' : undefined), timedOut);
   }
@@ -77,6 +78,7 @@ async function attempt(url: string, opts: HttpOptions): Promise<unknown> {
   try {
     text = await res.text();
   } catch {
+    if (isCancelled()) throw new TracelyError('CANCELLED');
     throw new Transient(new TracelyError('PROVIDER_UNREACHABLE', 'The connection to the provider was interrupted.'), false);
   }
   if (!res.ok) {

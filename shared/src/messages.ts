@@ -93,7 +93,7 @@ export const CompanionRequests = {
     allowRemote: z.boolean().optional(),
   }),
   'git.check': z.object({
-    kind: z.enum(['github', 'gitlab']),
+    kind: z.enum(['github', 'gitlab', 'bitbucket']),
     host: z.string().regex(/^[a-z0-9.-]+(:\d+)?$/i).max(255),
     token: z.string().min(1).max(4096),
     apiBase: z.string().url().optional(),
@@ -106,6 +106,8 @@ export const CompanionRequests = {
     description: z.string().max(32_000),
   }),
   'run.start': RunStartSchema,
+  /** Stops a running investigation or scan. A scan keeps what its model review found so far. */
+  'run.cancel': z.object({ runId: z.string().regex(/^[\w-]{1,64}$/) }),
   'runs.list': z.object({ repoId: RepoIdSchema }),
   'runs.get': z.object({ runId: z.string().regex(/^[\w-]{1,64}$/) }),
   'finding.review': z.object({
@@ -175,7 +177,7 @@ export const RunProgressSchema = z.object({
 export type RunProgress = z.infer<typeof RunProgressSchema>;
 export const RunFinishedSchema = z.object({ runId: z.string(), error: ErrorPayloadSchema.optional() });
 
-export const GitHostKindSchema = z.enum(['github', 'gitlab']);
+export const GitHostKindSchema = z.enum(['github', 'gitlab', 'bitbucket']);
 export type GitHostKind = z.infer<typeof GitHostKindSchema>;
 export const GitCheckOkSchema = z.object({ account: z.string() });
 export const JiraCreatedSchema = z.object({ key: z.string(), url: z.string().url() });

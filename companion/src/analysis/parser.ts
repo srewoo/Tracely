@@ -3,13 +3,15 @@ import { dirname, extname, join } from 'node:path';
 import type { Language as TSLanguage, Node as TSNode, Parser as TSParser } from '@vscode/tree-sitter-wasm';
 
 // Values double as grammar file names: tree-sitter-<lang>.wasm.
-export type Lang = 'typescript' | 'tsx' | 'javascript' | 'python' | 'java' | 'go' | 'ruby' | 'c-sharp' | 'php' | 'rust';
+export type Lang = 'typescript' | 'tsx' | 'javascript' | 'python' | 'java' | 'go' | 'ruby' | 'c-sharp' | 'php' | 'rust' | 'cpp';
 export type SyntaxNode = TSNode;
 
 const EXTENSIONS: Readonly<Record<string, Lang>> = {
   '.ts': 'typescript', '.mts': 'typescript', '.cts': 'typescript', '.tsx': 'tsx',
   '.js': 'javascript', '.jsx': 'javascript', '.mjs': 'javascript', '.cjs': 'javascript',
   '.py': 'python', '.java': 'java', '.go': 'go', '.rb': 'ruby', '.cs': 'c-sharp', '.php': 'php', '.rs': 'rust',
+  // The C++ grammar also parses C well enough for functions, calls, and error handling.
+  '.c': 'cpp', '.h': 'cpp', '.cc': 'cpp', '.cpp': 'cpp', '.cxx': 'cpp', '.c++': 'cpp', '.hh': 'cpp', '.hpp': 'cpp', '.hxx': 'cpp',
 };
 
 export const languageOf = (file: string): Lang | null => EXTENSIONS[extname(file).toLowerCase()] ?? null;

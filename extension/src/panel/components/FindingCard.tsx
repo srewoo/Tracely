@@ -1,5 +1,5 @@
 import type { Finding } from '@tracely/shared';
-import { editorLink, type Editor } from '../editor';
+import { editorAction, editorLink, type Editor } from '../editor';
 import { capitalize, evidenceLabel } from '../format';
 import { FindingFeedback } from './FindingFeedback';
 import { SeverityGlyph } from './SeverityGlyph';
@@ -34,7 +34,7 @@ export function FindingCard({ finding, runId, repoPath, editor, index, onOpen }:
       <div class="small muted">{evidenceLabel(finding)}</div>
       <div class="row card-actions">
         {primary && repoPath && (
-          <a class="btn btn-sm" data-editor-link href={editorLink(editor, repoPath, primary.file, primary.startLine)}>Open in editor</a>
+          <a class="btn btn-sm" data-editor-link href={editorLink(editor, repoPath, primary.file, primary.startLine)}>{editorAction(editor)}</a>
         )}
         <button class="btn btn-sm" onClick={onOpen}>Details</button>
         <span class="spacer" />

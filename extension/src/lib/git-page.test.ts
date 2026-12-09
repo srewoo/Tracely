@@ -32,4 +32,11 @@ describe('parseGitPage', () => {
     expect(normalizeRemote('https://GitHub.com/Acme/Shop-Web.git/')).toBe('github.com/acme/shop-web');
     expect(normalizeRemote('git@github.com:acme/shop-web.git')).toBe('github.com/acme/shop-web');
   });
+
+  it('recognizes a self-managed GitLab only when it is the configured host', () => {
+    expect(parseGitPage('https://git.acme.dev/team/api/-/tree/main', 'git.acme.dev')).toEqual({
+      host: 'git.acme.dev', provider: 'GitLab', slug: 'team/api', cloneUrl: 'https://git.acme.dev/team/api.git', ref: 'main',
+    });
+    expect(parseGitPage('https://git.acme.dev/team/api')).toBeNull();
+  });
 });

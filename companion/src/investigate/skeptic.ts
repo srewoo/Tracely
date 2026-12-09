@@ -1,13 +1,15 @@
 import { z } from 'zod';
 import { codeBudget, type Finding, type RepoRecord, type RunStart } from '@tracely/shared';
 import { readSource } from '../analysis/files';
-import { parse } from '../analysis/parser';
+import { familyOf, languageOf, parse, type Lang } from '../analysis/parser';
 import { definitionsIn } from '../analysis/symbols';
+import { isCancelError } from '../cancel';
 import { log } from '../log';
 import { runGit } from '../repo/git';
 import { EXCLUDES, parseGrep } from './rank';
 import { adapterFor } from '../providers/index';
 import { sanitizeForPrompt } from './sanitize';
+import { loadSymbols, type SymbolFile } from './symbol-rank';
 import { estimateTokens, renderWindow, windowAround, type FileWindow } from './windows';
 
 const SYSTEM = [
@@ -64,33 +66,65 @@ export interface SkepticResult {
 const UNCHECKED = 'A model suggested this and it has not been confirmed by a second review, a test, or a runtime capture.';
 
 /** Model-only scan findings start low: in real-repo tests, most did not survive a second look. */
-const lowered = (f: Finding): Finding => ({ ...f, confidence: 'low', confidenceRationale: UNCHECKED });
+export const lowered = (f: Finding): Finding => ({ ...f, confidence: 'low', confidenceRationale: UNCHECKED });
 
 function report(f: Finding, windows: readonly FileWindow[]): string {
   return [`Report ${f.id}: ${f.title}`, f.summary, f.trigger ? `Trigger: ${f.trigger}` : '', 'Cited code:', windows.map(renderWindow).join('\n\n')].filter(Boolean).join('\n');
 }
 
 const MAX_CALLEES = 3;
-const NOT_CALLS = new Set(['if', 'for', 'while', 'switch', 'return', 'catch', 'function', 'func', 'def', 'fn', 'new', 'typeof', 'await', 'super', 'print', 'len', 'str', 'int']);
+const NOT_CALLS = new Set(['if', 'for', 'while', 'switch', 'return', 'catch', 'function', 'func', 'def', 'fn', 'new', 'typeof', 'await', 'super', 'print', 'len', 'str', 'int', 'sizeof', 'this', 'base']);
+
+const MAX_CALLEE_LINES = 40;
+
+/**
+ * A definition by name from the symbol index: one in a cited file first, then the first in the same
+ * language family. Another language's function with the same name is never the callee.
+ */
+function indexedDefinition(symbols: SymbolFile, name: string, preferFiles: ReadonlySet<string>): readonly [string, number] | null {
+  const families = new Set([...preferFiles].map((f) => languageOf(f)).filter((l): l is Lang => l !== null).map(familyOf));
+  let fallback: readonly [string, number] | null = null;
+  for (const [file, defs] of Object.entries(symbols.defs)) {
+    const hit = defs.find(([n]) => n === name);
+    if (!hit) continue;
+    if (preferFiles.has(file)) return [file, hit[1]];
+    const lang = languageOf(file);
+    if (lang && families.has(familyOf(lang))) fallback ??= [file, hit[1]];
+  }
+  return fallback;
+}
+
+/** Without a code map: find `def/func/function/fn name` by grep. Misses Java and C# methods, which have no keyword. */
+async function grepDefinition(repo: RepoRecord, name: string): Promise<readonly [string, number] | null> {
+  // POSIX ERE: git grep -E on macOS has no \s or \b.
+  const pattern = `(def|func|function|fn)[[:space:]]+(\\([^)]*\\)[[:space:]]*)?${name}([^A-Za-z0-9_]|$)`;
+  const { stdout } = await runGit(['grep', '-n', '-I', '-E', '--no-color', '-e', pattern, '--', '.', ...EXCLUDES], { cwd: repo.path, okCodes: [1] });
+  const [hit] = [...parseGrep(stdout)];
+  const line = hit?.[1][0];
+  return hit && line !== undefined ? [hit[0], line] : null;
+}
 
 /**
  * Where the functions called in the cited lines are defined, so a claim like "this is never saved"
- * can be checked against the code that does the saving. One hop only.
- * ponytail: matches def/func/function/fn declarations by name; Java/C# methods without those keywords aren't found.
+ * can be checked against the code that does the saving. One hop only. Uses the parsed symbol index
+ * (every supported language, including Java and C# methods), and grep when no map has been built.
  */
 async function calleeWindows(repo: RepoRecord, cited: readonly FileWindow[]): Promise<FileWindow[]> {
   const names = [...new Set(cited.flatMap((w) => [...w.lines.join('\n').matchAll(/\b([A-Za-z_]\w{2,})\s*\(/g)].map((m) => m[1] ?? '')))]
     .filter((n) => n && !NOT_CALLS.has(n));
+  const symbols = await loadSymbols(repo.repoId).catch(() => null);
+  const citedFiles = new Set(cited.map((w) => w.file));
   const found: FileWindow[] = [];
   for (const name of names) {
     if (found.length >= MAX_CALLEES) break;
-    // POSIX ERE: git grep -E on macOS has no \s or \b.
-    const pattern = `(def|func|function|fn)[[:space:]]+(\\([^)]*\\)[[:space:]]*)?${name}([^A-Za-z0-9_]|$)`;
-    const { stdout } = await runGit(['grep', '-n', '-I', '-E', '--no-color', '-e', pattern, '--', '.', ...EXCLUDES], { cwd: repo.path, okCodes: [1] });
-    const [hit] = [...parseGrep(stdout)];
-    const line = hit?.[1][0];
-    if (!hit || line === undefined || cited.some((w) => w.file === hit[0] && line >= w.startLine && line <= w.endLine)) continue;
-    const w = await windowAround(repo.path, hit[0], line, line, 12);
+    const hit = symbols ? indexedDefinition(symbols, name, citedFiles) : await grepDefinition(repo, name);
+    if (!hit) continue;
+    const [file, line] = hit;
+    if (cited.some((w) => w.file === file && line >= w.startLine && line <= w.endLine)) continue;
+    const fn = await enclosingFunction(repo.path, file, line);
+    const w = fn && fn[0] === line
+      ? await windowAround(repo.path, file, fn[0], Math.min(fn[1], fn[0] + MAX_CALLEE_LINES - 1), 0)
+      : await windowAround(repo.path, file, line, line, 12);
     if (w) found.push(w);
   }
   return found;
@@ -159,6 +193,7 @@ export async function skepticPass(
       const parsed = VerdictsSchema.safeParse(raw);
       if (parsed.success) for (const v of parsed.data.verdicts) verdicts.set(v.id, { verdict: verdictOf(v), reason: v.reason });
     } catch (err) {
+      if (isCancelError(err)) throw err;
       log('warn', 'skeptic pass request failed; keeping findings unchecked', err);
     }
   }

@@ -26,3 +26,20 @@ export async function removeToken(id: string): Promise<void> {
   await call({ kind: 'vault.remove', id }, Done);
   await refreshVault();
 }
+
+export async function unlockVault(passphrase: string): Promise<void> {
+  vault.value = await call({ kind: 'vault.unlock', passphrase }, VaultStatusSchema);
+}
+
+export async function lockVault(): Promise<void> {
+  vault.value = await call({ kind: 'vault.lock' }, VaultStatusSchema);
+}
+
+/** Sets or changes the passphrase; every saved secret is resealed. */
+export async function setPassphrase(passphrase: string): Promise<void> {
+  vault.value = await call({ kind: 'vault.setPassphrase', passphrase }, VaultStatusSchema);
+}
+
+export async function removePassphrase(): Promise<void> {
+  vault.value = await call({ kind: 'vault.removePassphrase' }, VaultStatusSchema);
+}

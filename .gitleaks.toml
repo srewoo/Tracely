@@ -1,0 +1,12 @@
+# Secret scanning for CI (and `gitleaks git .` locally). Default rules, plus an allowlist for values
+# that are deliberately secret-shaped and not secret.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Fake tokens in tests that check redaction; the manifest key is the extension's public key, not a secret."
+paths = [
+  '''\.test\.tsx?$''',
+  '''(^|/)test/[^/]+\.ts$''',
+  '''^extension/public/manifest\.json$''',
+]

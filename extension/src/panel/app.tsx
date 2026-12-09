@@ -9,6 +9,7 @@ import { DetectedRepoBanner } from './components/DetectedRepoBanner';
 import { Header } from './components/Header';
 import { HealthScreen } from './components/HealthScreen';
 import { NoticeBar } from './components/NoticeBar';
+import { UnlockBar } from './components/UnlockBar';
 import { RepoConnect } from './components/RepoConnect';
 import { StaleMapBanner } from './components/StaleMapBanner';
 import { refreshStatus } from './actions/repos';
@@ -42,12 +43,13 @@ export function App() {
   if (repos.value === null) return <div class="centered"><p class="muted" role="status">Loading…</p></div>;
   const page = settingsPage.value;
   if (page) {
-    return <div class="app"><NoticeBar /><main class="main"><SettingsScreen page={page} /></main>{connectOpen.value && <ConnectSheet />}</div>;
+    return <div class="app"><UnlockBar /><NoticeBar /><main class="main"><SettingsScreen page={page} /></main>{connectOpen.value && <ConnectSheet />}</div>;
   }
   const hasRepos = repos.value.length > 0;
   return (
     <div class="app">
       <Header />
+      <UnlockBar />
       <NoticeBar />
       {/* The connect form offers the open tab itself, so the banner only shows once a repo exists. */}
       {hasRepos && <DetectedRepoBanner />}

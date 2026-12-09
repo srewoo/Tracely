@@ -1,0 +1,1 @@
+Introducing Tracely: describe a bug and it follows the flow through your repo to the exact line behind it. It runs on your own model (Ollama or your own key), with no server and no telemetry. In the demo, the "bug" was a TODO the whole time.

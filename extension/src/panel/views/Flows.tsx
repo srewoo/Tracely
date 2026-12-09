@@ -64,13 +64,19 @@ export function Flows() {
     return (
       <div class="empty">
         <h2>No entry points found</h2>
-        <p>Tracely maps HTTP routes in Express, Next.js, FastAPI, Flask, Spring, Go, Rails, ASP.NET, Laravel, and Axum, Actix, or Rocket. None were found in {state.map.files} files, and no public functions call into the rest of the code.</p>
+        <p>Tracely maps HTTP routes in Express, Next.js, FastAPI, Flask, Spring, Go, Rails, ASP.NET, Laravel, and Axum, Actix, or Rocket. It also links frontend API calls (fetch, axios, Angular HttpClient) to them. None were found in {state.map.files} files, and no public functions call into the rest of the code.</p>
       </div>
     );
   }
   return (
     <>
       <p class="small muted">{flows.length} flow{flows.length === 1 ? '' : 's'} inferred from source · commit {state.map.sha.slice(0, 7)}</p>
+      {state.map.flowSource === 'ui' && (
+        <p class="small muted">No HTTP routes here, so this looks like a frontend. Flows start at the UI functions that call an API, which is served outside this repository.</p>
+      )}
+      {state.map.flowSource === 'routes' && (state.map.clientCalls?.linked ?? 0) > 0 && (
+        <p class="small muted">{state.map.clientCalls?.linked} of {state.map.clientCalls?.found} API calls in the frontend code were linked to these routes, so those flows start in the UI.</p>
+      )}
       {state.map.flowSource === 'functions' && (
         <p class="small muted">No HTTP routes found, so this looks like a library. Flows start at public functions that nothing else in the repository calls.</p>
       )}

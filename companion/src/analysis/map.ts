@@ -8,14 +8,17 @@ import { tracelyHome } from '../paths';
 import { runGit } from '../repo/git';
 import { applyLifecycle } from '../store/lifecycle';
 import { listRuns, saveRun } from '../store/runs';
+import { loadSuppressions } from '../store/suppressions';
 import { listSourceFiles, readSource, type SourceFile } from './files';
-import { buildFlows, buildLibraryFlows } from './flows';
-import { parse } from './parser';
+import { buildFlows, buildLibraryFlows, buildUiFlows, linkedCalls } from './flows';
+import { clientCallsIn, type ClientCall } from './client-calls';
+import { familyOf, parse } from './parser';
 import { routesIn, type ExtractedRoute } from './routes';
 import { checkFile, type StaticIssue } from './rules';
 import { runSemgrep } from './semgrep';
 import { definitionsIn, indexDefinitions, type Definition } from './symbols';
 import { linkTests, isTestFile } from './tests';
+import { saveSymbols } from '../investigate/symbol-rank';
 
 const mapPath = (repoId: string): string => join(tracelyHome(), 'maps', `${repoId}.json`);
 const MAX_EXCERPT = 12;
@@ -36,10 +39,10 @@ export async function cachedMap(repoId: string): Promise<RepoMap | null> {
   }
 }
 
-interface Scan { files: SourceFile[]; routes: ExtractedRoute[]; defs: Definition[]; issues: StaticIssue[]; languages: Record<string, number> }
+interface Scan { files: SourceFile[]; routes: ExtractedRoute[]; calls: ClientCall[]; defs: Definition[]; issues: StaticIssue[]; languages: Record<string, number> }
 
 async function scanFiles(repoPath: string, paths: readonly string[]): Promise<Scan> {
-  const scan: Scan = { files: [], routes: [], defs: [], issues: [], languages: {} };
+  const scan: Scan = { files: [], routes: [], calls: [], defs: [], issues: [], languages: {} };
   for (const path of paths) {
     const file = await readSource(repoPath, path);
     if (!file) continue;
@@ -51,6 +54,7 @@ async function scanFiles(repoPath: string, paths: readonly string[]): Promise<Sc
       // Tests declare throwaway routes and discard errors on purpose; they'd drown out the app's own.
       const test = isTestFile(path);
       if (!test) scan.routes.push(...routesIn(tree.root, path, file.lang));
+      if (!test && familyOf(file.lang) === 'js') scan.calls.push(...clientCallsIn(tree.root, path));
       scan.defs.push(...definitionsIn(tree.root, path, file.lang));
       if (!test) scan.issues.push(...checkFile(file, tree.root));
     } finally {
@@ -78,7 +82,7 @@ async function saveStaticRun(repo: RepoRecord, findings: Finding[]): Promise<str
   const now = new Date().toISOString();
   const runId = `s-${Date.now().toString(36)}-${randomBytes(3).toString('hex')}`;
   const history = (await listRuns(repo.repoId)).filter((r) => r.kind === 'static');
-  const lifecycle = applyLifecycle(findings, history);
+  const lifecycle = applyLifecycle(findings, history, await loadSuppressions(repo.repoId));
   const run: Run = {
     runId, kind: 'static', repoId: repo.repoId, symptom: 'Static checks', model: 'built-in rules', status: 'done', stage: 'ready',
     filesScanned: 0, findings: lifecycle.findings, resolved: lifecycle.resolved, provenance: null, error: null, startedAt: now, finishedAt: now,
@@ -96,16 +100,21 @@ export async function buildMap(repo: RepoRecord, force = false): Promise<RepoMap
   const scan = await scanFiles(repo.path, paths);
   const tests = linkTests(scan.files);
   const index = indexDefinitions(scan.defs);
-  const flowSource = scan.routes.length > 0 ? 'routes' : 'functions';
-  const flows = flowSource === 'routes' ? buildFlows(scan.routes, index, tests) : buildLibraryFlows(scan.defs, index, tests);
+  const flowSource = scan.routes.length > 0 ? 'routes' : scan.calls.length > 0 ? 'ui' : 'functions';
+  const flows = flowSource === 'routes' ? buildFlows(scan.routes, index, tests, scan.calls, scan.defs)
+    : flowSource === 'ui' ? buildUiFlows(scan.calls, scan.defs, index, tests)
+      : buildLibraryFlows(scan.defs, index, tests);
+  const clientCalls = { found: scan.calls.length, linked: linkedCalls(scan.routes, scan.calls) };
   const semgrep = await runSemgrep(repo.path);
   const byPath = new Map(scan.files.map((f) => [f.path, f]));
   const findings = [...scan.issues, ...semgrep.issues].map((issue, i) => toFinding(issue, i, byPath, flows));
   const staticRunId = await saveStaticRun(repo, findings);
   const map: RepoMap = {
     repoId: repo.repoId, sha, key, builtAt: new Date().toISOString(), files: scan.files.length, languages: scan.languages,
-    routes: scan.routes.map(({ inlineCalls: _inline, ...r }) => r), flows, flowSource, tests, staticRunId, semgrep: semgrep.status, truncated,
+    routes: scan.routes.map(({ inlineCalls: _inline, ...r }) => r), flows, flowSource, clientCalls, tests, staticRunId, semgrep: semgrep.status, truncated,
   };
   await writeJsonAtomic(mapPath(repo.repoId), map);
+  // Kept beside the map, not in it: the panel loads the map, and only investigations need every name.
+  await saveSymbols(repo.repoId, key, scan.defs).catch((err: unknown) => log('warn', 'could not save the symbol index', err));
   return map;
 }

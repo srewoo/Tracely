@@ -1,8 +1,9 @@
 import { mkdir, rm } from 'node:fs/promises';
 import { basename, isAbsolute, join, resolve, sep } from 'node:path';
 import { TracelyError, type RepoRecord } from '@tracely/shared';
+import { currentSignal } from '../cancel';
 import { exists, isDirectory } from '../fsutil';
-import { paths } from '../paths';
+import { paths, tracelyHome } from '../paths';
 import { cloneArgs, remoteHead, runGit } from './git';
 import { removeRepo, repoIdFor, upsertRepo } from './registry';
 import { repoNameFromUrl, validateRemoteUrl } from './url';
@@ -70,13 +71,13 @@ export async function ensureClone(rec: RepoRecord, token?: string): Promise<void
   await mkdir(paths.clones(), { recursive: true });
   await rm(target, { recursive: true, force: true });
   if (!isCommitSha(rec.ref)) {
-    await runGit(cloneArgs(rec.url, target, rec.ref), { token, timeoutMs: 600_000 });
+    await runGit(cloneArgs(rec.url, target, rec.ref), { token, timeoutMs: 600_000, signal: currentSignal() });
     return;
   }
   await mkdir(target, { recursive: true });
   await runGit(['init', '-q'], { cwd: target });
   await runGit(['remote', 'add', 'origin', '--', rec.url], { cwd: target });
-  await runGit(['fetch', '--depth', '1', 'origin', rec.ref], { cwd: target, token, timeoutMs: 600_000 });
+  await runGit(['fetch', '--depth', '1', 'origin', rec.ref], { cwd: target, token, timeoutMs: 600_000, signal: currentSignal() });
   await runGit(['checkout', '-q', '--detach', 'FETCH_HEAD'], { cwd: target });
 }
 
@@ -84,11 +85,16 @@ export async function refreshClone(rec: RepoRecord, token?: string): Promise<voi
   if (rec.source !== 'clone') throw new TracelyError('BAD_REQUEST', 'Only managed clones can be refreshed.');
   if (!(await exists(join(rec.path, '.git')))) return ensureClone(rec, token);
   if (isPinned(rec)) return; // A pinned commit never moves.
-  await runGit(['fetch', '--depth', '1', 'origin', rec.ref ?? 'HEAD'], { cwd: rec.path, token, timeoutMs: 600_000 });
+  await runGit(['fetch', '--depth', '1', 'origin', rec.ref ?? 'HEAD'], { cwd: rec.path, token, timeoutMs: 600_000, signal: currentSignal() });
   await runGit(['reset', '--hard', 'FETCH_HEAD'], { cwd: rec.path });
 }
 
+/**
+ * Removes the clone, the connection, and the caches derived from the code (map, symbol index). Past
+ * analyses and dismissals stay, as the panel promises, and come back if the repository is reconnected.
+ */
 export async function deleteRepo(rec: RepoRecord): Promise<void> {
   if (rec.source === 'clone') await rm(insideClones(rec.path), { recursive: true, force: true });
+  for (const file of [`${rec.repoId}.json`, `${rec.repoId}.symbols.json`]) await rm(join(tracelyHome(), 'maps', file), { force: true });
   await removeRepo(rec.repoId);
 }

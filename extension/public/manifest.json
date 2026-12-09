@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Tracely",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Trace a bug to the code and user flow behind it, using your own model: local Ollama or your own API key.",
   "minimum_chrome_version": "120",
   "permissions": [
@@ -42,6 +42,7 @@
     "https://*.sentry.io/*",
     "https://*.atlassian.net/*",
     "http://localhost/*",
-    "http://127.0.0.1/*"
+    "http://127.0.0.1/*",
+    "https://*/*"
   ]
 }

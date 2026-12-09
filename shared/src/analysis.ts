@@ -97,7 +97,7 @@ export const ProvenanceSchema = z.object({
     batches: z.number().int().nonnegative(),
     /** Batches skipped because the provider failed on them after retries. */
     failedBatches: z.number().int().nonnegative().optional(),
-    stoppedBy: z.enum(['time', 'tokens', 'error']).optional(),
+    stoppedBy: z.enum(['time', 'tokens', 'error', 'cancelled']).optional(),
   }).optional(),
   /** The skeptic pass over a scan's model findings: how many it checked, kept, and dropped. */
   verification: z.object({
@@ -181,11 +181,17 @@ export const RepoMapSchema = z.object({
   key: z.string(),
   builtAt: z.string(),
   files: z.number().int().nonnegative(),
-  languages: z.record(z.number().int().nonnegative()),
+  languages: z.record(z.string(), z.number().int().nonnegative()),
   routes: z.array(RouteSchema),
   flows: z.array(MappedFlowSchema),
-  /** Where flows start: HTTP routes, or (for libraries with none) public functions nothing else calls. */
-  flowSource: z.enum(['routes', 'functions']).optional(),
+  /**
+   * Where flows start: HTTP routes (with the UI functions that call them, when the frontend is in the
+   * same repository), UI functions calling endpoints served elsewhere, or for libraries with neither,
+   * public functions nothing else calls.
+   */
+  flowSource: z.enum(['routes', 'ui', 'functions']).optional(),
+  /** HTTP calls found in frontend code, and how many were linked to a route in this repository. */
+  clientCalls: z.object({ found: z.number().int().nonnegative(), linked: z.number().int().nonnegative() }).optional(),
   tests: z.array(TestLinkSchema),
   staticRunId: z.string().nullable(),
   semgrep: z.enum(['used', 'not-installed', 'no-config', 'failed']),

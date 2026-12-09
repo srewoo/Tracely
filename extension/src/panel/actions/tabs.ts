@@ -1,6 +1,6 @@
 import { parseGitPage } from '../../lib/git-page';
-import { PERMISSION_GROUPS, classifyPage, type PermissionGroup } from '../../lib/page-context';
-import type { Settings } from '../settings-schema';
+import { PERMISSION_GROUPS, classifyPage, originsFor, type PermissionGroup } from '../../lib/page-context';
+import { customHosts, type Settings } from '../settings-schema';
 import { activeContext, activePage, settings } from '../state';
 import { reportError } from './errors';
 import { updateSettings } from './settings';
@@ -24,8 +24,9 @@ async function readActiveTab(): Promise<void> {
   // Chrome only reveals a tab's URL for hosts the user granted, so nothing else is ever seen.
   const url = (await activeTab())?.url;
   const s = settings.value;
-  activePage.value = url && s.detectRepos ? parseGitPage(url) : null;
-  const context = url ? classifyPage(url) : null;
+  const hosts = customHosts(s);
+  activePage.value = url && s.detectRepos ? parseGitPage(url, hosts.gitlab) : null;
+  const context = url ? classifyPage(url, hosts) : null;
   const allowed = context?.kind === 'issue' ? s.detectIssues : context?.kind === 'localhost' ? s.captureLocalhost : false;
   activeContext.value = allowed ? context : null;
 }
@@ -60,9 +61,12 @@ async function registerRecorder(): Promise<void> {
   }]);
 }
 
-/** Must run from a click: Chrome only shows the permission prompt for a user gesture. */
+/**
+ * Must run from a click: Chrome only shows the permission prompt for a user gesture. Asks for the public
+ * hosts plus the user's own GitLab, Jira, or Sentry host, and nothing else.
+ */
 export async function enableGroup(group: PermissionGroup): Promise<boolean> {
-  const granted = await chrome.permissions.request({ origins: [...PERMISSION_GROUPS[group]] });
+  const granted = await chrome.permissions.request({ origins: originsFor(group, customHosts(settings.value)) });
   if (granted && group === 'localhost') await registerRecorder();
   updateSettings((s) => ({ ...s, [SETTING[group]]: granted }));
   if (granted) await readActiveTab();
@@ -74,11 +78,12 @@ export async function disableGroup(group: PermissionGroup): Promise<void> {
   if (group === 'localhost') await chrome.scripting.unregisterContentScripts({ ids: [RECORDER_ID] }).catch(() => undefined);
   // github.com is shared by repo and issue detection; keep it while the other one still needs it.
   const s = settings.value;
+  const hosts = customHosts(s);
   const stillNeeded = new Set<string>([
-    ...(s.detectRepos ? PERMISSION_GROUPS.repos : []),
-    ...(s.detectIssues ? PERMISSION_GROUPS.issues : []),
+    ...(s.detectRepos ? originsFor('repos', hosts) : []),
+    ...(s.detectIssues ? originsFor('issues', hosts) : []),
   ]);
-  const origins = PERMISSION_GROUPS[group].filter((o) => !stillNeeded.has(o));
+  const origins = originsFor(group, hosts).filter((o) => !stillNeeded.has(o));
   if (origins.length > 0) await chrome.permissions.remove({ origins });
   await readActiveTab();
 }

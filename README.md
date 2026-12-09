@@ -2,7 +2,7 @@
 
 Tracely is a Chrome side panel that traces a reported bug to the code and the user flow behind it. It uses your own model: a local Ollama model, or your own Anthropic, OpenAI, Gemini, Grok, or OpenAI-compatible key. A small companion service does the repository and model work, and the extension is the interface.
 
-> **Status: slices 1–8.** Investigate a symptom, find risks in a diff, directory, or whole repo, a static code map with inferred flows, test runs and drafts, browser context (issue pages, localhost errors), and repository maintenance. There is no Tracely backend and no telemetry: everything runs in the extension and the local companion. See `prd.md`, `ui-design.md`, and `docs/superpowers/specs/`.
+> **Version 0.3.0.** Investigate a symptom, find risks in a diff, directory, or whole repo, a static code map with inferred flows (from the UI call into the backend route), test runs and drafts, browser context (issue pages, localhost errors), and repository maintenance. There is no Tracely backend and no telemetry: everything runs in the extension and the local companion.
 
 ## Requirements
 
@@ -41,13 +41,14 @@ Settings apply to every repository.
   - Add keys for Anthropic, OpenAI, Gemini, or Grok.
   - Point Tracely at Ollama or at an OpenAI-compatible server.
   - Pick one default model.
-- **Git & Jira access:** add one GitHub token and one GitLab token (gitlab.com or self-managed). Each is checked against its host and shows the account it belongs to. Tracely uses the matching token for a repository's host automatically. You can also turn on repository-page detection here.
+- **Git & Jira access:** add one GitHub token, one GitLab token (gitlab.com or self-managed), and one Bitbucket Cloud access token (repository, project, or workspace). Each is checked against its host and shows the account it belongs to. Tracely uses the matching token for a repository's host automatically. You can also turn on repository-page detection here.
   - **Local-only mode** blocks every remote provider. **Allowed providers** turns individual providers off entirely.
   - Type a model ID that the provider's list doesn't show.
   - Optionally connect Jira: your site, account email, and API token (Jira Cloud), or a personal access token with no email (Data Center). It is checked against Jira before it is saved.
+- **Security:** an optional passphrase for saved keys and tokens (see Security notes). While it is locked, the panel shows an unlock bar.
 - **Browser context** (each one asks for its own site permission):
-  - repository-page detection
-  - issue pages on GitHub, Jira, and Sentry, read only when you click **Investigate this issue**
+  - repository-page detection, including your self-managed GitLab host
+  - issue pages on GitHub, GitLab, Jira, and Sentry, read only when you click **Investigate this issue**. Your self-managed GitLab, Jira Data Center site, and self-hosted Sentry are recognized too; Chrome asks for access to exactly those hosts.
   - a localhost recorder that keeps the last 50 console errors and failed requests of that page, read only when you click **Trace from this page**
 - **Analysis:** the most tokens per request (default 100k) and per scan (default 500k), plus the line and time limits for scans. Remote models use their full context up to the per-request limit. Local models stay at 32k so they fit in memory.
 - **Repositories:** see each clone's size, delete one clone or all of them, or clean up clones unused for 30 days. On a repository card you can fetch more history, pin a commit SHA as the ref, or link your own working copy so uncommitted changes can be included.
@@ -58,25 +59,28 @@ Settings apply to every repository.
 1. Click **New analysis** and describe the symptom. You can optionally add a route, error text, or steps.
 2. Pick a model. Local models keep code on this machine.
 3. If the symptom is only plain words, such as "checkout page is slow sometimes", with no identifier, route, quote, or error code, Tracely first asks the model to translate it into code terms and likely files. That request carries the symptom and the repository's file paths, never code. Tracely then also follows the mapped flows through the best matches, so the handler a word matched brings along the services it calls.
-4. The first time you use a remote provider on a repository, Tracely asks you to confirm sending selected code to it. The panel shows how many tokens one request can carry, which is the model's context up to your per-request limit.
+4. Files are also ranked by how well their function names and paths match the symptom's words: identifiers are split (`placeOrder` → place, order), words are lightly stemmed, and common bug-report words carry their usual code spellings (login → auth, session; payment → checkout, charge). This needs no model call. The index is saved with the code map, so it is used once the map has been built.
+5. The first time you use a remote provider on a repository, Tracely asks you to confirm sending selected code to it. The panel shows how many tokens one request can carry, which is the model's context up to your per-request limit.
+6. A running analysis can be cancelled from the progress view. Analyses on the same repository take turns, because they share its clone; a waiting one shows as queued. Refreshing, deepening, or deleting a repository is refused while an analysis is using it.
 
 **Find risks**
 
-In **New analysis → Find risks**, choose the changed files against a branch, a directory, or the whole repo. Built-in rules run locally, and Semgrep runs too if the repository ships its own rules. An optional model review covers every non-test file in scope, one function at a time, in requests of at most 12k tokens of code so each function gets a close read. Each function goes with the definitions of up to three functions it calls, marked as context, and module-level code is reviewed too. It starts with the riskiest files: rule hits, uncommitted and recently committed changes, and files on a mapped flow. In a changed-files scan, the functions that touch changed lines go first, and the model is told which lines changed. It stops at your time or token limit, and the results say how many files the model actually reviewed. A request the provider times out on or rejects with a server error is retried with backoff; if it still fails, that batch is skipped, the scan continues, and the results say how many requests were skipped. Before you start, the estimate shows the file and line counts, plus the expected tokens and number of requests.
+In **New analysis → Find risks**, choose the changed files against a branch, a directory, or the whole repo. Built-in rules run locally, and Semgrep runs too if the repository ships its own rules. An optional model review covers every non-test file in scope, one function at a time, in requests of at most 12k tokens of code so each function gets a close read. Each function goes with the definitions of up to three functions it calls, marked as context, and module-level code is reviewed too. It starts with the riskiest files: rule hits, uncommitted and recently committed changes, and files on a mapped flow. In a changed-files scan, the functions that touch changed lines go first, and the model is told which lines changed. It stops at your time or token limit, and the results say how many files the model actually reviewed. A request the provider times out on or rejects with a server error is retried with backoff; if it still fails, that batch is skipped, the scan continues, and the results say how many requests were skipped. Before you start, the estimate shows the file and line counts, plus the expected tokens and number of requests. When one problem is reported in several functions of a file, the scan shows it once with every location, and findings are ordered by severity, then confidence, then whether a second review confirmed them. Cancelling a scan keeps what the model review found so far, unchecked and at low confidence.
 
 **Flows**
 
-The **Flows** tab lists routes inferred from source (test files are skipped). Supported frameworks are Express, Next.js, FastAPI, Flask, Spring, Go, Rails, ASP.NET, Laravel, and Actix, Rocket, or Axum. Each flow shows its call steps, linked tests, and findings. For a library with no routes, flows start at public functions that nothing else in the repository calls. Tree-sitter parses Python, Java, Go, JavaScript, TypeScript, Ruby, C#, PHP, and Rust. The map is cached per commit and marked stale when the code moves.
+The **Flows** tab lists routes inferred from source (test files are skipped). Supported frameworks are Express, Next.js, FastAPI, Flask, Spring, Go, Rails, ASP.NET, Laravel, and Actix, Rocket, or Axum. Each flow shows its call steps, linked tests, and findings. When the frontend is in the same repository, HTTP calls in JavaScript and TypeScript (`fetch`, `axios`, Angular `HttpClient`, `ky`) are matched to these routes, including routers mounted under a prefix, so a flow starts at the UI function that makes the call. A frontend with no routes gets flows that start at each UI function calling an API. For a library with neither, flows start at public functions that nothing else in the repository calls. Tree-sitter parses Python, Java, Go, JavaScript, TypeScript, Ruby, C#, PHP, Rust, and C/C++ (through the C++ grammar). Kotlin, Swift, and Scala aren't supported: the bundled grammar package doesn't include them. The map is cached per commit and marked stale when the code moves.
 
 **Verify**
 
-A finding can show the linked tests. **Run tests** asks first, then runs the detected command (vitest, jest, mocha, pytest, go test, Maven or Gradle, RSpec, dotnet test, PHPUnit, cargo test) without a shell, with a 5-minute limit. API keys, tokens, and cloud credentials are removed from the test's environment. A failing linked test raises confidence to high. **Draft a test** shows a test in the panel, and nothing is written to disk.
+A finding can show the linked tests. **Run tests** asks first, then runs the detected command (vitest, jest, mocha, pytest, go test, Maven or Gradle, RSpec, dotnet test, PHPUnit, cargo test, or CTest for CMake projects with a `build/` directory) without a shell, with a 5-minute limit. API keys, tokens, and cloud credentials are removed from the test's environment. A failing linked test raises confidence to high. **Draft a test** shows a test in the panel, and nothing is written to disk.
 
 **Review**
 
 - Findings show severity, confidence (capped at medium until verified), the inferred flow, and the exact lines cited.
 - Provenance shows the provider, the model, and roughly how many tokens were sent.
-- Mark a finding correct, incorrect, or dismissed. Incorrect and dismissed findings stay hidden on later runs.
+- Mark a finding correct, incorrect, or dismissed. Incorrect and dismissed findings stay hidden on later runs, for good: the dismissal is kept per repository, not only in the run it was made on.
+- Each repository keeps its newest 50 runs, and none older than 180 days. Runs still in progress and the code map's static run are never removed.
 - Later runs mark findings new or persisting, list the ones resolved, and flag outdated line references.
 - **Open in editor** uses VS Code, Cursor, or JetBrains.
 
@@ -96,8 +100,12 @@ A finding can show the linked tests. **Run tests** asks first, then runs the det
 ```bash
 npm test               # all workspaces
 npm run typecheck
+npm run lint           # ESLint with typescript-eslint
+npm run check          # typecheck + lint + test
 TRACELY_LIVE_OLLAMA=qwen2.5-coder:latest npm test -w @tracely/companion -- test/live-ollama
 ```
+
+CI (`.github/workflows/ci.yml`) runs typecheck, lint, tests on Node 20 and 22, and both builds on every push and pull request, plus weekly. It also runs `npm audit --omit=dev --audit-level=high` and a gitleaks scan of the full history (`.gitleaks.toml` allowlists the fake tokens in redaction tests and the manifest's public key).
 
 | Path | What it is |
 |---|---|
@@ -118,8 +126,9 @@ How findings are checked:
 
 ## Security notes
 
-- **Credentials:** keys and tokens are AES-GCM encrypted in `chrome.storage.local` under a non-extractable key kept in the extension's IndexedDB. They are never synced and never shown in full.
-  - There is no passphrase. Anyone with access to this browser profile could use the saved tokens (PRD §7.14).
+- **Credentials:** keys and tokens are AES-GCM encrypted in `chrome.storage.local`. They are never synced and never shown in full.
+  - By default the key is a non-extractable key in the extension's IndexedDB, with no passphrase: anyone with access to this browser profile could use the saved tokens.
+  - With a passphrase (Settings → Security), the key is stored only wrapped by a PBKDF2-SHA-256 key (600,000 iterations). Unlocking keeps it in `chrome.storage.session`, in memory, until you lock or Chrome quits. A copy of the profile holds nothing usable without the passphrase, and there is no recovery if you forget it.
 - **Git:** the companion stores no secrets. Tokens reach git in memory through `GIT_ASKPASS`, never through argv, URLs, or git config. Hooks are disabled, and submodules and LFS are skipped.
 - **Remote models:** code goes to a remote model only after per-repository consent, and the companion refuses remote runs without that flag. There is never a silent fallback to another provider or model.
 - **Model output:** it is schema-validated, and every piece of evidence must fall inside the exact lines Tracely sent.

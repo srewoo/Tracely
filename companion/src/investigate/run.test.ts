@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { connectFolder } from '../repo/connect';
 import { getRun } from '../store/runs';
 import { COUPON_FIXTURE, collectRunEvents as collector, makeRepo, startStubOllama, startStubServer, useTempHome, type StubOllama } from '../../test/helpers';
+import { cancelRun } from './controller';
 import { relevant, startRun } from './run';
 
 describe('startRun', () => {
@@ -36,6 +37,17 @@ describe('startRun', () => {
     await startRun({ repoId, provider: { kind: 'ollama', baseUrl: endpoint }, model: 'llama3.1:8b', symptom: COUPON_FIXTURE.symptom }, c.emit);
     expect(await c.finished).toMatchObject({ type: 'run.error', payload: { error: { code: 'MODEL_OUTPUT_INVALID' } } });
     expect(stub?.requests.filter((r) => r.path === '/api/chat')).toHaveLength(2);
+  });
+
+  it('stops a cancelled run and saves it as cancelled', async () => {
+    const { repoId, endpoint } = await setup([COUPON_FIXTURE.reply]);
+    const c = collector();
+    const { runId } = await startRun({ repoId, provider: { kind: 'ollama', baseUrl: endpoint }, model: 'llama3.1:8b', symptom: COUPON_FIXTURE.symptom }, c.emit);
+    expect(cancelRun(runId)).toEqual({ cancelled: true });
+    expect(await c.finished).toMatchObject({ type: 'run.error', payload: { error: { code: 'CANCELLED' } } });
+    expect((await getRun(runId)).status).toBe('error');
+    expect(stub?.requests.filter((r) => r.path === '/api/chat')).toHaveLength(0);
+    expect(cancelRun(runId)).toEqual({ cancelled: false });
   });
 
   it('reports NO_CANDIDATE_FILES when nothing matches the symptom', async () => {

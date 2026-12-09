@@ -13,7 +13,7 @@ export type Health =
   | { readonly state: 'error'; readonly code: ErrorCode; readonly message: string };
 
 export type Tab = 'findings' | 'flows' | 'overview';
-export type SettingsPage = 'home' | 'providers' | 'git' | 'browser' | 'analysis' | 'repositories' | 'editor' | 'about';
+export type SettingsPage = 'home' | 'providers' | 'git' | 'security' | 'browser' | 'analysis' | 'repositories' | 'editor' | 'about';
 
 export type ProviderStatus =
   | { readonly state: 'unset' }

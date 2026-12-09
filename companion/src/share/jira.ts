@@ -22,7 +22,7 @@ export interface JiraIssue {
 
 const Myself = z.object({ displayName: z.string().optional(), emailAddress: z.string().optional(), name: z.string().optional() });
 const Created = z.object({ key: z.string() });
-const JiraErrors = z.object({ errorMessages: z.array(z.string()).optional(), errors: z.record(z.string()).optional() });
+const JiraErrors = z.object({ errorMessages: z.array(z.string()).optional(), errors: z.record(z.string(), z.string()).optional() });
 
 function base(auth: JiraAuth): string {
   if (process.env.TRACELY_ALLOW_BASE_OVERRIDE === '1' && auth.apiBase) return auth.apiBase;

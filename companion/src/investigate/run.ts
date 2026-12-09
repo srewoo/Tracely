@@ -15,6 +15,7 @@ import { SYSTEM_PROMPT } from './prompt';
 import { grepFiles, type FileHits } from './rank';
 import { skepticPass } from './skeptic';
 import { buildWindows, estimateTokens, type FileWindow } from './windows';
+import { loadSymbols, rankBySymbols, scaleSymbolHits } from './symbol-rank';
 
 const MIN_BUDGET = 500;
 // Files matching far fewer symptom terms than the best file add cost, not signal. Always keep the top few.
@@ -39,6 +40,24 @@ function merge(ranked: readonly FileHits[], extra: readonly FileHits[]): FileHit
 }
 
 /**
+ * Adds files whose function names and paths match the symptom's words (split, stemmed, with their usual
+ * code spellings), from the symbol index saved with the code map. A file grep also found gets a boost;
+ * a file only the names match joins below grep's exact matches.
+ */
+async function withSymbolHits(repo: RepoRecord, ranked: readonly FileHits[], text: string): Promise<FileHits[]> {
+  const index = await loadSymbols(repo.repoId).catch(() => null);
+  if (!index) return [...ranked];
+  const symbolHits = scaleSymbolHits(rankBySymbols(index, text), ranked[0]?.score ?? 0);
+  if (symbolHits.length === 0) return [...ranked];
+  const bySymbol = new Map(symbolHits.map((h) => [h.file, h]));
+  const boosted = ranked.map((h) => {
+    const s = bySymbol.get(h.file);
+    return s ? { ...h, score: h.score + s.score / 2, lines: [...new Set([...h.lines, ...s.lines])].sort((a, b) => a - b) } : h;
+  });
+  return merge(boosted, symbolHits);
+}
+
+/**
  * Grep for the symptom's own terms; when they are all plain words, add the model's translation into
  * code terms and files; then pull in files further along the mapped flows through the best hits.
  */
@@ -58,6 +77,7 @@ async function candidates(repo: RepoRecord, input: RunStart, numCtx: number): Pr
     const named = expansion.files.map((file) => ranked.find((h) => h.file === file) ?? { file, score: top * MODEL_FILE_SHARE, lines: [1] });
     ranked = merge(ranked.map((h) => (expansion.files.includes(h.file) ? { ...h, score: h.score + top * MODEL_FILE_SHARE } : h)), named);
   }
+  ranked = await withSymbolHits(repo, ranked, text);
   const map = await cachedMap(repo.repoId).catch(() => null);
   if (map && ranked.length > 0) ranked = merge(ranked, flowNeighbors(map.flows, relevant(ranked)));
   return { ranked, promptTokens };

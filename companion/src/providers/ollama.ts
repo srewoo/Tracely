@@ -1,11 +1,12 @@
 import { z } from 'zod';
 import { DEFAULT_BASE_URLS, TracelyError, type ProviderModel, type ProviderRef } from '@tracely/shared';
+import { isCancelled, requestSignal } from '../cancel';
 import { log } from '../log';
 import type { ProviderAdapter } from './types';
 
 const LOOPBACK = new Set(['localhost', '127.0.0.1', '[::1]']);
 const TagsSchema = z.object({ models: z.array(z.object({ name: z.string(), size: z.number() })) });
-const ShowSchema = z.object({ model_info: z.record(z.unknown()).optional() });
+const ShowSchema = z.object({ model_info: z.record(z.string(), z.unknown()).optional() });
 const ChatSchema = z.object({ message: z.object({ content: z.string() }) });
 
 export function localBase(endpoint: string): string {
@@ -22,12 +23,13 @@ export function localBase(endpoint: string): string {
 }
 
 async function send(url: string, body: unknown, timeoutMs: number): Promise<Response> {
-  const signal = AbortSignal.timeout(timeoutMs);
+  const signal = requestSignal(timeoutMs);
   try {
     return await fetch(url, body === undefined
       ? { signal }
       : { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal });
   } catch (err) {
+    if (isCancelled()) throw new TracelyError('CANCELLED');
     const timedOut = err instanceof Error && err.name === 'TimeoutError';
     throw new TracelyError('OLLAMA_UNREACHABLE', timedOut ? 'Ollama took too long to respond.' : undefined);
   }
@@ -36,6 +38,7 @@ async function send(url: string, body: unknown, timeoutMs: number): Promise<Resp
 async function request(url: string, body: unknown, timeoutMs: number): Promise<unknown> {
   const res = await send(url, body, timeoutMs);
   const text = await res.text().catch(() => {
+    if (isCancelled()) throw new TracelyError('CANCELLED');
     throw new TracelyError('OLLAMA_UNREACHABLE', 'The connection to Ollama was interrupted.');
   });
   if (res.status === 404 && /not found/i.test(text)) throw new TracelyError('MODEL_MISSING');

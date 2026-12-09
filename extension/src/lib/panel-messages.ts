@@ -14,7 +14,13 @@ export const CredentialMetaSchema = z.object({
 });
 export type CredentialMeta = z.infer<typeof CredentialMetaSchema>;
 
-export const VaultStatusSchema = z.object({ credentials: z.array(CredentialMetaSchema) });
+export const VaultStatusSchema = z.object({
+  credentials: z.array(CredentialMetaSchema),
+  /** A passphrase protects the saved secrets. */
+  protected: z.boolean().default(false),
+  /** Protected, and not unlocked in this browser session. Credential labels stay visible; secrets don't. */
+  locked: z.boolean().default(false),
+});
 export type VaultStatus = z.infer<typeof VaultStatusSchema>;
 
 export const HealthOkSchema = z.object({ version: z.string() });
@@ -25,6 +31,11 @@ export const PanelMessageSchema = z.discriminatedUnion('kind', [
   z.object({ kind: kind('health') }),
   z.object({ kind: kind('vault.status') }),
   z.object({ kind: kind('vault.clear') }),
+  z.object({ kind: kind('vault.unlock'), passphrase: z.string().min(1).max(1024) }),
+  z.object({ kind: kind('vault.lock') }),
+  /** Sets or changes the passphrase. The vault must be unlocked. */
+  z.object({ kind: kind('vault.setPassphrase'), passphrase: z.string().min(12).max(1024) }),
+  z.object({ kind: kind('vault.removePassphrase') }),
   z.object({
     kind: kind('vault.put'),
     credentialKind: CredentialKindSchema.default('git'),
@@ -36,7 +47,7 @@ export const PanelMessageSchema = z.discriminatedUnion('kind', [
   z.object({
     kind: kind('companion'),
     type: z.enum(COMPANION_REQUEST_TYPES),
-    payload: z.record(z.unknown()),
+    payload: z.record(z.string(), z.unknown()),
     tokenId: z.string().optional(),
     apiKeyId: z.string().optional(),
   }),

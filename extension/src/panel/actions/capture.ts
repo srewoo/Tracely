@@ -13,7 +13,7 @@ async function tabId(): Promise<number> {
 export async function investigateIssue(): Promise<void> {
   const page = activeContext.value;
   if (page?.kind !== 'issue') return;
-  const [result] = await chrome.scripting.executeScript({ target: { tabId: await tabId() }, func: extractIssue });
+  const [result] = await chrome.scripting.executeScript({ target: { tabId: await tabId() }, func: extractIssue, args: [page.site] });
   const issue = result?.result;
   if (!issue) throw new PanelError('BAD_REQUEST', "Couldn't read this issue page.");
   analysisPrefill.value = {

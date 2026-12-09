@@ -5,16 +5,21 @@ export function fingerprintOf(f: Pick<Finding, 'title' | 'evidence'>): string {
   return `${title}|${f.evidence[0]?.file ?? ''}`;
 }
 
-const isRejected = (f: Finding): boolean => f.review?.verdict === 'incorrect' || f.review?.status === 'dismissed';
+const isRejected = (f: Finding): boolean => isRejectedReview(f.review);
+
+export const isRejectedReview = (review: Finding['review']): boolean => review?.verdict === 'incorrect' || review?.status === 'dismissed';
 
 /**
  * Compares a new run with earlier runs on the same repository: marks each finding new or persisting,
- * suppresses ones the user already dismissed or marked incorrect, and lists what the last run had that is now gone.
+ * suppresses ones the user already dismissed or marked incorrect (in recent runs, or in the repository's
+ * saved suppression list), and lists what the last run had that is now gone.
  */
-export function applyLifecycle(findings: readonly Finding[], history: readonly Run[]): { findings: Finding[]; resolved: Array<{ title: string; file: string }> } {
+export function applyLifecycle(
+  findings: readonly Finding[], history: readonly Run[], suppressed: ReadonlySet<string> = new Set(),
+): { findings: Finding[]; resolved: Array<{ title: string; file: string }> } {
   const past = history.filter((r) => r.status === 'done');
   const seen = new Set(past.flatMap((r) => r.findings.map((f) => f.fingerprint ?? fingerprintOf(f))));
-  const rejected = new Set(past.flatMap((r) => r.findings.filter(isRejected).map((f) => f.fingerprint ?? fingerprintOf(f))));
+  const rejected = new Set([...suppressed, ...past.flatMap((r) => r.findings.filter(isRejected).map((f) => f.fingerprint ?? fingerprintOf(f)))]);
   const annotated = findings.map((f) => {
     const fingerprint = fingerprintOf(f);
     return {

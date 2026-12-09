@@ -11,7 +11,8 @@ function broadcast(env: Envelope): void {
   chrome.runtime.sendMessage({ kind: 'event', env }).catch(() => undefined);
 }
 
-const vault = new Vault(chromeArea(chrome.storage.local), indexedDbKeyStore());
+// The unlocked data key (passphrase mode) lives in session storage: memory only, extension contexts only.
+const vault = new Vault(chromeArea(chrome.storage.local), indexedDbKeyStore(), chromeArea(chrome.storage.session));
 
 const port = new CompanionPort(
   {

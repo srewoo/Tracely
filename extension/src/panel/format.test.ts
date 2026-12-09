@@ -19,6 +19,11 @@ describe('formatting helpers', () => {
   it('builds editor deep links with encoded absolute paths', () => {
     expect(editorLink('vscode', '/Users/me/My Shop/', 'src/a.ts', 12)).toBe('vscode://file/Users/me/My%20Shop/src/a.ts:12');
     expect(editorLink('cursor', '/r', 'b.ts', 1)).toBe('cursor://file/r/b.ts:1');
+    expect(editorLink('antigravity', '/Users/me/My Shop', 'src/a.ts', 7)).toBe('antigravity-ide://file/Users/me/My%20Shop/src/a.ts:7');
+    const claude = new URL(editorLink('claude-code', '/Users/me/My Shop/', 'src/a.ts', 12));
+    expect(`${claude.protocol}//${claude.host}`).toBe('claude-cli://open');
+    expect(claude.searchParams.get('cwd')).toBe('/Users/me/My Shop');
+    expect(claude.searchParams.get('q')).toContain('src/a.ts around line 12');
   });
 });
 

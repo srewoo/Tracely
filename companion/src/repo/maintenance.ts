@@ -1,9 +1,11 @@
 import { isAbsolute, join } from 'node:path';
 import { TracelyError, type RepoRecord } from '@tracely/shared';
+import { isCancelError } from '../cancel';
 import { exists } from '../fsutil';
 import { log } from '../log';
 import { deleteRepo, isPinned, refreshClone } from './connect';
 import { remoteHead, runGit } from './git';
+import { isRepoBusy } from './lock';
 import { loadRepos, upsertRepo } from './registry';
 
 const MAX_DEPTH = 500;
@@ -24,6 +26,7 @@ export async function freshen(rec: RepoRecord, token?: string): Promise<void> {
     ]);
     if (head && head !== local) await refreshClone(rec, token);
   } catch (err) {
+    if (isCancelError(err)) throw err;
     log('warn', 'could not check whether the clone is current', err);
   }
 }
@@ -64,7 +67,8 @@ export async function linkWorkingCopy(rec: RepoRecord, path: string | null): Pro
 /** Clones not used in `days` days. With dryRun false they are deleted (folders are never touched). */
 export async function cleanupClones(days: number, dryRun: boolean): Promise<Array<{ repoId: string; name: string; lastUsedAt: string }>> {
   const cutoff = Date.now() - days * 86_400_000;
-  const stale = (await loadRepos()).filter((r) => r.source === 'clone' && Date.parse(r.lastUsedAt ?? r.createdAt) < cutoff);
+  // A clone some analysis is using right now is never stale.
+  const stale = (await loadRepos()).filter((r) => r.source === 'clone' && Date.parse(r.lastUsedAt ?? r.createdAt) < cutoff && !isRepoBusy(r.repoId));
   if (!dryRun) for (const r of stale) await deleteRepo(r);
   return stale.map((r) => ({ repoId: r.repoId, name: r.name, lastUsedAt: r.lastUsedAt ?? r.createdAt }));
 }

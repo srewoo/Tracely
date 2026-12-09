@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { join, normalize } from 'node:path';
 import { TracelyError, type RepoRecord, type ScanEstimate, type ScanScope } from '@tracely/shared';
 import { listSourceFiles } from '../analysis/files';
+import { currentSignal } from '../cancel';
 import { runGit } from '../repo/git';
 
 const SAFE_REF = /^(?!-)[\w./-]{1,255}$/;
@@ -30,7 +31,7 @@ export async function changedRanges(repo: RepoRecord, base: string | undefined, 
   const diff = (args: string[]): Promise<string> => runGit(['diff', '-U0', '--no-color', '--no-ext-diff', ...args], { cwd }).then((r) => r.stdout);
   if (repo.source === 'clone') {
     if (!base) throw new TracelyError('BAD_REQUEST', 'Pick a base branch to compare this clone against.');
-    await runGit(['fetch', '--depth', '1', 'origin', base], { cwd, token, timeoutMs: 300_000 });
+    await runGit(['fetch', '--depth', '1', 'origin', base], { cwd, token, timeoutMs: 300_000, signal: currentSignal() });
     return parseHunks(await diff(['FETCH_HEAD', 'HEAD']));
   }
   const ranges = parseHunks(await diff(['HEAD']));

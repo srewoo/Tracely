@@ -32,7 +32,17 @@ function definitionName(n: SyntaxNode, family: Family): string | null {
     case 'c-sharp': return n.type === 'method_declaration' || n.type === 'local_function_statement' ? n.childForFieldName('name')?.text ?? null : null;
     case 'php': return n.type === 'function_definition' || n.type === 'method_declaration' ? n.childForFieldName('name')?.text ?? null : null;
     case 'rust': return n.type === 'function_item' ? n.childForFieldName('name')?.text ?? null : null;
+    case 'cpp': return n.type === 'function_definition' ? cppFunctionName(n) : null;
   }
+}
+
+/** `int Cart::total(int x) const` → "total". The name sits under pointer or reference declarators. */
+function cppFunctionName(def: SyntaxNode): string | null {
+  let d = def.childForFieldName('declarator');
+  for (let depth = 0; d && d.type !== 'function_declarator' && depth < 4; depth++) d = d.childForFieldName('declarator');
+  const name = d?.type === 'function_declarator' ? d.childForFieldName('declarator')?.text : undefined;
+  const last = name?.split('::').pop()?.replace(/^~/, '');
+  return last && /^[A-Za-z_]\w*$/.test(last) ? last : null;
 }
 
 function callName(n: SyntaxNode, family: Family): string | null {
@@ -72,6 +82,14 @@ function callName(n: SyntaxNode, family: Family): string | null {
       if (fn?.type === 'identifier') return fn.text;
       if (fn?.type === 'field_expression') return fn.childForFieldName('field')?.text ?? null;
       return fn?.type === 'scoped_identifier' ? fn.childForFieldName('name')?.text ?? null : null;
+    }
+    case 'cpp': {
+      if (n.type !== 'call_expression') return null;
+      const fn = n.childForFieldName('function');
+      if (fn?.type === 'identifier') return fn.text;
+      if (fn?.type === 'field_expression') return fn.childForFieldName('field')?.text ?? null;
+      if (fn?.type === 'qualified_identifier' || fn?.type === 'template_function') return fn.text.replace(/<.*$/s, '').split('::').pop() ?? null;
+      return null;
     }
   }
 }

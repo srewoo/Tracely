@@ -5,13 +5,13 @@ import { memoryKeyStore } from './keystore';
 import { memoryArea } from './storage';
 import { Vault } from './vault';
 
-async function setup(companionVersion = '0.2.0') {
-  const vault = new Vault(memoryArea(), memoryKeyStore());
+async function setup(companionVersion = '0.3.0') {
+  const vault = new Vault(memoryArea(), memoryKeyStore(), memoryArea());
   const requests: Array<{ type: string; payload: unknown }> = [];
   const port = {
     request: async (type: string, payload: unknown): Promise<unknown> => {
       requests.push({ type, payload });
-      if (type === 'hello') return { version: companionVersion, minExt: '0.2.0' };
+      if (type === 'hello') return { version: companionVersion, minExt: '0.3.0' };
       return { ok: true };
     },
   };
@@ -20,7 +20,7 @@ async function setup(companionVersion = '0.2.0') {
 
 describe('background router', () => {
   it('reports health and detects an outdated companion', async () => {
-    expect(await (await setup()).route({ kind: 'health' })).toEqual({ ok: true, data: { version: '0.2.0' } });
+    expect(await (await setup()).route({ kind: 'health' })).toEqual({ ok: true, data: { version: '0.3.0' } });
     expect(await (await setup('0.1.0')).route({ kind: 'health' })).toMatchObject({ ok: false, error: { code: 'VERSION_MISMATCH' } });
   });
 
@@ -46,9 +46,23 @@ describe('background router', () => {
     expect(JSON.stringify(await route({ kind: 'vault.status' }))).not.toContain('ghp_secretsecret');
   });
 
-  it('rejects malformed and removed message kinds', async () => {
+  it('rejects malformed message kinds and too-short passphrases', async () => {
     const { route } = await setup();
     expect(await route({ kind: 'nope' })).toMatchObject({ ok: false, error: { code: 'BAD_REQUEST' } });
-    expect(await route({ kind: 'vault.unlock', passphrase: 'x' })).toMatchObject({ ok: false, error: { code: 'BAD_REQUEST' } });
+    expect(await route({ kind: 'vault.setPassphrase', passphrase: 'short' })).toMatchObject({ ok: false, error: { code: 'BAD_REQUEST' } });
+  });
+
+  it('unlocking a vault with no passphrase is a no-op that reports its status', async () => {
+    const { route } = await setup();
+    expect(await route({ kind: 'vault.unlock', passphrase: 'x' })).toEqual({ ok: true, data: { credentials: [], protected: false, locked: false } });
+  });
+
+  it('reports VAULT_LOCKED when a companion call needs a secret from a locked vault', async () => {
+    const { route } = await setup();
+    const put = await route({ kind: 'vault.put', label: 'GitHub', host: 'github.com', secret: 'ghp_abcdefghijkl' });
+    const id = (put as { data: { id: string } }).data.id;
+    await route({ kind: 'vault.setPassphrase', passphrase: 'correct horse battery staple' });
+    await route({ kind: 'vault.lock' });
+    expect(await route({ kind: 'companion', type: 'repo.list', payload: {}, tokenId: id })).toMatchObject({ ok: false, error: { code: 'VAULT_LOCKED' } });
   });
 });

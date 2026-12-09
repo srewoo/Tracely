@@ -4,7 +4,9 @@ import {
 import { defineHandler, type Handlers } from './host/dispatch';
 import { startRun } from './investigate/run';
 import { adapterFor } from './providers/index';
-import { buildMap } from './analysis/map';
+import { buildMap, cachedMap } from './analysis/map';
+import { cancelRun } from './investigate/controller';
+import { isRepoBusy, tryRepoLock, withRepoLock } from './repo/lock';
 import { startScan } from './scan/scan';
 import { draftTest } from './testing/draft';
 import { planTest } from './testing/plan';
@@ -31,38 +33,45 @@ export const handlers: Handlers = {
     input.kind === 'folder' ? connectFolder(input.path) : connectClone(input)),
   'repo.status': defineHandler(CompanionRequests['repo.status'], async ({ repoId, token }) =>
     repoStatus(await getRepo(repoId), token)),
-  'repo.refresh': defineHandler(CompanionRequests['repo.refresh'], async ({ repoId, token }) => {
+  'repo.refresh': defineHandler(CompanionRequests['repo.refresh'], async ({ repoId, token }) => tryRepoLock(repoId, async () => {
     const repo = await getRepo(repoId);
     await refreshClone(repo, token);
     return repoStatus(repo, token);
-  }),
-  'repo.delete': defineHandler(CompanionRequests['repo.delete'], async ({ repoId }) => {
+  })),
+  'repo.delete': defineHandler(CompanionRequests['repo.delete'], async ({ repoId }) => tryRepoLock(repoId, async () => {
     await deleteRepo(await getRepo(repoId));
     return {};
-  }),
+  })),
   'provider.models': defineHandler(CompanionRequests['provider.models'], async ({ provider, apiKey }) =>
     adapterFor(provider.kind).listModels(provider, apiKey)),
   'provider.check': defineHandler(CompanionRequests['provider.check'], async ({ provider, model, apiKey }) => {
     await adapterFor(provider.kind).checkModel(provider, model, apiKey);
     return { reachable: true };
   }),
-  'repo.deepen': defineHandler(CompanionRequests['repo.deepen'], async ({ repoId, token }) => {
+  'repo.deepen': defineHandler(CompanionRequests['repo.deepen'], async ({ repoId, token }) => tryRepoLock(repoId, async () => {
     const repo = await getRepo(repoId);
     await deepen(repo, token);
     return repoStatus(repo, token);
-  }),
-  'repo.link': defineHandler(CompanionRequests['repo.link'], async ({ repoId, path }) => linkWorkingCopy(await getRepo(repoId), path)),
+  })),
+  'repo.link': defineHandler(CompanionRequests['repo.link'], async ({ repoId, path }) => tryRepoLock(repoId, async () => linkWorkingCopy(await getRepo(repoId), path))),
   'repo.cleanup': defineHandler(CompanionRequests['repo.cleanup'], async ({ olderThanDays, dryRun }) => cleanupClones(olderThanDays, dryRun)),
   'repo.map': defineHandler(CompanionRequests['repo.map'], async ({ repoId, token, force }) => {
-    const repo = await getRepo(repoId);
-    await ensureClone(repo, token);
-    return buildMap(repo, force === true);
+    // While an analysis holds the clone, show the last map rather than wait behind it.
+    if (isRepoBusy(repoId) && !force) {
+      const cached = await cachedMap(repoId);
+      if (cached) return cached;
+    }
+    return withRepoLock(repoId, async () => {
+      const repo = await getRepo(repoId);
+      await ensureClone(repo, token);
+      return buildMap(repo, force === true);
+    });
   }),
-  'scan.estimate': defineHandler(CompanionRequests['scan.estimate'], async ({ repoId, scope, token }) => {
+  'scan.estimate': defineHandler(CompanionRequests['scan.estimate'], async ({ repoId, scope, token }) => tryRepoLock(repoId, async () => {
     const repo = await getRepo(repoId);
     await ensureClone(repo, token);
     return estimateScope(repo, scope, token);
-  }),
+  })),
   'scan.start': defineHandler(CompanionRequests['scan.start'], async (input, emit) => startScan(input, emit)),
   'tests.plan': defineHandler(CompanionRequests['tests.plan'], async ({ repoId, testFile }) => planTest((await getRepo(repoId)).path, testFile)),
   'tests.run': defineHandler(CompanionRequests['tests.run'], async ({ repoId, testFile, runId, findingId }) => {
@@ -78,6 +87,7 @@ export const handlers: Handlers = {
     createJiraIssue(auth, { projectKey, issueType, summary, description })
   )),
   'run.start': defineHandler(CompanionRequests['run.start'], async (input, emit) => startRun(input, emit)),
+  'run.cancel': defineHandler(CompanionRequests['run.cancel'], async ({ runId }) => cancelRun(runId)),
   'runs.list': defineHandler(CompanionRequests['runs.list'], async ({ repoId }) => listRuns(repoId)),
   'runs.get': defineHandler(CompanionRequests['runs.get'], async ({ runId }) => {
     const run = await getRun(runId);

@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import type { MappedFlow, TestLink } from '@tracely/shared';
 import type { ExtractedRoute } from './routes';
+import { methodMatch, pathMatch, type ClientCall } from './client-calls';
 import { languageOf } from './parser';
 import { isTestFile } from './tests';
 import { resolve, type Definition, type SymbolIndex } from './symbols';
@@ -67,13 +68,40 @@ export function buildLibraryFlows(defs: readonly Definition[], index: SymbolInde
     .slice(0, MAX_LIBRARY_FLOWS);
 }
 
-export function buildFlows(routes: readonly ExtractedRoute[], index: SymbolIndex, tests: readonly TestLink[]): MappedFlow[] {
+/** The innermost function around a line, for naming the UI code that makes a call. */
+export function callerOf(defs: readonly Definition[], file: string, line: number): Definition | undefined {
+  return defs
+    .filter((d) => d.file === file && d.line <= line && line <= d.endLine)
+    .sort((a, b) => (a.endLine - a.line) - (b.endLine - b.line))[0];
+}
+
+const MAX_CALLERS = 2;
+
+const callerLabel = (call: ClientCall, caller: Definition | undefined): string =>
+  `UI: ${caller ? `${caller.name}()` : call.file.split('/').pop() ?? call.file} calls ${call.method} ${call.path}`;
+
+/** Client calls that hit this route, best match only: exact paths beat prefix-mounted ones. */
+function callersOf(route: ExtractedRoute, calls: readonly ClientCall[]): ClientCall[] {
+  const scored = calls.map((c) => ({ c, score: methodMatch(c.method, route.method) ? pathMatch(c.path, route.path) : 0 })).filter((x) => x.score > 0);
+  const best = Math.max(0, ...scored.map((x) => x.score));
+  return scored.filter((x) => x.score === best).map((x) => x.c);
+}
+
+/**
+ * Route flows, each starting at up to two UI functions that call it when the frontend lives in the same
+ * repository. Also returns how many client calls were linked to some route.
+ */
+export function buildFlows(
+  routes: readonly ExtractedRoute[], index: SymbolIndex, tests: readonly TestLink[],
+  calls: readonly ClientCall[] = [], defs: readonly Definition[] = [],
+): MappedFlow[] {
   return routes.map((route) => {
+    const ui = callersOf(route, calls).slice(0, MAX_CALLERS).map((c) => ({ label: callerLabel(c, callerOf(defs, c.file, c.line)), file: c.file, line: c.line }));
     const handler = route.handler ? resolve(index, route.handler, route.file) : undefined;
     const entryStep = { label: `${route.method} ${route.path}${route.handler ? ` → ${route.handler}` : ''}`, file: route.file, line: route.line };
     const handlerStep = handler && handler.file !== route.file ? [{ label: `Handler ${handler.name}()`, file: handler.file, line: handler.line }] : [];
-    const calls = handler ? traceCalls(handler.calls, handler.file, index) : traceCalls(route.inlineCalls ?? [], route.file, index);
-    const steps = [entryStep, ...handlerStep, ...calls].slice(0, MAX_STEPS);
+    const downstream = handler ? traceCalls(handler.calls, handler.file, index) : traceCalls(route.inlineCalls ?? [], route.file, index);
+    const steps = [...ui, entryStep, ...handlerStep, ...downstream].slice(0, MAX_STEPS);
     return {
       id: flowId(route),
       name: `${route.method} ${route.path}`,
@@ -83,4 +111,35 @@ export function buildFlows(routes: readonly ExtractedRoute[], index: SymbolIndex
       inferred: true as const,
     };
   });
+}
+
+/** Client calls that some route in this repository serves. */
+export const linkedCalls = (routes: readonly ExtractedRoute[], calls: readonly ClientCall[]): number =>
+  calls.filter((c) => routes.some((r) => methodMatch(c.method, r.method) && pathMatch(c.path, r.path) > 0)).length;
+
+const MAX_UI_FLOWS = 25;
+
+/**
+ * For a frontend whose API lives elsewhere: flows start at each UI function that calls an endpoint,
+ * and follow what it calls in this repository.
+ */
+export function buildUiFlows(calls: readonly ClientCall[], defs: readonly Definition[], index: SymbolIndex, tests: readonly TestLink[]): MappedFlow[] {
+  const seen = new Set<string>();
+  const flows: MappedFlow[] = [];
+  for (const call of calls) {
+    if (isTestFile(call.file)) continue;
+    const caller = callerOf(defs, call.file, call.line);
+    const key = `${caller ? `${caller.file}:${caller.line}` : call.file} ${call.method} ${call.path}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const start = caller ? [{ label: `${caller.name}()`, file: caller.file, line: caller.line }] : [];
+    const request = { label: `${call.method} ${call.path} (served outside this repository)`, file: call.file, line: call.line };
+    const steps = [...start, request, ...(caller ? traceCalls(caller.calls, caller.file, index) : [])].slice(0, MAX_STEPS);
+    flows.push({
+      id: hashId(`ui ${key}`), name: `${caller ? `${caller.name}()` : call.file.split('/').pop() ?? call.file} → ${call.method} ${call.path}`,
+      entry: { file: call.file, line: call.line }, steps, tests: testsFor(steps, tests), inferred: true as const,
+    });
+    if (flows.length >= MAX_UI_FLOWS) break;
+  }
+  return flows;
 }

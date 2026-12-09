@@ -38,7 +38,7 @@ export function verificationText(v: { readonly checked: number; readonly confirm
   return `A second review confirmed ${v.confirmed} and dropped ${v.rejected} as not supported by the code.`;
 }
 
-const STOPPED: Readonly<Record<string, string>> = { time: 'stopped at the time limit', tokens: 'stopped at the token limit', error: 'stopped after a model error' };
+const STOPPED: Readonly<Record<string, string>> = { time: 'stopped at the time limit', tokens: 'stopped at the token limit', error: 'stopped after a model error', cancelled: 'cancelled; showing what was reviewed' };
 
 /** "412 of 412 files in 6 requests" or "120 of 412 files in 3 requests · stopped at the token limit". */
 export function coverageText(c: { readonly files: number; readonly of: number; readonly batches: number; readonly failedBatches?: number | undefined; readonly stoppedBy?: string | undefined }): string {

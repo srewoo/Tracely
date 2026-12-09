@@ -4,28 +4,31 @@ import { normalizeRemote } from '../lib/git-page';
 
 /** Global settings, shared by every repository. Secrets are never stored here; only vault credential ids. */
 const Manual = z.array(z.string().min(1).max(200)).max(20).default([]);
-const KeyOnly = z.object({ credentialId: z.string().optional(), manualModels: Manual }).default({});
+const KeyOnly = z.object({ credentialId: z.string().optional(), manualModels: Manual }).prefault({});
 
 export const ProviderSettingsSchema = z.object({
-  ollama: z.object({ endpoint: z.string().url(), manualModels: Manual }).default({ endpoint: DEFAULT_BASE_URLS.ollama ?? 'http://127.0.0.1:11434' }),
+  ollama: z.object({ endpoint: z.string().url(), manualModels: Manual }).prefault({ endpoint: DEFAULT_BASE_URLS.ollama ?? 'http://127.0.0.1:11434' }),
   anthropic: KeyOnly,
   openai: KeyOnly,
   gemini: KeyOnly,
   xai: KeyOnly,
-  compatible: z.object({ baseUrl: z.string().default(''), credentialId: z.string().optional(), manualModels: Manual }).default({}),
+  compatible: z.object({ baseUrl: z.string().default(''), credentialId: z.string().optional(), manualModels: Manual }).prefault({}),
 });
 export type ProviderSettings = z.infer<typeof ProviderSettingsSchema>;
 
 export const ModelChoiceSchema = z.object({ provider: ProviderKindSchema, model: z.string().min(1) });
 export type ModelChoice = z.infer<typeof ModelChoiceSchema>;
 
+const HOST = /^[a-z0-9.-]+(:\d+)?$/i;
+
 export const GitSettingsSchema = z.object({
-  github: z.object({ credentialId: z.string().optional(), account: z.string().optional() }).default({}),
+  github: z.object({ credentialId: z.string().optional(), account: z.string().optional() }).prefault({}),
+  bitbucket: z.object({ credentialId: z.string().optional(), account: z.string().optional() }).prefault({}),
   gitlab: z.object({
     host: z.string().regex(/^[a-z0-9.-]+(:\d+)?$/i).default('gitlab.com'),
     credentialId: z.string().optional(),
     account: z.string().optional(),
-  }).default({}),
+  }).prefault({}),
 });
 export type GitSettings = z.infer<typeof GitSettingsSchema>;
 
@@ -38,20 +41,22 @@ export const JiraSettingsSchema = z.object({
   account: z.string().optional(),
   projectKey: z.string().default(''),
   issueType: z.string().default('Bug'),
-}).default({});
+}).prefault({});
 export type JiraSettings = z.infer<typeof JiraSettingsSchema>;
 
 export const SettingsSchema = z.object({
-  editor: z.enum(['vscode', 'cursor', 'jetbrains']).default('vscode'),
+  editor: z.enum(['vscode', 'cursor', 'antigravity', 'jetbrains', 'claude-code']).default('vscode'),
   defaultModel: ModelChoiceSchema.nullable().default(null),
-  providers: ProviderSettingsSchema.default({}),
-  git: GitSettingsSchema.default({}),
+  providers: ProviderSettingsSchema.prefault({}),
+  git: GitSettingsSchema.prefault({}),
   jira: JiraSettingsSchema,
   /** repoId → providers the user agreed to send that repository's code to. */
-  consents: z.record(z.array(ProviderKindSchema)).default({}),
+  consents: z.record(z.string(), z.array(ProviderKindSchema)).default({}),
   detectRepos: z.boolean().default(false),
   detectIssues: z.boolean().default(false),
   captureLocalhost: z.boolean().default(false),
+  /** A self-hosted Sentry, e.g. sentry.acme.internal, for issue-page detection. Host only. */
+  sentryHost: z.string().regex(HOST).optional(),
   /** Blocks every remote provider: nothing leaves this machine. */
   localOnly: z.boolean().default(false),
   /** When set, only these providers may be used. */
@@ -64,7 +69,7 @@ export const SettingsSchema = z.object({
     maxRequestTokens: z.number().int().min(4096).max(2_000_000).default(DEFAULT_MAX_REQUEST_TOKENS),
     /** Most tokens a scan's model review may send in total, across all its requests. */
     maxScanTokens: z.number().int().min(4096).max(50_000_000).default(DEFAULT_MAX_SCAN_TOKENS),
-  }).default({}),
+  }).prefault({}),
 });
 export type Settings = z.infer<typeof SettingsSchema>;
 
@@ -101,11 +106,12 @@ export function parseChoiceKey(key: string): ModelChoice | null {
   return parsed.success ? parsed.data : null;
 }
 
-/** Which saved Git token a remote URL should use: GitHub for github.com, GitLab for the configured GitLab host. */
+/** Which saved Git token a remote URL should use: by host, with GitLab at its configured (possibly self-managed) host. */
 export function gitHostFor(url: string | undefined, s: Settings): GitHostKind | null {
   if (!url) return null;
   const host = normalizeRemote(url).split('/')[0] ?? '';
   if (host === 'github.com') return 'github';
+  if (host === 'bitbucket.org') return 'bitbucket';
   if (host === s.git.gitlab.host.toLowerCase()) return 'gitlab';
   return null;
 }
@@ -113,4 +119,14 @@ export function gitHostFor(url: string | undefined, s: Settings): GitHostKind | 
 export function gitTokenFor(url: string | undefined, s: Settings): string | undefined {
   const kind = gitHostFor(url, s);
   return kind ? s.git[kind].credentialId : undefined;
+}
+
+/** Self-managed hosts the browser-context features should recognize, from the user's own settings. */
+export function customHosts(s: Settings): { readonly gitlab?: string; readonly jira?: string; readonly sentry?: string } {
+  const gitlab = s.git.gitlab.host.toLowerCase();
+  return {
+    ...(gitlab !== 'gitlab.com' ? { gitlab } : {}),
+    ...(s.jira.site && !s.jira.site.toLowerCase().endsWith('.atlassian.net') ? { jira: s.jira.site.toLowerCase() } : {}),
+    ...(s.sentryHost ? { sentry: s.sentryHost.toLowerCase() } : {}),
+  };
 }

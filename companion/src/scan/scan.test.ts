@@ -4,6 +4,7 @@ import { connectFolder } from '../repo/connect';
 import { getRun } from '../store/runs';
 import { collectRunEvents, makeRepo, startStubOllama, useTempHome } from '../../test/helpers';
 import { startScan } from './scan';
+import { cancelRun } from '../investigate/controller';
 import { estimateScope } from './scope';
 
 const FILES = {
@@ -76,6 +77,38 @@ describe('scans', () => {
       const run = await getRun(runId);
       expect(run.findings.map((f) => f.evidence[0]?.type)).toEqual(['static', 'static', 'model-inferred']);
       expect(run.provenance).toMatchObject({ provider: 'ollama', local: true });
+    } finally {
+      await stub.close();
+    }
+  });
+
+  it('keeps what the review found so far when a scan is cancelled, unchecked and at low confidence', async () => {
+    const big = (n: number) => Array.from({ length: 120 }, (_, i) => `export const value${n}_${i} = compute(${i}, 'padding padding');`).join('\n');
+    const files = Object.fromEntries(Array.from({ length: 6 }, (_, n) => [`src/f${n}.ts`, big(n)]));
+    const hit = {
+      title: 'value0_0 uses the wrong index', summary: 's', trigger: 't', severity: 'medium', severityRationale: '', confidence: 'medium', confidenceRationale: '',
+      flowName: '', steps: [], evidence: [{ file: 'src/f0.ts', startLine: 1, endLine: 1 }], verify: 'v', fixDirection: '', runtimeEvidence: '',
+    };
+    const stub = await startStubOllama([{ findings: [hit], noIssue: { explanation: '', evidence: [] } }, { findings: [] }]);
+    try {
+      const repo = await connectFolder(makeRepo(files));
+      const model = { name: 'llama3.1:8b', provider: { kind: 'ollama' as const, baseUrl: stub.url } };
+      const events = collectRunEvents();
+      let runId = '';
+      // Cancel as the second batch starts, after the first one's findings are in.
+      const emit: Emitter = (type, id, payload) => {
+        events.emit(type, id, payload);
+        const p = payload as { stage?: string; filesScanned?: number };
+        if (type === 'run.progress' && p.stage === 'analyzing' && (p.filesScanned ?? 0) > 0) cancelRun(runId);
+      };
+      ({ runId } = await startScan({ repoId: repo.repoId, scope: { kind: 'full' }, maxMinutes: 5, model }, emit));
+      expect((await events.finished).type).toBe('run.done');
+      const run = await getRun(runId);
+      expect(run.provenance?.coverage).toMatchObject({ stoppedBy: 'cancelled', of: 6 });
+      expect(run.provenance?.coverage?.files).toBeLessThan(6);
+      expect(run.findings.map((f) => [f.title, f.confidence])).toEqual([['value0_0 uses the wrong index', 'low']]);
+      // No second batch and no second review were sent after the cancel.
+      expect(stub.requests.filter((r) => r.path === '/api/chat')).toHaveLength(1);
     } finally {
       await stub.close();
     }

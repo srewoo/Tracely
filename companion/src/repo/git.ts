@@ -8,6 +8,8 @@ export interface GitOptions {
   readonly token?: string;
   readonly timeoutMs?: number;
   readonly okCodes?: readonly number[];
+  /** Kills git when aborted. Only for network operations: local restores must always finish. */
+  readonly signal?: AbortSignal | undefined;
 }
 
 export interface GitResult {
@@ -57,14 +59,21 @@ export function runGit(args: readonly string[], opts: GitOptions = {}): Promise<
     let stdout = '';
     let stderr = '';
     const timer = setTimeout(() => child.kill('SIGKILL'), opts.timeoutMs ?? 120_000);
+    let aborted = false;
+    const onAbort = (): void => { aborted = true; child.kill('SIGKILL'); };
+    if (opts.signal?.aborted) onAbort();
+    else opts.signal?.addEventListener('abort', onAbort, { once: true });
     child.stdout.on('data', (d: Buffer) => { stdout += d.toString(); });
     child.stderr.on('data', (d: Buffer) => { stderr += d.toString(); });
     child.on('error', (err) => {
       clearTimeout(timer);
+      opts.signal?.removeEventListener('abort', onAbort);
       reject(new TracelyError('INTERNAL', `git could not start: ${err.message}`));
     });
     child.on('close', (code) => {
       clearTimeout(timer);
+      opts.signal?.removeEventListener('abort', onAbort);
+      if (aborted) { reject(new TracelyError('CANCELLED')); return; }
       const clean = redact(stderr, opts.token ? [opts.token] : []);
       const exit = code ?? -1;
       if (exit === 0 || opts.okCodes?.includes(exit)) resolve({ code: exit, stdout, stderr: clean });

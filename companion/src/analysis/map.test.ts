@@ -141,6 +141,27 @@ describe('buildMap', () => {
     expect(map.flows[0]?.tests).toEqual(['lib_test.go']);
   });
 
+  it('starts a route flow at the UI function that calls it, and builds UI flows for a frontend alone', async () => {
+    const full = await connectFolder(makeRepo({
+      'server/app.py': '@app.post("/orders/<order_id>/cancel")\ndef cancel(order_id):\n    refund(order_id)\n\ndef refund(order_id):\n    return 1\n',
+      'web/src/orders.ts': "export async function cancelOrder(id: string) {\n  return fetch(`/api/orders/${id}/cancel`, { method: 'POST' });\n}\n",
+    }));
+    const map = await buildMap(full);
+    expect(map.flowSource).toBe('routes');
+    expect(map.clientCalls).toEqual({ found: 1, linked: 1 });
+    expect(map.flows[0]?.steps.map((s) => s.label)).toEqual([
+      'UI: cancelOrder() calls POST /api/orders/:param/cancel', 'POST /orders/<order_id>/cancel → cancel', 'Calls refund()',
+    ]);
+
+    const web = await connectFolder(makeRepo({
+      'src/cart.ts': "import axios from 'axios';\nexport function addToCart(sku: string) {\n  return axios.post('/api/cart', { sku });\n}\n",
+    }));
+    const ui = await buildMap(web);
+    expect(ui.flowSource).toBe('ui');
+    expect(ui.routes).toEqual([]);
+    expect(ui.flows.map((f) => f.name)).toEqual(['addToCart() → POST /api/cart']);
+  });
+
   it('indexes old-style JavaScript methods assigned to properties', async () => {
     const repo = await connectFolder(makeRepo({
       'lib/parse.js': 'exports.parse = function parse(s) { return tokenize(s); };\nfunction tokenize(s) { return s; }\n',

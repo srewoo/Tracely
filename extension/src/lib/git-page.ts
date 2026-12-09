@@ -24,12 +24,12 @@ function github(parts: readonly string[]): GitPage | null {
   return page('github.com', 'GitHub', `${owner}/${repo.replace(/\.git$/, '')}`, section === 'tree' ? ref : undefined);
 }
 
-function gitlab(parts: readonly string[]): GitPage | null {
+function gitlab(parts: readonly string[], host = 'gitlab.com'): GitPage | null {
   const dash = parts.indexOf('-');
   const project = dash === -1 ? parts : parts.slice(0, dash);
   if (project.length < 2) return null;
   const ref = dash !== -1 && parts[dash + 1] === 'tree' ? parts[dash + 2] : undefined;
-  return page('gitlab.com', 'GitLab', project.join('/').replace(/\.git$/, ''), ref);
+  return page(host, 'GitLab', project.join('/').replace(/\.git$/, ''), ref);
 }
 
 function bitbucket(parts: readonly string[]): GitPage | null {
@@ -38,8 +38,8 @@ function bitbucket(parts: readonly string[]): GitPage | null {
   return page('bitbucket.org', 'Bitbucket', `${workspace}/${repo}`, section === 'src' ? ref : undefined);
 }
 
-/** Recognizes repository pages from the URL alone; page content is never read. */
-export function parseGitPage(url: string): GitPage | null {
+/** Recognizes repository pages from the URL alone; page content is never read. `gitlabHost` adds a self-managed GitLab. */
+export function parseGitPage(url: string, gitlabHost?: string): GitPage | null {
   let parsed: URL;
   try {
     parsed = new URL(url);
@@ -52,7 +52,8 @@ export function parseGitPage(url: string): GitPage | null {
     case 'github.com': return github(parts);
     case 'gitlab.com': return gitlab(parts);
     case 'bitbucket.org': return bitbucket(parts);
-    default: return null;
+    default:
+      return gitlabHost && parsed.host.toLowerCase() === gitlabHost.toLowerCase() ? gitlab(parts, parsed.host.toLowerCase()) : null;
   }
 }
 

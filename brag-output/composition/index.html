@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <title>Tracely brag</title>
+    <script src="assets/gsap.min.js"></script>
+    <script src="assets/bass.js"></script>
+    <style>
+      :root {
+        --bg: #15191e; --slate: #1a222b; --slate-2: #2a3642;
+        --text: #e3e8ed; --muted: #9aa5b1; --accent: #7fa6ee;
+        --p-bg: #f4f6f8; --p-surface: #ffffff; --p-surface-2: #eef1f4; --p-border: #e3e8ed;
+        --p-text: #1f2933; --p-muted: #5f6b78; --p-accent: #3b6fd8;
+        --sev-high: #d9783a; --sev-medium: #d9a23a;
+        --font: "Inter", system-ui, sans-serif;
+        --mono: "JetBrains Mono", ui-monospace, monospace;
+      }
+      * { box-sizing: border-box; }
+      body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--font); -webkit-font-smoothing: antialiased; }
+      #root { position: relative; width: 100%; height: 100%; overflow: hidden; background: var(--bg); }
+      .clip { position: absolute; inset: 0; }
+      .mono { font-family: var(--mono); }
+      .label { font-size: 22px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+
+      /* Persistent background */
+      #bg { position: absolute; inset: 0; }
+      #glow { position: absolute; width: 1400px; height: 1400px; left: 900px; top: -300px; border-radius: 50%;
+        background: radial-gradient(circle, rgba(127,166,238,0.28) 0%, rgba(127,166,238,0.08) 40%, rgba(127,166,238,0) 70%); }
+      #glow2 { position: absolute; width: 1100px; height: 1100px; left: -400px; top: 420px; border-radius: 50%;
+        background: radial-gradient(circle, rgba(42,54,66,0.9) 0%, rgba(42,54,66,0) 70%); }
+      #grid { position: absolute; inset: 0; opacity: 0.35;
+        background-image: linear-gradient(rgba(154,165,177,0.07) 2px, transparent 2px), linear-gradient(90deg, rgba(154,165,177,0.07) 2px, transparent 2px);
+        background-size: 96px 96px; }
+
+      /* Act 1: report + panel */
+      #act1 .inner { position: absolute; inset: 0; }
+      #ghost { position: absolute; left: 60px; top: 610px; font-size: 380px; font-weight: 900; letter-spacing: -0.04em; color: rgba(127,166,238,0.07); white-space: nowrap; }
+      #ghost::before { content: "SAVE10"; }
+      #ticket { position: absolute; left: 120px; top: 250px; width: 1360px; transform-origin: 0% 50%; }
+      #ticket .label { display: flex; gap: 18px; align-items: center; }
+      #ticket .label .dot { width: 14px; height: 14px; border-radius: 50%; background: var(--sev-high); display: block; }
+      #report { margin: 34px 0 0; font-size: 92px; line-height: 1.08; font-weight: 800; letter-spacing: -0.025em; color: var(--text); max-width: 1360px; }
+      #report .ch { opacity: 0; }
+      #caret { display: inline-block; width: 8px; height: 84px; background: var(--accent); vertical-align: -10px; margin-left: 6px; opacity: 0; }
+      #meta { margin-top: 40px; display: flex; gap: 16px; }
+      .tag { display: block; font-family: var(--mono); font-size: 24px; color: var(--muted); padding: 10px 18px; border: 2px solid var(--slate-2); border-radius: 12px; background: rgba(26,34,43,0.7); }
+
+      #panel { position: absolute; left: 1160px; top: 200px; width: 660px; height: 680px; background: var(--p-bg); border-radius: 26px; overflow: hidden;
+        box-shadow: 0 40px 120px rgba(0,0,0,0.55), 0 0 0 2px rgba(255,255,255,0.08); color: var(--p-text); }
+      .p-top { padding: 30px 32px 0; }
+      .p-hdr { display: flex; align-items: center; gap: 16px; font-size: 28px; font-weight: 700; }
+      .p-hdr svg { width: 40px; height: 40px; display: block; }
+      .p-chips { display: flex; flex-wrap: wrap; gap: 10px; margin: 20px 0 22px; }
+      .p-chip { display: block; font-family: var(--mono); font-size: 19px; color: var(--p-muted); background: var(--p-surface-2); border-radius: 14px; padding: 5px 14px; }
+      .p-tabs { display: flex; gap: 34px; padding: 0 32px; border-bottom: 2px solid var(--p-border); font-size: 22px; color: var(--p-muted); }
+      .p-tabs span { display: block; padding: 0 0 14px; }
+      .p-tabs .on { color: var(--p-text); font-weight: 600; border-bottom: 4px solid var(--p-accent); margin-bottom: -2px; }
+      .p-body { padding: 26px 32px; }
+      .p-card { background: var(--p-surface); border: 2px solid var(--p-border); border-radius: 16px; padding: 22px 24px; }
+      .p-card .k { font-size: 18px; font-weight: 700; letter-spacing: 0.08em; color: var(--p-muted); }
+      .p-card .v { margin-top: 8px; font-size: 24px; line-height: 1.35; }
+      .stages { list-style: none; margin: 26px 0 0; padding: 0; display: flex; flex-direction: column; gap: 20px; }
+      .stage { display: flex; align-items: center; gap: 16px; font-size: 25px; color: var(--p-muted); }
+      .stage .sd { width: 30px; height: 30px; border-radius: 50%; border: 3px solid #c9d2db; position: relative; flex: none; display: block; }
+      .stage .fill { position: absolute; inset: -3px; border-radius: 50%; background: var(--p-accent); display: block; }
+      .stage .fill svg { width: 100%; height: 100%; display: block; }
+      .stage .txt { display: block; }
+      .p-note { margin-top: 28px; font-size: 20px; color: var(--p-muted); }
+
+      /* Scene 3: flow */
+      #s3 .inner { position: absolute; inset: 0; padding: 110px 120px; }
+      .h-big { font-size: 96px; font-weight: 800; letter-spacing: -0.03em; margin: 18px 0 0; color: var(--text); }
+      #flow-svg { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+      .node-card { position: absolute; top: 560px; width: 500px; background: var(--slate); border: 3px solid var(--slate-2); border-radius: 20px; padding: 30px 32px; }
+      .node-card .n { font-family: var(--mono); font-size: 22px; color: var(--accent); font-weight: 700; }
+      .node-card .t { margin-top: 12px; font-size: 32px; line-height: 1.25; font-weight: 600; color: var(--text); }
+      .node-card .f { margin-top: 18px; font-family: var(--mono); font-size: 23px; color: var(--accent); }
+      #cause { position: absolute; left: 1320px; top: 820px; font-size: 22px; font-weight: 700; letter-spacing: 0.1em; color: var(--sev-high); background: rgba(217,120,58,0.14); border: 2px solid rgba(217,120,58,0.5); border-radius: 12px; padding: 8px 16px; }
+
+      /* Scene 4: evidence */
+      #s4 .inner { position: absolute; inset: 0; }
+      #ev-head { position: absolute; left: 120px; top: 300px; width: 700px; }
+      #ev-head h2 { margin: 22px 0 0; font-size: 116px; line-height: 1.0; font-weight: 800; letter-spacing: -0.035em; color: var(--text); }
+      #ev-head p { margin: 34px 0 0; font-size: 32px; line-height: 1.4; color: var(--muted); max-width: 620px; }
+      #finding { position: absolute; left: 860px; top: 190px; width: 960px; background: var(--p-surface); color: var(--p-text); border-radius: 22px; padding: 30px 36px; box-shadow: 0 30px 90px rgba(0,0,0,0.45); }
+      .sev { display: flex; align-items: center; gap: 14px; font-size: 24px; color: var(--p-muted); }
+      .sev b { color: var(--p-text); }
+      .bars { display: flex; align-items: flex-end; gap: 4px; height: 26px; }
+      .bars i { display: block; width: 6px; border-radius: 2px; background: #d5dce3; }
+      .bars i.on { background: var(--sev-high); }
+      #finding .title { margin-top: 14px; font-size: 40px; font-weight: 700; letter-spacing: -0.01em; }
+      #finding .flow { margin-top: 8px; font-size: 24px; color: var(--p-muted); }
+      #code { position: absolute; left: 860px; top: 490px; width: 960px; background: #1c2127; border: 3px solid #2a3139; border-radius: 22px; overflow: hidden; box-shadow: 0 30px 90px rgba(0,0,0,0.45); }
+      #code .ch { display: flex; justify-content: space-between; align-items: center; padding: 18px 28px; background: #232932; font-family: var(--mono); font-size: 22px; color: var(--accent); }
+      #code .ch span:last-child { color: var(--muted); font-size: 19px; }
+      #code .lines { padding: 20px 0 24px; font-family: var(--mono); font-size: 23px; line-height: 1.9; }
+      .ln { position: relative; display: flex; padding: 0 28px; white-space: pre; color: var(--text); }
+      .ln .no { width: 44px; flex: none; color: #8792a0; }
+      .ln .cm { color: #f0b48a; }
+      .ln .kw { color: var(--accent); }
+      #hl { position: absolute; left: 0; top: 0; width: 100%; height: 100%; background: rgba(217,120,58,0.22); border-left: 6px solid var(--sev-high); transform-origin: 0% 50%; display: block; }
+      .ln > span { position: relative; }
+      #stamp { position: absolute; left: 1520px; top: 820px; font-size: 26px; font-weight: 800; letter-spacing: 0.06em; color: #0f1622; background: var(--accent); border-radius: 14px; padding: 12px 22px; display: flex; gap: 10px; align-items: center; }
+
+      /* Scene 5: outro */
+      #s5 .inner { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+      #mark-wrap { position: relative; width: 240px; height: 240px; }
+      #halo { position: absolute; left: -130px; top: -130px; width: 500px; height: 500px; border-radius: 50%; background: radial-gradient(circle, rgba(127,166,238,0.35) 0%, rgba(127,166,238,0) 65%); }
+      #mark { position: absolute; inset: 0; width: 240px; height: 240px; display: block; }
+      #wordmark { margin-top: 28px; font-size: 128px; font-weight: 800; letter-spacing: -0.035em; color: var(--text); }
+      #tagline { margin-top: 6px; font-size: 40px; color: var(--muted); }
+      #chips { margin-top: 56px; display: flex; gap: 18px; }
+      .chip { display: block; font-size: 28px; color: var(--text); padding: 14px 26px; border: 2px solid var(--slate-2); background: rgba(26,34,43,0.85); border-radius: 16px; }
+      .chip b { color: var(--accent); font-weight: 700; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-width="1920" data-height="1080" data-duration="22">
+      <div id="bg">
+        <div id="glow2" data-layout-allow-overflow></div>
+        <div id="grid"></div>
+        <div id="glow" data-layout-allow-overflow></div>
+      </div>
+
+      <!-- Act 1: report typed, then Tracely panel arrives (scenes 1 + 2) -->
+      <section id="act1" class="clip" data-start="0" data-duration="7.9" data-track-index="0">
+        <div class="inner">
+          <div id="ghost" aria-hidden="true" data-layout-allow-overflow data-layout-allow-occlusion></div>
+          <div id="ticket">
+            <div class="label"><span class="dot"></span>Bug report · shop-web</div>
+            <p id="report">Expired coupon SAVE10 still reduces the cart total at checkout.</p>
+            <div id="meta"><span class="tag">route /checkout</span><span class="tag">reported just now</span></div>
+          </div>
+          <div id="panel" data-layout-allow-overflow>
+            <div class="p-top">
+              <div class="p-hdr">
+                <svg viewBox="16 16 96 96" aria-hidden="true"><rect x="16" y="16" width="96" height="96" rx="24" fill="#1F2933"/><path d="M42 46 H56 Q68 46 68 58 V70 Q68 82 80 82 H82" fill="none" stroke="#C9D4E0" stroke-width="7" stroke-linecap="round"/><circle cx="42" cy="46" r="7" fill="#1F2933" stroke="#C9D4E0" stroke-width="5"/><circle cx="84" cy="82" r="9" fill="#7FA6EE"/></svg>
+                shop-web
+              </div>
+              <div class="p-chips"><span class="p-chip">main · a1b2c3d</span><span class="p-chip">qwen2.5-coder:latest</span><span class="p-chip">🔒 Local</span></div>
+            </div>
+            <div class="p-tabs"><span class="on">Findings</span><span>Flows</span><span>Overview</span></div>
+            <div class="p-body">
+              <div class="p-card"><div class="k">INVESTIGATING</div><div class="v">Expired coupon SAVE10 still reduces the cart total at checkout</div></div>
+              <ol class="stages">
+                <li class="stage"><span class="sd"><span class="fill"><svg viewBox="0 0 30 30"><path d="M8 15.5 L13 20 L22 10" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span><span class="txt">Updating repository</span></li>
+                <li class="stage"><span class="sd"><span class="fill"><svg viewBox="0 0 30 30"><path d="M8 15.5 L13 20 L22 10" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span><span class="txt">Selecting relevant files</span></li>
+                <li class="stage"><span class="sd"><span class="fill"><svg viewBox="0 0 30 30"><path d="M8 15.5 L13 20 L22 10" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span><span class="txt">Tracing the flow with the model</span></li>
+                <li class="stage"><span class="sd"><span class="fill"><svg viewBox="0 0 30 30"><path d="M8 15.5 L13 20 L22 10" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span><span class="txt">Checking the evidence</span></li>
+              </ol>
+              <div class="p-note">412 files · code stays on this machine</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Scene 3: the flow -->
+      <section id="s3" class="clip" data-start="7.6" data-duration="7" data-track-index="1">
+        <div class="inner">
+          <div class="label" id="s3-label">Flow · Checkout › Apply coupon (inferred)</div>
+          <h2 class="h-big" id="s3-head">Followed through your repo</h2>
+        </div>
+        <svg id="flow-svg" viewBox="0 0 1920 1080" aria-hidden="true">
+          <path id="trace-bg" d="M200 470 H1570" stroke="#2a3642" stroke-width="8" stroke-linecap="round" fill="none"/>
+          <path id="trace" d="M200 470 H1570" stroke="#c9d4e0" stroke-width="8" stroke-linecap="round" fill="none" stroke-dasharray="1370" stroke-dashoffset="1370"/>
+          <circle id="start-dot" cx="200" cy="470" r="17" fill="#15191e" stroke="#c9d4e0" stroke-width="8"/>
+          <circle class="nd" cx="370" cy="470" r="13" fill="#2a3642"/>
+          <circle class="nd" cx="970" cy="470" r="13" fill="#2a3642"/>
+          <circle class="nd" cx="1570" cy="470" r="13" fill="#2a3642"/>
+          <circle id="ring" cx="1570" cy="470" r="26" fill="none" stroke="#d9783a" stroke-width="6"/>
+          <circle id="runner" cx="200" cy="470" r="20" fill="#7fa6ee"/>
+        </svg>
+        <div class="node-card" id="n1" style="left:120px"><div class="n">01</div><div class="t">Checkout page submits the coupon code</div><div class="f">src/pages/checkout.tsx:88</div></div>
+        <div class="node-card" id="n2" style="left:720px"><div class="n">02</div><div class="t">POST /api/cart/coupon calls applyCoupon</div><div class="f">src/api/cart.ts:41</div></div>
+        <div class="node-card" id="n3" style="left:1320px"><div class="n">03</div><div class="t">applyCoupon subtracts the amount</div><div class="f">src/cart/pricing.ts:3</div></div>
+        <div id="cause">LIKELY CAUSE</div>
+      </section>
+
+      <!-- Scene 4: evidence -->
+      <section id="s4" class="clip" data-start="14.2" data-duration="4.6" data-track-index="2">
+        <div class="inner">
+          <div id="ev-head">
+            <div class="label">The exact lines</div>
+            <h2>Evidence, not guesses.</h2>
+            <p>Every finding cites the lines it came from.</p>
+          </div>
+          <div id="finding">
+            <div class="sev"><span class="bars"><i class="on" style="height:9px"></i><i class="on" style="height:15px"></i><i class="on" style="height:21px"></i><i style="height:26px"></i></span><b>High</b> · Medium confidence</div>
+            <div class="title">Expired coupons still reduce the total</div>
+            <div class="flow">Flow: Checkout › Apply coupon</div>
+          </div>
+          <div id="code">
+            <div class="ch"><span>src/cart/pricing.ts:1–4</span><span>model inference</span></div>
+            <div class="lines">
+              <div class="ln"><span class="no">1</span><span><span class="kw">export function</span> applyCoupon(total: number, coupon: Coupon) {</span></div>
+              <div class="ln" id="ln2"><span id="hl"></span><span class="no">2</span><span class="cm">  // TODO: check coupon.expiresAt before applying</span></div>
+              <div class="ln"><span class="no">3</span><span>  <span class="kw">return</span> total - coupon.amount;</span></div>
+              <div class="ln"><span class="no">4</span><span>}</span></div>
+            </div>
+          </div>
+          <div id="stamp">✓ Checked twice</div>
+        </div>
+      </section>
+
+      <!-- Scene 5: outro -->
+      <section id="s5" class="clip" data-start="18.4" data-duration="3.6" data-track-index="3">
+        <div class="inner">
+          <div id="mark-wrap">
+            <div id="halo" data-layout-allow-overflow></div>
+            <svg id="mark" viewBox="16 16 96 96" aria-hidden="true">
+              <defs><linearGradient id="tile" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2A3642"/><stop offset="1" stop-color="#1A222B"/></linearGradient></defs>
+              <rect x="16" y="16" width="96" height="96" rx="24" fill="url(#tile)"/>
+              <rect x="16.5" y="16.5" width="95" height="95" rx="23.5" fill="none" stroke="#FFFFFF" stroke-opacity="0.12"/>
+              <circle cx="84" cy="82" r="15" fill="#7FA6EE" fill-opacity="0.22"/>
+              <path id="mark-path" d="M42 46 H56 Q68 46 68 58 V70 Q68 82 80 82 H82" fill="none" stroke="#C9D4E0" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="80" stroke-dashoffset="80"/>
+              <circle cx="42" cy="46" r="7" fill="#1F2933" stroke="#C9D4E0" stroke-width="5"/>
+              <circle id="mark-dot" cx="84" cy="82" r="8.5" fill="#7FA6EE"/>
+            </svg>
+          </div>
+          <div id="wordmark">Tracely</div>
+          <div id="tagline">Trace a bug to the code behind it.</div>
+          <div id="chips">
+            <span class="chip"><b>Ollama</b> on your machine</span>
+            <span class="chip">Your own <b>API key</b></span>
+            <span class="chip">No server · no telemetry</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Voiceover (Kokoro af_heart) -->
+      <audio id="vo1" src="assets/vo/vo1.wav" data-start="0.5" data-duration="4.05" data-track-index="4" data-volume="1"></audio>
+      <audio id="vo2" src="assets/vo/vo2.wav" data-start="5.1" data-duration="1.3" data-track-index="5" data-volume="1"></audio>
+      <audio id="vo3" src="assets/vo/vo3.wav" data-start="7.8" data-duration="5.99" data-track-index="6" data-volume="1"></audio>
+      <audio id="vo4" src="assets/vo/vo4.wav" data-start="14.4" data-duration="3.35" data-track-index="7" data-volume="1"></audio>
+      <audio id="vo5" src="assets/vo/vo5.wav" data-start="18.7" data-duration="2.39" data-track-index="8" data-volume="1"></audio>
+
+      <!-- Music bed: ducked under the voice, lifts for the logo, fades out -->
+      <audio id="music" src="assets/music/happy-beats-business-moves-vol-12-by-ende-dot-app.mp3" data-start="0" data-duration="22" data-track-index="10" data-volume="1"
+        data-automation='{"version":1,"lanes":[{"target":"volume","points":[{"t":0,"v":0},{"t":0.35,"v":0.3},{"t":0.6,"v":0.13},{"t":21.05,"v":0.13},{"t":21.35,"v":0.34},{"t":21.45,"v":0.34},{"t":22,"v":0}]}]}'></audio>
+
+      <!-- SFX (chosen after animation; low HF risk) -->
+      <audio id="k1" src="assets/sfx/keypress-003.wav" data-start="0.62" data-duration="0.2" data-track-index="11" data-volume="0.35"></audio>
+      <audio id="k2" src="assets/sfx/keypress-012.wav" data-start="0.86" data-duration="0.2" data-track-index="12" data-volume="0.3"></audio>
+      <audio id="k3" src="assets/sfx/keypress-007.wav" data-start="1.12" data-duration="0.2" data-track-index="13" data-volume="0.35"></audio>
+      <audio id="k4" src="assets/sfx/keypress-024.wav" data-start="1.40" data-duration="0.2" data-track-index="14" data-volume="0.3"></audio>
+      <audio id="k5" src="assets/sfx/keypress-018.wav" data-start="1.66" data-duration="0.2" data-track-index="15" data-volume="0.35"></audio>
+      <audio id="k6" src="assets/sfx/keypress-029.wav" data-start="1.94" data-duration="0.2" data-track-index="16" data-volume="0.3"></audio>
+      <audio id="k7" src="assets/sfx/keypress-003.wav" data-start="2.20" data-duration="0.2" data-track-index="17" data-volume="0.35"></audio>
+      <audio id="k8" src="assets/sfx/keypress-012.wav" data-start="2.46" data-duration="0.2" data-track-index="18" data-volume="0.3"></audio>
+      <audio id="k9" src="assets/sfx/keypress-007.wav" data-start="2.72" data-duration="0.2" data-track-index="19" data-volume="0.35"></audio>
+      <audio id="sx-panel" src="assets/sfx/card-slide-1.ogg" data-start="4.9" data-track-index="20" data-volume="0.5"></audio>
+      <audio id="sx-st1" src="assets/sfx/click_003.ogg" data-start="5.75" data-track-index="21" data-volume="0.45"></audio>
+      <audio id="sx-st2" src="assets/sfx/click_002.ogg" data-start="6.25" data-track-index="22" data-volume="0.45"></audio>
+      <audio id="sx-st3" src="assets/sfx/click_003.ogg" data-start="6.75" data-track-index="23" data-volume="0.45"></audio>
+      <audio id="sx-st4" src="assets/sfx/click_002.ogg" data-start="7.25" data-track-index="24" data-volume="0.45"></audio>
+      <audio id="sx-n1" src="assets/sfx/drop_002.ogg" data-start="10.35" data-track-index="25" data-volume="0.5"></audio>
+      <audio id="sx-n2" src="assets/sfx/drop_002.ogg" data-start="11.44" data-track-index="26" data-volume="0.5"></audio>
+      <audio id="sx-n3" src="assets/sfx/drop_002.ogg" data-start="12.53" data-track-index="27" data-volume="0.5"></audio>
+      <audio id="sx-cause" src="assets/sfx/impactSoft_medium_004.ogg" data-start="13.09" data-track-index="28" data-volume="0.6"></audio>
+      <audio id="sx-hl" src="assets/sfx/impactSoft_medium_001.ogg" data-start="15.88" data-track-index="29" data-volume="0.65"></audio>
+      <audio id="sx-stamp" src="assets/sfx/click2.ogg" data-start="16.88" data-track-index="30" data-volume="0.5"></audio>
+      <audio id="sx-mark" src="assets/sfx/impactSoft_medium_004.ogg" data-start="18.54" data-track-index="31" data-volume="0.5"></audio>
+      <audio id="sx-bell" src="assets/sfx/impactBell_heavy_000.ogg" data-start="20.5" data-track-index="32" data-volume="0.5"></audio>
+    </div>
+
+    <script>
+      // Split the report into per-character spans once, before building the timeline.
+      const report = document.getElementById("report");
+      const text = report.textContent;
+      report.textContent = "";
+      const chars = [...text].map((c) => {
+        const s = document.createElement("span");
+        s.className = "ch";
+        s.textContent = c;
+        report.appendChild(s);
+        return s;
+      });
+      const caret = document.createElement("span");
+      caret.id = "caret";
+      report.appendChild(caret);
+
+      const tl = gsap.timeline({ paused: true });
+
+      // Ambient background drift
+      tl.fromTo("#grid", { y: 0 }, { y: 96, duration: 22, ease: "none" }, 0);
+      tl.fromTo("#glow2", { x: 0 }, { x: 160, duration: 22, ease: "sine.inOut" }, 0);
+
+      // ---- Scene 1: the report (0–4.9) ----
+      tl.fromTo("#ghost", { x: 80, opacity: 0 }, { x: -60, opacity: 1, duration: 7.9, ease: "none" }, 0);
+      tl.fromTo("#ticket .label", { y: 20, opacity: 0 }, { y: 0, opacity: 1, duration: 0.5, ease: "power3.out" }, 0.15);
+      const typeStart = 0.6, typeEnd = 2.9;
+      chars.forEach((c, i) => tl.set(c, { opacity: 1 }, typeStart + (i / chars.length) * (typeEnd - typeStart)));
+      tl.set("#caret", { opacity: 1 }, typeEnd);
+      for (let i = 0; i < 4; i++) tl.set("#caret", { opacity: i % 2 ? 1 : 0 }, typeEnd + 0.45 + i * 0.45);
+      tl.fromTo("#meta .tag", { y: 16, opacity: 0 }, { y: 0, opacity: 1, duration: 0.45, stagger: 0.12, ease: "power2.out" }, 3.0);
+
+      // ---- Scene 2: hand it to Tracely (4.9–7.6) ----
+      tl.to("#ticket", { scale: 0.7, x: -30, y: 40, opacity: 0.55, duration: 0.7, ease: "power3.inOut" }, 4.85);
+      tl.fromTo("#panel", { x: 820, rotation: 2 }, { x: 0, rotation: 0, duration: 0.75, ease: "expo.out" }, 4.9);
+      tl.fromTo(".stage .fill", { scale: 0, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.3, ease: "back.out(2)", stagger: 0.5 }, 5.75);
+      tl.fromTo(".stage .txt", { color: "#5f6b78" }, { color: "#1f2933", duration: 0.2, stagger: 0.5 }, 5.75);
+      tl.to("#act1 .inner", { opacity: 0, duration: 0.3, ease: "power1.in" }, 7.6);
+
+      // ---- Scene 3: the flow (7.6–14.2) ----
+      tl.fromTo("#s3 .inner", { opacity: 0 }, { opacity: 1, duration: 0.35 }, 7.6);
+      tl.fromTo("#s3-label", { y: 20, opacity: 0 }, { y: 0, opacity: 1, duration: 0.5, ease: "power3.out" }, 7.8);
+      tl.fromTo("#s3-head", { y: 40, opacity: 0 }, { y: 0, opacity: 1, duration: 0.6, ease: "power3.out" }, 7.95);
+      tl.fromTo(["#trace-bg", "#start-dot", ".nd"], { opacity: 0 }, { opacity: 1, duration: 0.5 }, 8.3);
+      tl.fromTo("#runner", { opacity: 0, scale: 0, transformOrigin: "50% 50%" }, { opacity: 1, scale: 1, duration: 0.4, ease: "back.out(2)" }, 8.6);
+      // beat-grid: node 1 at 10.37s, node 2 at 11.46s, node 3 at 12.55s (every other beat so each card is readable)
+      const legs = [
+        { from: 9.4, to: 10.37, x: 170, off: 1200, card: "#n1" },
+        { from: 10.62, to: 11.46, x: 770, off: 600, card: "#n2" },
+        { from: 11.71, to: 12.55, x: 1370, off: 0, card: "#n3" },
+      ];
+      let prevOff = 1370;
+      legs.forEach((l, i) => {
+        tl.fromTo("#trace", { strokeDashoffset: prevOff }, { strokeDashoffset: l.off, duration: l.to - l.from, ease: "power2.inOut", immediateRender: false }, l.from);
+        tl.to("#runner", { x: l.x, duration: l.to - l.from, ease: "power2.inOut" }, l.from);
+        tl.to(document.querySelectorAll(".nd")[i], { attr: { fill: "#7fa6ee" }, duration: 0.2 }, l.to);
+        tl.fromTo(l.card, { y: 40, opacity: 0 }, { y: 0, opacity: 1, duration: 0.5, ease: "power3.out" }, l.to - 0.05);
+        prevOff = l.off;
+      });
+      // beat-locked: 13.11s — likely cause lands on the pricing node
+      tl.fromTo("#ring", { opacity: 0, scale: 0.6, transformOrigin: "50% 50%" }, { opacity: 1, scale: 1.25, duration: 0.45, ease: "back.out(2.2)" }, 13.1);
+      tl.to("#n3", { borderColor: "#d9783a", duration: 0.3 }, 13.1);
+      tl.to("#runner", { attr: { fill: "#d9783a" }, duration: 0.3 }, 13.1);
+      tl.fromTo("#cause", { y: 16, opacity: 0 }, { y: 0, opacity: 1, duration: 0.4, ease: "power3.out" }, 13.2);
+      tl.to(["#s3 .inner", "#flow-svg", ".node-card", "#cause"], { opacity: 0, duration: 0.3 }, 14.2);
+
+      // ---- Scene 4: evidence (14.2–18.4) ----
+      tl.fromTo("#s4 .inner", { opacity: 0 }, { opacity: 1, duration: 0.3 }, 14.2);
+      tl.fromTo("#ev-head .label", { y: 20, opacity: 0 }, { y: 0, opacity: 1, duration: 0.45, ease: "power3.out" }, 14.35);
+      tl.fromTo("#ev-head h2", { y: 50, opacity: 0 }, { y: 0, opacity: 1, duration: 0.6, ease: "expo.out" }, 14.45);
+      tl.fromTo("#ev-head p", { y: 20, opacity: 0 }, { y: 0, opacity: 1, duration: 0.5, ease: "power2.out" }, 16.3);
+      tl.fromTo("#finding", { x: 120, opacity: 0 }, { x: 0, opacity: 1, duration: 0.6, ease: "power3.out" }, 14.6);
+      tl.fromTo("#code", { y: 80, opacity: 0 }, { y: 0, opacity: 1, duration: 0.6, ease: "power3.out" }, 14.95);
+      tl.fromTo("#hl", { scaleX: 0 }, { scaleX: 1, duration: 0.55, ease: "power3.inOut" }, 15.9);
+      tl.fromTo("#stamp", { scale: 1.6, opacity: 0, rotation: -8 }, { scale: 1, opacity: 1, rotation: -3, duration: 0.4, ease: "back.out(2.5)" }, 16.9);
+      tl.to("#s4 .inner", { opacity: 0, duration: 0.3 }, 18.4);
+
+      // ---- Scene 5: outro (18.4–22) ----
+      tl.fromTo("#s5 .inner", { opacity: 0 }, { opacity: 1, duration: 0.25 }, 18.4);
+      // beat-locked: 18.56s — mark lands
+      tl.fromTo("#mark-wrap", { scale: 0.6, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.6, ease: "back.out(1.8)" }, 18.5);
+      tl.fromTo("#mark-path", { strokeDashoffset: 80 }, { strokeDashoffset: 0, duration: 0.7, ease: "power2.inOut" }, 18.7);
+      tl.fromTo("#chips .chip", { y: 30, opacity: 0 }, { y: 0, opacity: 1, duration: 0.45, ease: "power3.out", stagger: 0.55 }, 18.95);
+      tl.fromTo("#wordmark", { y: 30, opacity: 0 }, { y: 0, opacity: 1, duration: 0.55, ease: "expo.out" }, 20.45);
+      tl.fromTo("#tagline", { y: 20, opacity: 0 }, { y: 0, opacity: 1, duration: 0.5, ease: "power2.out" }, 20.7);
+
+      // Audio-reactive: music bass breathes the accent glow and the outro halo.
+      const bass = window.BASS || [];
+      const glow = document.getElementById("glow");
+      const halo = document.getElementById("halo");
+      for (let f = 0; f < bass.length; f++) {
+        const b = bass[f];
+        tl.call(() => {
+          glow.style.opacity = String(0.7 + b * 0.45);
+          glow.style.transform = `scale(${1 + b * 0.08})`;
+          halo.style.transform = `scale(${0.9 + b * 0.25})`;
+        }, [], f / 30);
+      }
+
+      window.__timelines["main"] = tl;
+    </script>
+  </body>
+</html>

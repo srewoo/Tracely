@@ -1,4 +1,5 @@
 import { DEFAULT_MAX_SCAN_TOKENS, SCAN_BATCH_CODE_TOKENS, SCAN_MAX_FINDINGS, TracelyError, codeBudget, type Finding, type Provenance, type RepoRecord, type RunStart } from '@tracely/shared';
+import { isCancelError, isCancelled } from '../cancel';
 import { log } from '../log';
 import type { RunControl } from '../investigate/controller';
 import { contextBudget, modelPass } from '../investigate/model-pass';
@@ -52,9 +53,10 @@ export async function batchedReview(ctl: RunControl, repo: RepoRecord, req: RunS
   let failedBatches = 0;
   let failedInARow = 0;
   let lastError: unknown;
-  let stoppedBy: 'time' | 'tokens' | 'error' | undefined;
+  let stoppedBy: 'time' | 'tokens' | 'error' | 'cancelled' | undefined;
   const focus = opts.focus ?? new Map();
   for await (const batch of unitBatches(repo.path, files, budget, focus)) {
+    if (isCancelled()) { stoppedBy = 'cancelled'; break; }
     if (Date.now() > opts.deadline) { stoppedBy = 'time'; break; }
     if (promptTokens + batch.tokens > maxTokens) { stoppedBy = 'tokens'; break; }
     await ctl.stage('analyzing', reviewed);
@@ -64,6 +66,8 @@ export async function batchedReview(ctl: RunControl, repo: RepoRecord, req: RunS
       promptTokens += pass.promptTokens;
       redactions += pass.redactions;
     } catch (err) {
+      // Cancelling keeps what earlier batches found.
+      if (isCancelError(err)) { stoppedBy = 'cancelled'; break; }
       // A wrong key or model fails every batch: say so at once. A slow or flaky provider only costs this batch.
       if (!isTransient(err)) throw err;
       log('warn', `model review batch ${batches + failedBatches + 1} failed; continuing`, err);
@@ -77,6 +81,6 @@ export async function batchedReview(ctl: RunControl, repo: RepoRecord, req: RunS
     reviewed += batch.completed.length;
   }
   if (batches === 0 && lastError) throw lastError;
-  await ctl.stage('validating', reviewed);
+  if (!isCancelled()) await ctl.stage('validating', reviewed);
   return { findings, promptTokens, redactions, window, coverage: { files: reviewed, of: files.length, batches, ...(failedBatches ? { failedBatches } : {}), ...(stoppedBy ? { stoppedBy } : {}) } };
 }

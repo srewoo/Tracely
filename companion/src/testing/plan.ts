@@ -85,5 +85,11 @@ export async function planTest(repoPath: string, file: string): Promise<TestPlan
     return { command: [phpunit, file], cwd: repoPath, runner: 'phpunit', display: `${phpunit} ${file}` };
   }
   if (file.endsWith('.rs')) return rustPlan(repoPath, file);
+  if (/\.(c|cc|cpp|cxx)$/.test(file) && (await exists(join(repoPath, 'CMakeLists.txt')))) {
+    // CTest runs tests the CMake build registered; the name filter is the test file's base name.
+    const name = basename(file).replace(/\.[^.]+$/, '');
+    const command = ['ctest', '--test-dir', 'build', '-R', name, '--output-on-failure'];
+    return { command, cwd: repoPath, runner: 'ctest', display: command.join(' ') };
+  }
   throw new TracelyError('BAD_REQUEST', 'Tracely does not know how to run this kind of test yet.');
 }
