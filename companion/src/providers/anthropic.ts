@@ -19,7 +19,7 @@ function toTracelyError(err: unknown): unknown {
   if (err instanceof Anthropic.BadRequestError) {
     return /prompt is too long|context/i.test(err.message)
       ? new TracelyError('CONTEXT_LIMIT')
-      : new TracelyError('BAD_REQUEST', 'Anthropic rejected the request.');
+      : new TracelyError('PROVIDER_REJECTED', `Anthropic rejected the request: ${err.message.replace(/\s+/g, ' ').slice(0, 200)}`);
   }
   if (err instanceof Anthropic.APIConnectionError || err instanceof Anthropic.InternalServerError) return new TracelyError('PROVIDER_UNREACHABLE');
   if (err instanceof Anthropic.APIError) return new TracelyError('PROVIDER_UNREACHABLE', `Anthropic returned HTTP ${err.status ?? '?'}.`);

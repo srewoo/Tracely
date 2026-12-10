@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { TracelyError, type ProviderModel, type ProviderRef } from '@tracely/shared';
-import { HttpStatusError, baseUrlFor, requestJson } from './http';
+import { HttpStatusError, baseUrlFor, providerError, requestJson } from './http';
 import { parseModelJson, schemaInstruction, type ChatRequest, type ProviderAdapter } from './types';
 
 // Serves OpenAI, xAI Grok, and any OpenAI-compatible server (LM Studio, vLLM, OpenRouter…).
@@ -18,6 +18,11 @@ const MAX_OUTPUT_TOKENS = 8192;
 
 const authHeaders = (apiKey?: string): Record<string, string> => (apiKey ? { authorization: `Bearer ${apiKey}` } : {});
 
+/** Rethrows a 400/422 as a readable provider error; anything else unchanged. */
+function asProviderError(err: unknown): never {
+  throw err instanceof HttpStatusError ? providerError(err) : err;
+}
+
 function isChatModel(ref: ProviderRef, id: string): boolean {
   if (ref.kind !== 'openai') return true;
   return OPENAI_CHAT.test(id) && !NOT_CHAT.test(id);
@@ -25,7 +30,7 @@ function isChatModel(ref: ProviderRef, id: string): boolean {
 
 async function listModels(ref: ProviderRef, apiKey?: string): Promise<ProviderModel[]> {
   if (ref.kind !== 'compatible' && !apiKey) throw new TracelyError('PROVIDER_AUTH', 'Add an API key in Settings.');
-  const raw = await requestJson(`${baseUrlFor(ref)}/models`, { headers: authHeaders(apiKey), timeoutMs: 15_000 });
+  const raw = await requestJson(`${baseUrlFor(ref)}/models`, { headers: authHeaders(apiKey), timeoutMs: 15_000 }).catch(asProviderError);
   const parsed = ModelsSchema.safeParse(raw);
   if (!parsed.success) throw new TracelyError('PROVIDER_UNREACHABLE', 'The provider returned an unexpected model list.');
   return parsed.data.data
@@ -66,7 +71,7 @@ async function chatJson(ref: ProviderRef, req: ChatRequest, apiKey?: string): Pr
     // Some models and servers don't support json_schema output; the prompt carries the schema instead.
     if (!(err instanceof HttpStatusError)) throw err;
     raw = await send(ref, req, apiKey, false).catch((retryErr: unknown) => {
-      throw retryErr instanceof HttpStatusError ? new TracelyError('BAD_REQUEST', 'The provider rejected the request.') : retryErr;
+      throw retryErr instanceof HttpStatusError ? providerError(retryErr) : retryErr;
     });
   }
   const reply = ChatSchema.safeParse(raw);
@@ -78,14 +83,33 @@ async function chatJson(ref: ProviderRef, req: ChatRequest, apiKey?: string): Pr
 }
 
 /** Uses GET /models/{id} where supported, falling back to the model list for servers without it. */
+const isAuthError = (err: unknown): boolean => err instanceof TracelyError && err.code === 'PROVIDER_AUTH';
+
+/**
+ * Gateways (Portkey, LiteLLM, OpenRouter) serve models their list leaves out, such as Portkey's
+ * "@provider/model" catalog IDs, so a model missing from the list is tried with a one-token request.
+ */
+async function checkCompatible(ref: ProviderRef, model: string, apiKey?: string): Promise<void> {
+  const listed = await listModels(ref, apiKey).catch((err: unknown) => {
+    if (isAuthError(err)) throw err;
+    return [];
+  });
+  if (listed.some((m) => m.name === model)) return;
+  await requestJson(`${baseUrlFor(ref)}/chat/completions`, {
+    body: { model, max_tokens: 1, messages: [{ role: 'user', content: 'ping' }] }, headers: authHeaders(apiKey), timeoutMs: 30_000,
+  }).catch(asProviderError);
+}
+
 async function checkModel(ref: ProviderRef, model: string, apiKey?: string): Promise<void> {
   try {
     await requestJson(`${baseUrlFor(ref)}/models/${encodeURIComponent(model)}`, { headers: authHeaders(apiKey), timeoutMs: 15_000 });
+    return;
   } catch (err) {
-    if (err instanceof TracelyError && err.code === 'PROVIDER_AUTH') throw err;
-    const models = await listModels(ref, apiKey);
-    if (!models.some((m) => m.name === model)) throw new TracelyError('MODEL_MISSING');
+    if (isAuthError(err)) throw err;
   }
+  if (ref.kind === 'compatible') return checkCompatible(ref, model, apiKey);
+  const models = await listModels(ref, apiKey);
+  if (!models.some((m) => m.name === model)) throw new TracelyError('MODEL_MISSING');
 }
 
 export const openaiAdapter: ProviderAdapter = {

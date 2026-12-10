@@ -48,7 +48,26 @@ export function baseUrlFor(ref: ProviderRef): string {
   if (ref.kind === 'compatible' && !override && !isLoopbackUrl(url) && !url.startsWith('https://')) {
     throw new TracelyError('BAD_REQUEST', 'Remote OpenAI-compatible endpoints must use https://.');
   }
-  return url.replace(/\/+$/, '');
+  const trimmed = url.replace(/\/+$/, '');
+  // People paste the full endpoint (…/v1/chat/completions); paths are appended to the base, so drop it.
+  return ref.kind === 'compatible' ? trimmed.replace(/\/(?:chat\/completions|completions|models)$/i, '') : trimmed;
+}
+
+/** The provider's own error text, e.g. {"error":{"message":"…"}}, short enough to show. */
+function providerMessage(text: string): string {
+  let message = text;
+  try {
+    const parsed = JSON.parse(text) as { error?: { message?: unknown } | string; message?: unknown };
+    const inner = typeof parsed.error === 'object' ? parsed.error?.message : parsed.error ?? parsed.message;
+    if (typeof inner === 'string') message = inner;
+  } catch { /* plain-text body */ }
+  return message.replace(/\s+/g, ' ').trim().slice(0, 200);
+}
+
+/** A 400/422 the adapter could not handle itself, as an error the user can act on. */
+export function providerError(err: HttpStatusError): TracelyError {
+  const detail = providerMessage(err.text);
+  return new TracelyError('PROVIDER_REJECTED', `The provider rejected the request (HTTP ${err.status})${detail ? `: ${detail}` : '.'}`);
 }
 
 function statusError(status: number, text: string): TracelyError | HttpStatusError {

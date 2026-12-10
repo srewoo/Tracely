@@ -34,6 +34,10 @@ export function ScanChecksFields({ value, onChange }: { readonly value: Checks; 
             onChange={(e) => onChange({ ...value, dependencies: e.currentTarget.checked })} />
           <span>Vulnerable dependencies <span class="muted small">· {localOnly ? 'off in local-only mode' : 'sends package names online'}</span></span>
         </label>
+        <p class="small muted" style={{ margin: '4px 0 0' }}>
+          Always on: security (SQL and shell injection, eval, unsafe HTML, TLS checks off, hard-coded secrets) and ignored errors.
+          The model review also looks for missing auth or ownership checks and unhandled enum values.
+        </p>
       </fieldset>
     </details>
   );

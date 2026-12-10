@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { TracelyError, type ProviderModel, type ProviderRef } from '@tracely/shared';
-import { HttpStatusError, baseUrlFor, requestJson } from './http';
+import { HttpStatusError, baseUrlFor, providerError, requestJson } from './http';
 import { parseModelJson, requireKey, schemaInstruction, type ChatRequest, type ProviderAdapter } from './types';
 
 const ModelSchema = z.object({
@@ -51,7 +51,7 @@ async function chatJson(ref: ProviderRef, req: ChatRequest, apiKey?: string): Pr
     timeoutMs: 300_000,
     retry: true,
   }).catch((err: unknown) => {
-    throw err instanceof HttpStatusError ? new TracelyError('BAD_REQUEST', 'Gemini rejected the request.') : err;
+    throw err instanceof HttpStatusError ? providerError(err) : err;
   });
   const reply = GenerateSchema.safeParse(raw);
   if (!reply.success) throw new TracelyError('MODEL_OUTPUT_INVALID');

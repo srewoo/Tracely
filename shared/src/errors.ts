@@ -3,7 +3,7 @@ import { z } from 'zod';
 export const ErrorCodeSchema = z.enum([
   'HOST_NOT_INSTALLED', 'HOST_OFFLINE', 'VERSION_MISMATCH', 'CLONE_AUTH', 'CLONE_NETWORK', 'CLONE_NOT_FOUND', 'DISK', 'BAD_URL',
   'NOT_A_REPO', 'OLLAMA_UNREACHABLE', 'MODEL_MISSING', 'CONTEXT_LIMIT', 'MODEL_OUTPUT_INVALID',
-  'NO_CANDIDATE_FILES', 'PROVIDER_AUTH', 'RATE_LIMITED', 'PROVIDER_UNREACHABLE', 'MODEL_REFUSED',
+  'NO_CANDIDATE_FILES', 'PROVIDER_AUTH', 'RATE_LIMITED', 'PROVIDER_UNREACHABLE', 'PROVIDER_REJECTED', 'MODEL_REFUSED',
   'REMOTE_NOT_ALLOWED', 'BAD_REQUEST', 'CANCELLED', 'REPO_BUSY', 'VAULT_LOCKED', 'INTERNAL',
 ]);
 export type ErrorCode = z.infer<typeof ErrorCodeSchema>;
@@ -31,6 +31,7 @@ export const RECOVERY: Readonly<Record<ErrorCode, Recovery>> = {
   PROVIDER_AUTH: { message: 'The provider rejected the API key.', action: 'Replace the key in Settings → Models & providers' },
   RATE_LIMITED: { message: 'The provider is rate-limiting requests.', action: 'Wait a moment, or pick another model' },
   PROVIDER_UNREACHABLE: { message: "Couldn't reach the model provider.", action: 'Check your connection and retry' },
+  PROVIDER_REJECTED: { message: 'The provider rejected the request.', action: 'Check the model ID and provider settings in Settings → Models & providers' },
   MODEL_REFUSED: { message: 'The model declined to analyze this request.', action: 'Rephrase the symptom, or pick another model' },
   REMOTE_NOT_ALLOWED: { message: 'Sending code to a remote provider needs your confirmation.', action: 'Confirm sending code in the analysis sheet' },
   BAD_REQUEST: { message: 'Tracely received an invalid request.', action: 'Retry' },

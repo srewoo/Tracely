@@ -65,6 +65,30 @@ describe('OpenAI-compatible adapter', () => {
     expect(stub.calls).toHaveLength(1);
   });
 
+  it('accepts a pasted full endpoint URL as the base URL instead of doubling the path', async () => {
+    stub = await startStubServer(() => ({ body: { choices: [{ message: { content: '{"findings":[]}' } }] } }));
+    await openaiAdapter.chatJson({ kind: 'compatible', baseUrl: `${stub.url}/chat/completions` }, REQ, 'pk');
+    expect(stub.calls[0]?.path).toBe('/chat/completions');
+  });
+
+  it('checks a gateway model its list leaves out with a one-token request (Portkey catalog IDs)', async () => {
+    const model = '@bedrock-integration/anthropic.claude-sonnet-5-5';
+    stub = await startStubServer((c) => (c.path === '/chat/completions'
+      ? { body: { choices: [{ message: { content: 'ok' } }] } }
+      : c.path === '/models' ? { body: { data: [{ id: 'other-model' }] } } : { status: 404, body: { error: { message: 'Not found' } } }));
+    await expect(openaiAdapter.checkModel({ kind: 'compatible', baseUrl: stub.url }, model, 'pk')).resolves.toBeUndefined();
+    const chat = stub.calls.find((c) => c.path === '/chat/completions');
+    expect(chat?.body).toMatchObject({ model, max_tokens: 1 });
+    expect(chat?.headers.authorization).toBe('Bearer pk');
+  });
+
+  it('reports a rejected request with the provider message instead of an internal error', async () => {
+    stub = await startStubServer(() => ({ status: 400, body: { error: { message: 'Invalid provider slug @nope' } } }));
+    const ref = { kind: 'compatible' as const, baseUrl: stub.url };
+    await expect(openaiAdapter.listModels(ref, 'pk')).rejects.toMatchObject({ code: 'PROVIDER_REJECTED', message: expect.stringContaining('Invalid provider slug @nope') });
+    await expect(openaiAdapter.checkModel(ref, '@nope/x', 'pk')).rejects.toMatchObject({ code: 'PROVIDER_REJECTED', message: expect.stringContaining('HTTP 400') });
+  });
+
   it('refuses plain-http remote endpoints and uses the official URL for OpenAI without the test override', async () => {
     delete process.env.TRACELY_ALLOW_BASE_OVERRIDE;
     await expect(openaiAdapter.listModels({ kind: 'compatible', baseUrl: 'http://10.0.0.8:8000/v1' })).rejects.toMatchObject({ code: 'BAD_REQUEST' });
