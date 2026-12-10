@@ -19,6 +19,6 @@ node -e 'const f=process.argv[1],fs=require("fs"),m=JSON.parse(fs.readFileSync(f
 mkdir -p release
 OUT="release/tracely-extension-$VERSION.zip"
 rm -f "$OUT"
-(cd "$STAGE" && zip -qr -X - .) > "$OUT"
+(cd "$STAGE" && zip -qr -X - . -x "*.DS_Store") > "$OUT"
 echo "Wrote $OUT"
 echo "After the first upload, save the store's extension ID in extension/store-id.txt and rebuild the companion installer."
