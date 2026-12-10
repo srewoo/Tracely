@@ -43,13 +43,22 @@ function namedSubject(path: string, byName: ReadonlyMap<string, readonly string[
   return subject === name ? [] : [...(byName.get(subject) ?? [])];
 }
 
-/** Which source files each test appears to exercise, from its imports and naming. */
+/**
+ * A Go test lives in the package it tests and can call any of its files, and is rarely named after one; on
+ * one real service, linking by name found tests for 8 of 328 files while 134 test files existed.
+ */
+function goPackage(test: string, known: ReadonlySet<string>): string[] {
+  const dir = dirname(test);
+  return [...known].filter((p) => p.endsWith('.go') && dirname(p) === dir);
+}
+
+/** Which source files each test appears to exercise, from its imports and naming (Go: its package). */
 export function linkTests(files: readonly SourceFile[]): TestLink[] {
   const known = new Set(files.map((f) => f.path));
   const byName = new Map<string, string[]>();
   for (const f of files) if (!isTestFile(f.path)) byName.set(basename(f.path), [...(byName.get(basename(f.path)) ?? []), f.path]);
   return files.filter((f) => isTestFile(f.path)).map((f) => {
-    const imports = f.lang === 'python' ? pythonImports(f, known) : /[jt]sx?$/.test(f.path) ? jsImports(f, known) : [];
+    const imports = f.lang === 'python' ? pythonImports(f, known) : /[jt]sx?$/.test(f.path) ? jsImports(f, known) : f.lang === 'go' ? goPackage(f.path, known) : [];
     const covers = [...new Set([...imports, ...namedSubject(f.path, byName)])].filter((p) => !isTestFile(p));
     return { test: f.path, covers };
   });

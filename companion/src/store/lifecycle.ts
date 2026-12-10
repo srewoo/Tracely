@@ -16,6 +16,8 @@ export const isRejectedReview = (review: Finding['review']): boolean => review?.
  */
 export function applyLifecycle(
   findings: readonly Finding[], history: readonly Run[], suppressed: ReadonlySet<string> = new Set(),
+  /** A team dismissal from the repository's .tracely/config.json. */
+  teamDismissed: (f: Finding) => boolean = () => false,
 ): { findings: Finding[]; resolved: Array<{ title: string; file: string }> } {
   const past = history.filter((r) => r.status === 'done');
   const seen = new Set(past.flatMap((r) => r.findings.map((f) => f.fingerprint ?? fingerprintOf(f))));
@@ -26,7 +28,7 @@ export function applyLifecycle(
       ...f,
       fingerprint,
       lifecycle: seen.has(fingerprint) ? 'persisting' as const : 'new' as const,
-      ...(rejected.has(fingerprint) ? { suppressed: true } : {}),
+      ...(rejected.has(fingerprint) || teamDismissed(f) ? { suppressed: true } : {}),
     };
   });
   const current = new Set(annotated.map((f) => f.fingerprint));

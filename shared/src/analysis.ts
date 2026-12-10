@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { ErrorPayloadSchema } from './errors';
 import { ProviderKindSchema } from './providers';
+import { ChecksReportSchema, FindingCategorySchema, ScanChecksSchema, ScanScopeSchema } from './checks';
 
 export const SeveritySchema = z.enum(['low', 'medium', 'high', 'critical']);
 export type Severity = z.infer<typeof SeveritySchema>;
@@ -74,8 +75,19 @@ export const FindingSchema = z.object({
   lifecycle: z.enum(['new', 'persisting']).optional(),
   /** Hidden by default because an earlier review dismissed it or marked it incorrect. */
   suppressed: z.boolean().optional(),
+  /**
+   * A scan's second review could not confirm it, so it is hidden by default. On 340 judged findings from
+   * real services, hiding these removed about a third of the false alarms shown and 1 of 55 real bugs.
+   */
+  unconfirmed: z.boolean().optional(),
   /** The code this finding points at has changed and its evidence could not be found again. */
   outdated: z.boolean().optional(),
+  /** Absent for code bugs. */
+  category: FindingCategorySchema.optional(),
+  /** No test in the repository imports or is named after the file this finding is in. */
+  untested: z.boolean().optional(),
+  /** Carried over from an earlier scan's review of a file that has not changed since (a continued rescan). */
+  reused: z.boolean().optional(),
 });
 export type Finding = z.infer<typeof FindingSchema>;
 
@@ -99,6 +111,8 @@ export const ProvenanceSchema = z.object({
     failedBatches: z.number().int().nonnegative().optional(),
     stoppedBy: z.enum(['time', 'tokens', 'error', 'cancelled']).optional(),
   }).optional(),
+  /** The model that ran the second review, when it differs from `model`. */
+  reviewModel: z.string().optional(),
   /** The skeptic pass over a scan's model findings: how many it checked, kept, and dropped. */
   verification: z.object({
     checked: z.number().int().nonnegative(),
@@ -109,6 +123,30 @@ export const ProvenanceSchema = z.object({
   finishedAt: z.string(),
 });
 export type Provenance = z.infer<typeof ProvenanceSchema>;
+
+/** What a scan covered and concluded, beside the model provenance (a rules-only scan has no model). */
+export const ScanReportSchema = z.object({
+  /** The repository's .tracely/config.json: whether it applied, and how many team dismissals it holds. */
+  repoConfig: z.object({ status: z.enum(['loaded', 'invalid']), rules: z.number().int().nonnegative(), error: z.string().optional() }).optional(),
+  /** What ordered the scan's review: git history (fix commits, churn) plus code signals, or code signals alone. */
+  ranking: z.object({ history: z.boolean(), commits: z.number().int().nonnegative() }).optional(),
+  /**
+   * The scan's honest result. findings: something was found. clean: the model reviewed the whole scope and
+   * found nothing. partial: nothing found, but the review stopped early, so that proves little.
+   * rules-only: no model review ran.
+   */
+  outcome: z.enum(['findings', 'clean', 'partial', 'rules-only']).optional(),
+  /** The riskiest in-scope files the model review did not reach. */
+  unreviewed: z.array(z.string()).max(20).optional(),
+  /** The scope scanned, so the scan can be run again. */
+  scope: ScanScopeSchema.optional(),
+  checks: ScanChecksSchema.optional(),
+  /** A continued rescan: files whose earlier review was reused because they have not changed, and its findings. */
+  reused: z.object({ files: z.number().int().nonnegative(), findings: z.number().int().nonnegative() }).optional(),
+  /** Results of the checks beside the bug review. */
+  report: ChecksReportSchema.optional(),
+});
+export type ScanReport = z.infer<typeof ScanReportSchema>;
 
 export const RunContextSchema = z
   .object({
@@ -143,6 +181,8 @@ export const RunSchema = z.object({
   finishedAt: z.string().nullable(),
   /** Findings from the previous run on this repository that did not come back. */
   resolved: z.array(z.object({ title: z.string(), file: z.string() })).optional(),
+  /** Scans only: outcome, ranking, unreviewed files, and the repository config used. */
+  scan: ScanReportSchema.optional(),
   /** When nothing is wrong: why the model thinks the code already handles the symptom, with the lines that show it. */
   answer: z.object({ explanation: z.string(), evidence: z.array(EvidenceSchema) }).optional(),
 });
@@ -195,18 +235,17 @@ export const RepoMapSchema = z.object({
   tests: z.array(TestLinkSchema),
   staticRunId: z.string().nullable(),
   semgrep: z.enum(['used', 'not-installed', 'no-config', 'failed']),
+  /** HTTP calls in frontend code (capped), for checking them against other repositories' routes. */
+  calls: z.array(z.object({ method: z.string(), path: z.string(), file: z.string(), line: z.number().int().positive() })).max(1000).optional(),
   truncated: z.boolean(),
 });
 export type RepoMap = z.infer<typeof RepoMapSchema>;
 
-export const ScanScopeSchema = z.discriminatedUnion('kind', [
-  z.object({ kind: z.literal('changed'), base: z.string().min(1).max(255).optional() }),
-  z.object({ kind: z.literal('directory'), path: z.string().min(1).max(1024) }),
-  z.object({ kind: z.literal('full') }),
-]);
-export type ScanScope = z.infer<typeof ScanScopeSchema>;
-
-export const ScanEstimateSchema = z.object({ files: z.number().int().nonnegative(), lines: z.number().int().nonnegative(), paths: z.array(z.string()) });
+export const ScanEstimateSchema = z.object({
+  files: z.number().int().nonnegative(), lines: z.number().int().nonnegative(), paths: z.array(z.string()),
+  /** Files in scope already reviewed by the requested model and unchanged since (see scan.estimate reviewedBy). */
+  reviewed: z.number().int().nonnegative().optional(),
+});
 export type ScanEstimate = z.infer<typeof ScanEstimateSchema>;
 
 export const TestPlanSchema = z.object({ command: z.array(z.string()), display: z.string(), cwd: z.string(), runner: z.string() });
@@ -224,3 +263,28 @@ export type TestResult = z.infer<typeof TestResultSchema>;
 
 export const TestDraftSchema = z.object({ path: z.string(), code: z.string(), explanation: z.string() });
 export type TestDraft = z.infer<typeof TestDraftSchema>;
+
+/** Judged findings for one model (or the built-in rules), from the user's own verdicts. */
+export const QualityRowSchema = z.object({
+  provider: ProviderKindSchema.nullable(),
+  /** "built-in rules" for static findings. */
+  model: z.string(),
+  /** Distinct findings this model showed, in the runs still kept. */
+  shown: z.number().int().nonnegative(),
+  useful: z.number().int().nonnegative(),
+  incorrect: z.number().int().nonnegative(),
+  dismissed: z.number().int().nonnegative(),
+  reasons: z.object({ 'wrong-trace': z.number().int().nonnegative(), 'intended-behavior': z.number().int().nonnegative(), 'already-handled': z.number().int().nonnegative() }),
+  /** incorrect / (useful + incorrect); null when nothing was judged. */
+  incorrectRate: z.number().min(0).max(1).nullable(),
+  /** The same rate over verdicts from the last 30 days, to show a trend. */
+  recent: z.object({ useful: z.number().int().nonnegative(), incorrect: z.number().int().nonnegative() }),
+  /** How the second review's calls held up against the user's verdicts. */
+  doubleChecked: z.object({ useful: z.number().int().nonnegative(), incorrect: z.number().int().nonnegative() }),
+  disputed: z.object({ useful: z.number().int().nonnegative(), incorrect: z.number().int().nonnegative() }),
+  /** Input tokens of the kept runs, per useful finding among them; null when none was useful. */
+  tokensPerUseful: z.number().nonnegative().nullable(),
+});
+export type QualityRow = z.infer<typeof QualityRowSchema>;
+export const QualitySummarySchema = z.object({ rows: z.array(QualityRowSchema), judged: z.number().int().nonnegative() });
+export type QualitySummary = z.infer<typeof QualitySummarySchema>;

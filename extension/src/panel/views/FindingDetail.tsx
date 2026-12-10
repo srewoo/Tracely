@@ -1,6 +1,7 @@
 import type { ComponentChildren } from 'preact';
 import { PROVIDER_LABELS, type Finding, type Run } from '@tracely/shared';
 import { EvidenceFigure } from '../components/Excerpt';
+import { FindingChips } from '../components/FindingChips';
 import { ReviewBlock } from '../components/ReviewBlock';
 import { ShareBlock } from '../components/ShareBlock';
 import { VerificationBlock } from '../components/VerificationBlock';
@@ -17,7 +18,8 @@ function Block({ title, children }: { readonly title: string; readonly children:
 }
 
 function FlowBlock({ finding, link }: { readonly finding: Finding; readonly link: LinkFor }) {
-  if (finding.flow.steps.length === 0) return null;
+  // The card no longer shows the flow, so the detail always names it, steps or not.
+  if (finding.flow.steps.length === 0) return finding.flow.name ? <Block title="Flow"><p>{finding.flow.name}</p></Block> : null;
   return (
     <Block title={`Flow · ${finding.flow.name} (inferred)`}>
       <ol class="steps">
@@ -69,6 +71,7 @@ export function FindingDetail({ run, finding }: { readonly run: Run; readonly fi
         <SeverityGlyph severity={finding.severity} />
         <span aria-hidden="true">·</span><span>{capitalize(finding.confidence)} confidence</span>
         <span aria-hidden="true">·</span><span>{evidenceLabel(finding)}</span>
+        <FindingChips finding={finding} compact={false} />
       </div>
       <h2 id="finding-title" class="h2">{finding.title}</h2>
       <Block title="Impact"><p>{finding.summary}</p><p class="muted"><strong>When:</strong> {finding.trigger}</p></Block>

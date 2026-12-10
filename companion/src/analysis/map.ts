@@ -9,6 +9,7 @@ import { runGit } from '../repo/git';
 import { applyLifecycle } from '../store/lifecycle';
 import { listRuns, saveRun } from '../store/runs';
 import { loadSuppressions } from '../store/suppressions';
+import { dismissalFor, loadRepoConfig } from '../repo/config';
 import { listSourceFiles, readSource, type SourceFile } from './files';
 import { buildFlows, buildLibraryFlows, buildUiFlows, linkedCalls } from './flows';
 import { clientCallsIn, type ClientCall } from './client-calls';
@@ -22,6 +23,7 @@ import { saveSymbols } from '../investigate/symbol-rank';
 
 const mapPath = (repoId: string): string => join(tracelyHome(), 'maps', `${repoId}.json`);
 const MAX_EXCERPT = 12;
+const MAX_CALLS = 1000;
 
 /** HEAD plus a hash of uncommitted changes, so edits in a folder repository invalidate its map. */
 export async function mapKey(repoPath: string): Promise<{ sha: string; key: string }> {
@@ -74,7 +76,7 @@ function toFinding(issue: StaticIssue, index: number, files: ReadonlyMap<string,
     confidenceRationale: 'A static rule found this pattern for certain; whether it breaks a user journey is not verified.',
     flow: { name: flow?.name ?? 'Static check', inferred: true, steps: flow?.steps ?? [] },
     evidence: [{ file: issue.file, startLine: issue.line, endLine, excerpt: lines.slice(issue.line - 1, endLine).join('\n'), type: 'static' }],
-    verify: issue.verify, fixDirection: issue.fix,
+    verify: issue.verify, fixDirection: issue.fix, ...(issue.category ? { category: issue.category } : {}),
   };
 }
 
@@ -82,7 +84,8 @@ async function saveStaticRun(repo: RepoRecord, findings: Finding[]): Promise<str
   const now = new Date().toISOString();
   const runId = `s-${Date.now().toString(36)}-${randomBytes(3).toString('hex')}`;
   const history = (await listRuns(repo.repoId)).filter((r) => r.kind === 'static');
-  const lifecycle = applyLifecycle(findings, history, await loadSuppressions(repo.repoId));
+  const team = (await loadRepoConfig(repo.path)).config;
+  const lifecycle = applyLifecycle(findings, history, await loadSuppressions(repo.repoId), (f) => dismissalFor(team, f) !== undefined);
   const run: Run = {
     runId, kind: 'static', repoId: repo.repoId, symptom: 'Static checks', model: 'built-in rules', status: 'done', stage: 'ready',
     filesScanned: 0, findings: lifecycle.findings, resolved: lifecycle.resolved, provenance: null, error: null, startedAt: now, finishedAt: now,
@@ -112,6 +115,7 @@ export async function buildMap(repo: RepoRecord, force = false): Promise<RepoMap
   const map: RepoMap = {
     repoId: repo.repoId, sha, key, builtAt: new Date().toISOString(), files: scan.files.length, languages: scan.languages,
     routes: scan.routes.map(({ inlineCalls: _inline, ...r }) => r), flows, flowSource, clientCalls, tests, staticRunId, semgrep: semgrep.status, truncated,
+    calls: scan.calls.slice(0, MAX_CALLS).map(({ method, path, file, line }) => ({ method, path, file, line })),
   };
   await writeJsonAtomic(mapPath(repo.repoId), map);
   // Kept beside the map, not in it: the panel loads the map, and only investigations need every name.

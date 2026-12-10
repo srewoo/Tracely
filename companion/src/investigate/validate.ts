@@ -19,6 +19,8 @@ const RawFindingSchema = z.object({
   verify: text(4000),
   fixDirection: text(4000).optional(),
   runtimeEvidence: text(1000).optional(),
+  // Optional and forgiving: older prompts and providers without structured output may omit or misspell it.
+  category: z.enum(['bug', 'security', 'performance']).optional().catch(undefined),
 });
 const RawEvidenceSchema = z.object({ file: z.string(), startLine: z.number().int(), endLine: z.number().int() });
 export const RawOutputSchema = z.object({
@@ -70,6 +72,7 @@ function toFinding(raw: RawFinding, index: number, windows: readonly FileWindow[
     verify: raw.verify,
     ...(raw.fixDirection ? { fixDirection: raw.fixDirection } : {}),
     ...(observed ? { runtimeEvidence: observed } : {}),
+    ...(raw.category && raw.category !== 'bug' ? { category: raw.category } : {}),
   };
 }
 

@@ -2,6 +2,7 @@ import { listSourceFiles, readSource } from '../analysis/files';
 import { parse } from '../analysis/parser';
 import { definitionsIn, indexDefinitions, resolve, type Definition, type SymbolIndex } from '../analysis/symbols';
 import { estimateTokens, fileChunks, renderWindow, type CoverageBatch, type FileWindow } from '../investigate/windows';
+import { indexedCallSites } from '../investigate/callers';
 
 export type Focus = ReadonlyMap<string, ReadonlyArray<readonly [number, number]>>;
 
@@ -21,7 +22,7 @@ interface Unit {
  * Definitions for the repository's source files (the code map's file list, capped at 4,000), parsed once,
  * so a function's callees are found even outside the scanned scope.
  */
-export async function repoIndex(repoPath: string): Promise<{ byFile: Map<string, Definition[]>; index: SymbolIndex }> {
+export async function repoIndex(repoPath: string): Promise<{ byFile: Map<string, Definition[]>; index: SymbolIndex; callersOf: Map<string, Definition[]> }> {
   const byFile = new Map<string, Definition[]>();
   const { files } = await listSourceFiles(repoPath);
   for (const path of files) {
@@ -34,7 +35,11 @@ export async function repoIndex(repoPath: string): Promise<{ byFile: Map<string,
       tree.delete();
     }
   }
-  return { byFile, index: indexDefinitions([...byFile.values()].flat()) };
+  const all = [...byFile.values()].flat();
+  // Who calls each name, so every function travels with a couple of its call sites.
+  const callersOf = new Map<string, Definition[]>();
+  for (const d of all) for (const name of d.calls) callersOf.set(name, [...(callersOf.get(name) ?? []), d]);
+  return { byFile, index: indexDefinitions(all), callersOf };
 }
 
 const slice = (file: string, all: readonly string[], start: number, end: number, role?: 'context'): FileWindow =>
@@ -68,7 +73,10 @@ async function calleeWindows(def: Definition, index: SymbolIndex, sources: Map<s
 }
 
 /** One file as review units: each top-level function with its callees, plus module-level code between them. */
-async function fileUnits(repoPath: string, file: string, defs: readonly Definition[], index: SymbolIndex, sources: Map<string, readonly string[]>, focus: Focus, budget: number): Promise<Unit[]> {
+async function fileUnits(
+  repoPath: string, file: string, defs: readonly Definition[], index: SymbolIndex, callersOf: ReadonlyMap<string, readonly Definition[]>,
+  sources: Map<string, readonly string[]>, focus: Focus, budget: number,
+): Promise<Unit[]> {
   const src = await readSource(repoPath, file).catch(() => null);
   if (!src) return [];
   const all = src.text.split('\n');
@@ -92,7 +100,17 @@ async function fileUnits(repoPath: string, file: string, defs: readonly Definiti
     gap(def.line - 1);
     const end = Math.min(def.endLine, def.line + MAX_UNIT_LINES - 1);
     const context = await calleeWindows(def, index, sources, repoPath);
-    units.push({ file, windows: [slice(file, all, def.line, end), ...context], focused: overlaps(ranges, def.line, def.endLine) });
+    const linesOf = async (f: string): Promise<readonly string[] | null> => {
+      const cached = sources.get(f);
+      if (cached) return cached;
+      const src = await readSource(repoPath, f).catch(() => null);
+      if (!src) return null;
+      const lines = src.text.split('\n');
+      sources.set(f, lines);
+      return lines;
+    };
+    const callers = await indexedCallSites(def, callersOf.get(def.name) ?? [], linesOf);
+    units.push({ file, windows: [slice(file, all, def.line, end), ...context, ...callers], focused: overlaps(ranges, def.line, def.endLine) });
     // A function longer than one unit continues as plain chunks.
     if (def.endLine > end) {
       for (const w of fileChunks(file, all.slice(end, def.endLine), budget, 400)) {
@@ -114,7 +132,7 @@ const cost = (windows: readonly FileWindow[]): number => windows.reduce((n, w) =
  * their units have been sent.
  */
 export async function* unitBatches(repoPath: string, files: readonly string[], budget: number, focus: Focus = new Map()): AsyncGenerator<CoverageBatch> {
-  const { byFile, index } = await repoIndex(repoPath);
+  const { byFile, index, callersOf } = await repoIndex(repoPath);
   const sources = new Map<string, readonly string[]>();
   // Changed files first, keeping the caller's risk order within each group.
   const ordered = [...files].sort((a, b) => Number(focus.has(b)) - Number(focus.has(a)));
@@ -129,7 +147,7 @@ export async function* unitBatches(repoPath: string, files: readonly string[], b
     return batch;
   };
   for (const file of ordered) {
-    const units = await fileUnits(repoPath, file, byFile.get(file) ?? [], index, sources, focus, budget);
+    const units = await fileUnits(repoPath, file, byFile.get(file) ?? [], index, callersOf, sources, focus, budget);
     units.sort((a, b) => Number(b.focused) - Number(a.focused));
     for (const unit of units) {
       // Context already in this batch isn't sent twice.

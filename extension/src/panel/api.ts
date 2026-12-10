@@ -22,6 +22,7 @@ export async function call<S extends z.ZodTypeAny>(message: PanelMessage, schema
 export interface Credentials {
   readonly tokenId?: string | undefined;
   readonly apiKeyId?: string | undefined;
+  readonly reviewApiKeyId?: string | undefined;
 }
 
 export function companion<S extends z.ZodTypeAny>(
@@ -30,8 +31,8 @@ export function companion<S extends z.ZodTypeAny>(
   schema: S,
   credentials: Credentials = {},
 ): Promise<z.infer<S>> {
-  const { tokenId, apiKeyId } = credentials;
-  return call({ kind: 'companion', type, payload, ...(tokenId ? { tokenId } : {}), ...(apiKeyId ? { apiKeyId } : {}) }, schema);
+  const { tokenId, apiKeyId, reviewApiKeyId } = credentials;
+  return call({ kind: 'companion', type, payload, ...(tokenId ? { tokenId } : {}), ...(apiKeyId ? { apiKeyId } : {}), ...(reviewApiKeyId ? { reviewApiKeyId } : {}) }, schema);
 }
 
 export function onEvent(listener: (env: Envelope) => void): () => void {

@@ -1,6 +1,6 @@
-import { RunStartedSchema, ScanEstimateSchema, TestDraftSchema, TestPlanSchema, TestResultSchema, isLocalProvider, type RepoRecord, type ScanScope, type TestDraft, type TestPlan, type TestResult } from '@tracely/shared';
+import { RunStartedSchema, ScanEstimateSchema, TestDraftSchema, TestPlanSchema, TestResultSchema, isLocalProvider, type RepoRecord, type ScanChecks, type ScanScope, type TestDraft, type TestPlan, type TestResult } from '@tracely/shared';
 import { PanelError, companion } from '../api';
-import { credentialFor, gitTokenFor, providerRef, type ModelChoice } from '../settings-schema';
+import { credentialFor, gitTokenFor, providerRef, reviewChoice, reviewPayload, type ModelChoice } from '../settings-schema';
 import { activeRunId, openFinding, settings, tab } from '../state';
 import { reloadRun } from './runs';
 import { hasConsent, recordConsent } from './settings';
@@ -13,17 +13,34 @@ function modelFields(repo: RepoRecord, choice: ModelChoice): { provider: ReturnT
   return { provider, allowRemote: true };
 }
 
-export function estimateScan(repo: RepoRecord, scope: ScanScope) {
-  return companion('scan.estimate', { repoId: repo.repoId, scope }, ScanEstimateSchema, { tokenId: gitTokenFor(repo.url, settings.value) });
+/** With a model choice, the estimate also counts files that model (and the second-review model) already reviewed, unchanged since. */
+export function estimateScan(repo: RepoRecord, scope: ScanScope, choice: ModelChoice | null = null) {
+  const review = choice ? reviewChoice(choice, settings.value) : null;
+  const reviewedBy = choice ? { reviewedBy: { model: choice.model, ...(review ? { reviewModel: review.model } : {}) } } : {};
+  return companion('scan.estimate', { repoId: repo.repoId, scope, ...reviewedBy }, ScanEstimateSchema, { tokenId: gitTokenFor(repo.url, settings.value) });
 }
 
-export async function startScan(repo: RepoRecord, scope: ScanScope, choice: ModelChoice | null): Promise<void> {
+export interface ScanOptions {
+  readonly checks?: ScanChecks;
+  /** Skip files the model already reviewed and that have not changed, reusing that review's findings. */
+  readonly reuse?: boolean;
+}
+
+export async function startScan(repo: RepoRecord, scope: ScanScope, choice: ModelChoice | null, options: ScanOptions = {}): Promise<void> {
+  if (options.checks?.dependencies && settings.value.localOnly) throw new PanelError('REMOTE_NOT_ALLOWED', 'Local-only mode is on, so the online dependency check is blocked.');
   if (choice && !isLocalProvider(providerRef(choice.provider, settings.value))) recordConsent(repo.repoId, choice.provider);
   const model = choice ? { name: choice.model, ...modelFields(repo, choice) } : undefined;
+  const review = reviewChoice(choice, settings.value);
+  if (review && !isLocalProvider(providerRef(review.provider, settings.value))) {
+    if (settings.value.localOnly) throw new PanelError('REMOTE_NOT_ALLOWED', 'Local-only mode is on, so the remote second-review model is blocked.');
+    recordConsent(repo.repoId, review.provider);
+  }
+  const { reviewApiKeyId, ...reviewFields } = reviewPayload(review, settings.value);
   const { runId } = await companion('scan.start', {
-    repoId: repo.repoId, scope, maxMinutes: settings.value.analysis.maxMinutes, ...(model ? { model } : {}),
+    repoId: repo.repoId, scope, maxMinutes: settings.value.analysis.maxMinutes, ...(model ? { model, ...reviewFields } : {}),
     maxRequestTokens: settings.value.analysis.maxRequestTokens, maxScanTokens: settings.value.analysis.maxScanTokens,
-  }, RunStartedSchema, { tokenId: gitTokenFor(repo.url, settings.value), ...(choice ? { apiKeyId: credentialFor(choice.provider, settings.value) } : {}) });
+    ...(options.checks ? { checks: options.checks } : {}), ...(options.reuse && model ? { reuse: true } : {}),
+  }, RunStartedSchema, { tokenId: gitTokenFor(repo.url, settings.value), ...(choice ? { apiKeyId: credentialFor(choice.provider, settings.value), reviewApiKeyId } : {}) });
   activeRunId.value = runId;
   openFinding.value = null;
   tab.value = 'findings';

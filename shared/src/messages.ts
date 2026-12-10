@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { RunContextSchema, ScanScopeSchema, StageSchema } from './analysis';
+import { RunContextSchema, StageSchema } from './analysis';
+import { ScanChecksSchema, ScanScopeSchema } from './checks';
 import { ErrorPayloadSchema } from './errors';
 import { ProviderRefSchema } from './providers';
 
@@ -27,6 +28,15 @@ export const RepoConnectSchema = z.discriminatedUnion('kind', [
 ]);
 export type RepoConnect = z.infer<typeof RepoConnectSchema>;
 
+/** An optional, usually stronger model for the second review only (the skeptic pass). */
+export const ReviewModelSchema = z.object({
+  name: z.string().min(1).max(200),
+  provider: ProviderRefSchema,
+  apiKey: z.string().min(1).max(4096).optional(),
+  allowRemote: z.boolean().optional(),
+});
+export type ReviewModel = z.infer<typeof ReviewModelSchema>;
+
 export const RunStartSchema = z.object({
   repoId: RepoIdSchema,
   symptom: z.string().trim().min(1).max(16384),
@@ -39,6 +49,7 @@ export const RunStartSchema = z.object({
   includeLocalChanges: z.boolean().optional(),
   /** The user's per-request token limit (Settings → Analysis). */
   maxRequestTokens: z.number().int().min(4096).max(2_000_000).optional(),
+  reviewModel: ReviewModelSchema.optional(),
 });
 export type RunStart = z.infer<typeof RunStartSchema>;
 
@@ -64,7 +75,11 @@ export const CompanionRequests = {
   'provider.check': z.object({ provider: ProviderRefSchema, model: z.string().min(1).max(200), apiKey: z.string().min(1).max(4096).optional() }),
   'provider.models': z.object({ provider: ProviderRefSchema, apiKey: z.string().min(1).max(4096).optional() }),
   'repo.map': z.object({ repoId: RepoIdSchema, token: TokenSchema, force: z.boolean().optional() }),
-  'scan.estimate': z.object({ repoId: RepoIdSchema, scope: ScanScopeSchema, token: TokenSchema }),
+  'scan.estimate': z.object({
+    repoId: RepoIdSchema, scope: ScanScopeSchema, token: TokenSchema,
+    /** With a model: also count files in scope this model (and review model) already reviewed, unchanged since. */
+    reviewedBy: z.object({ model: z.string().min(1).max(200), reviewModel: z.string().min(1).max(200).optional() }).optional(),
+  }),
   'scan.start': z.object({
     repoId: RepoIdSchema,
     scope: ScanScopeSchema,
@@ -73,7 +88,11 @@ export const CompanionRequests = {
     /** Total tokens the model review may send across all batches. */
     maxScanTokens: z.number().int().min(4096).max(50_000_000).optional(),
     model: z.object({ name: z.string().min(1).max(200), provider: ProviderRefSchema, apiKey: z.string().min(1).max(4096).optional(), allowRemote: z.boolean().optional() }).optional(),
+    reviewModel: ReviewModelSchema.optional(),
     token: TokenSchema,
+    checks: ScanChecksSchema.optional(),
+    /** Skip files this model already reviewed and that have not changed since, reusing that review's findings. */
+    reuse: z.boolean().optional(),
   }),
   'tests.plan': z.object({ repoId: RepoIdSchema, testFile: z.string().min(1).max(1024) }),
   'tests.run': z.object({
@@ -109,6 +128,8 @@ export const CompanionRequests = {
   /** Stops a running investigation or scan. A scan keeps what its model review found so far. */
   'run.cancel': z.object({ runId: z.string().regex(/^[\w-]{1,64}$/) }),
   'runs.list': z.object({ repoId: RepoIdSchema }),
+  /** Verdict-based quality per model, for one repository or (without repoId) all of them. */
+  'quality.summary': z.object({ repoId: RepoIdSchema.optional() }),
   'runs.get': z.object({ runId: z.string().regex(/^[\w-]{1,64}$/) }),
   'finding.review': z.object({
     runId: z.string().regex(/^[\w-]{1,64}$/),

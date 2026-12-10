@@ -1,5 +1,5 @@
 import {
-  DEFAULT_BASE_URLS, TracelyError, contextWindow, isLocalProvider, type ProviderRef, type RepoRecord, type RunStart,
+  DEFAULT_BASE_URLS, TracelyError, contextWindow, isLocalProvider, type ProviderRef, type RepoRecord, type ReviewModel, type RunStart,
 } from '@tracely/shared';
 import { cachedMap } from '../analysis/map';
 import { log } from '../log';
@@ -8,6 +8,7 @@ import { adapterFor } from '../providers/index';
 import { localBase } from '../providers/ollama';
 import { getRun } from '../store/runs';
 import { mapHints } from './hints';
+import { rejectedFeedback } from './feedback';
 import { OUTPUT_SCHEMA, buildUserPrompt, systemPrompt } from './prompt';
 import { sanitizeForPrompt, type Sanitized } from './sanitize';
 import { normalizeOutput, type Normalized } from './validate';
@@ -28,22 +29,41 @@ export function checkProvider(input: ModelRequest): void {
   if (!isLocalProvider(input.provider) && input.allowRemote !== true) throw new TracelyError('REMOTE_NOT_ALLOWED');
 }
 
+/** The request the second review sends: the review model when one is set, otherwise the analysis model. */
+export function reviewRequest(req: RunStart, review: ReviewModel | undefined): RunStart {
+  if (!review) return req;
+  return { ...req, model: review.name, provider: review.provider, apiKey: review.apiKey, allowRemote: review.allowRemote };
+}
+
+/** Refuses a review model that is misconfigured or remote without consent, before anything runs. */
+export function checkReviewModel(review: ReviewModel | undefined): void {
+  if (review) checkProvider({ model: review.name, provider: review.provider, apiKey: review.apiKey, allowRemote: review.allowRemote });
+}
+
 /** The context window to fill for one request (see contextWindow in @tracely/shared). */
 export async function contextBudget(input: ModelRequest): Promise<number> {
   const reported = await adapterFor(input.provider.kind).contextLength(input.provider, input.model, input.apiKey);
   return contextWindow({ kind: input.provider.kind, model: input.model, local: isLocalProvider(input.provider), reported, maxRequestTokens: input.maxRequestTokens });
 }
 
-/** Uses the cached code map if there is one; mapping is never a reason for an analysis to fail. */
+/**
+ * Map facts for these files, then what people already rejected on this repository. Neither is ever a
+ * reason for an analysis to fail.
+ */
 async function hintsFor(repo: RepoRecord, windows: readonly FileWindow[]): Promise<string> {
+  let map = '';
   try {
-    const map = await cachedMap(repo.repoId);
-    const staticRun = map?.staticRunId ? await getRun(map.staticRunId).catch(() => null) : null;
-    return mapHints(map, staticRun, windows);
+    const cached = await cachedMap(repo.repoId);
+    const staticRun = cached?.staticRunId ? await getRun(cached.staticRunId).catch(() => null) : null;
+    map = mapHints(cached, staticRun, windows);
   } catch (err) {
     log('warn', 'could not read the code map for hints', err);
-    return '';
   }
+  const rejected = await rejectedFeedback(repo, new Set(windows.map((w) => w.file))).catch((err: unknown) => {
+    log('warn', 'could not read rejected findings for feedback', err);
+    return '';
+  });
+  return [map, rejected].filter(Boolean).join('\n\n');
 }
 
 async function ask(input: RunStart, safe: Sanitized, hints: string, numCtx: number, onValidating: () => Promise<void>, maxFindings?: number): Promise<Normalized & { promptTokens: number }> {

@@ -12,7 +12,7 @@ export default defineConfig({
     target: 'chrome120',
     modulePreload: false,
     rollupOptions: {
-      input: { panel: entry('./panel.html'), background: entry('./src/background/index.ts'), recorder: entry('./src/recorder/recorder.ts') },
+      input: { panel: entry('./panel.html'), report: entry('./report.html'), background: entry('./src/background/index.ts'), recorder: entry('./src/recorder/recorder.ts') },
       output: {
         entryFileNames: '[name].js',
         chunkFileNames: 'chunks/[name]-[hash].js',

@@ -4,9 +4,12 @@ import { ErrorPanel } from '../components/ErrorPanel';
 import { EvidenceFigure } from '../components/Excerpt';
 import { editorLink } from '../editor';
 import { FindingCard } from '../components/FindingCard';
-import { FindingFilters, NO_FILTER, filterFindings, languagesIn, type Filter } from '../components/FindingFilters';
+import { FindingFilters, NO_FILTER, categoriesIn, filterFindings, languagesIn, type Filter } from '../components/FindingFilters';
 import { downloadText, remoteOf, runToJson, runToMarkdown, sourceLinker } from '../markdown';
+import { runToHtml } from '../report-html';
+import { printReport } from '../report-print';
 import { StageList } from '../components/StageList';
+import { RescanButtons, ScanSummary } from '../components/ScanSummary';
 import { coverageText, timeAgo, verificationText } from '../format';
 import { isTyping } from '../hooks';
 import { activeRun, activeRunId, connectOpen, openFinding, repos, runs, settings, sheetOpen } from '../state';
@@ -20,7 +23,11 @@ function useFindingKeys(count: number, focus: number, setFocus: (i: number) => v
         e.preventDefault();
         const next = Math.max(0, Math.min(count - 1, focus + (e.key === 'j' ? 1 : -1)));
         setFocus(next);
-        document.querySelector<HTMLElement>(`[data-finding-index="${next}"]`)?.focus();
+        document.querySelector<HTMLElement>(`[data-finding-index="${next}"] .finding-title`)?.focus();
+      } else if (e.key === '/') {
+        // Jump to the filter box, the way "/" works in most developer tools.
+        const input = document.querySelector<HTMLInputElement>('[data-filter-input]');
+        if (input) { e.preventDefault(); input.focus(); }
       } else if (e.key === 'o') {
         document.querySelector<HTMLAnchorElement>(`[data-finding-index="${focus}"] a[data-editor-link]`)?.click();
       }
@@ -30,42 +37,71 @@ function useFindingKeys(count: number, focus: number, setFocus: (i: number) => v
   }, [count, focus, setFocus]);
 }
 
+const RUN_LABEL: Readonly<Record<NonNullable<Run['kind']>, string>> = { investigate: 'Investigation', scan: 'Scan', static: 'Static checks' };
+
 function RunHeader({ run }: { readonly run: Run }) {
   const all = runs.value;
   return (
     <div class="pinned">
       <div class="row">
-        <span class="label">{run.kind === 'static' ? 'Static checks' : 'Investigating'}</span>
-        <span class="spacer" />
+        <span class="label" style={{ flex: 'none' }}>{RUN_LABEL[run.kind ?? 'investigate']}</span>
         {all.length > 1 && (
-          <select class="input" aria-label="Choose an analysis" style={{ width: 'auto', minHeight: '26px', padding: '0 6px', fontSize: '12px' }}
+          <select class="input run-picker" aria-label="Choose an analysis"
             value={run.runId} onChange={(e) => { activeRunId.value = e.currentTarget.value; }}>
-            {all.map((r) => <option key={r.runId} value={r.runId}>{r.kind === 'static' ? '◇ ' : ''}{timeAgo(r.startedAt)} · {r.symptom.slice(0, 40)}</option>)}
+            {all.map((r) => <option key={r.runId} value={r.runId}>{r.kind === 'static' ? 'Static · ' : ''}{timeAgo(r.startedAt)} · {r.symptom.slice(0, 32)}</option>)}
           </select>
         )}
       </div>
       <p>{run.symptom}</p>
       {run.status === 'done' && (
-        <div class="row small" style={{ marginTop: '8px', flexWrap: 'wrap' }}>
+        <>
           {(run.resolved?.length ?? 0) > 0 && (
-            <span class="muted" title={run.resolved?.map((r) => r.title).join('\n')}>
-              {run.resolved?.length} finding{run.resolved?.length === 1 ? '' : 's'} from the last run no longer appear
-            </span>
+            <p class="small muted" title={run.resolved?.map((r) => r.title).join('\n')}>
+              {run.resolved?.length === 1 ? '1 finding from the last run no longer appears' : `${run.resolved?.length} findings from the last run no longer appear`}
+            </p>
           )}
-          <span class="spacer" />
-          <button class="btn btn-ghost btn-sm" onClick={() => exportRun(run, 'md')}>Export Markdown</button>
-          <button class="btn btn-ghost btn-sm" onClick={() => exportRun(run, 'json')}>Export JSON</button>
-        </div>
+          <div class="row" style={{ marginTop: '8px', gap: '6px' }}>
+            <RescanButtons run={run} />
+            <span class="spacer" />
+            <ExportMenu run={run} />
+          </div>
+        </>
       )}
     </div>
   );
 }
 
-function exportRun(run: Run, format: 'md' | 'json'): void {
+type ExportFormat = 'html' | 'pdf' | 'md' | 'json';
+
+/** One "Export" button instead of four; the formats are a click away. */
+function ExportMenu({ run }: { readonly run: Run }) {
+  const pick = (e: Event, format: ExportFormat): void => {
+    (e.currentTarget as HTMLElement).closest('details')?.removeAttribute('open');
+    void exportRun(run, format);
+  };
+  return (
+    <details class="menu">
+      <summary class="btn btn-ghost btn-sm">Export</summary>
+      <div class="menu-pop" role="menu">
+        <button role="menuitem" onClick={(e) => pick(e, 'pdf')}>PDF (print)</button>
+        <button role="menuitem" onClick={(e) => pick(e, 'html')}>HTML</button>
+        <button role="menuitem" onClick={(e) => pick(e, 'md')}>Markdown</button>
+        <button role="menuitem" onClick={(e) => pick(e, 'json')}>JSON</button>
+      </div>
+    </details>
+  );
+}
+
+async function exportRun(run: Run, format: ExportFormat): Promise<void> {
   const repo = (repos.value ?? []).find((r) => r.repoId === run.repoId);
-  const name = `tracely-${repo?.name ?? 'report'}-${run.startedAt.slice(0, 10)}.${format}`;
-  if (format === 'json') downloadText(name, runToJson(run, repo), 'application/json');
-  else downloadText(name, runToMarkdown(run, repo, sourceLinker(remoteOf(repo, settings.value.git.gitlab.host), run.provenance?.sha)));
+  const link = sourceLinker(remoteOf(repo, settings.value.git.gitlab.host), run.provenance?.sha);
+  const name = (ext: string): string => `tracely-${repo?.name ?? 'report'}-${run.startedAt.slice(0, 10)}.${ext}`;
+  if (format === 'json') return downloadText(name('json'), runToJson(run, repo), 'application/json');
+  if (format === 'md') return downloadText(name('md'), runToMarkdown(run, repo, link));
+  const html = runToHtml(run, repo, link);
+  // A report too large to hand to the print tab still downloads, and prints from the browser.
+  if (format === 'pdf' && await printReport(html)) return undefined;
+  return downloadText(name('html'), html, 'text/html');
 }
 
 /** The model's case that the code already handles the symptom, with the lines it relied on. */
@@ -86,7 +122,7 @@ function NoIssue({ answer, repo }: { readonly answer: NonNullable<Run['answer']>
 function FindingList({ run }: { readonly run: Run }) {
   const [focus, setFocus] = useState(0);
   const [filter, setFilter] = useState<Filter>(NO_FILTER);
-  const { visible, suppressed } = filterFindings(run.findings, filter);
+  const { visible, suppressed, unconfirmed } = filterFindings(run.findings, filter);
   useFindingKeys(visible.length, focus, setFocus);
   const repo = (repos.value ?? []).find((r) => r.repoId === run.repoId);
   if (run.answer && run.findings.every((f) => f.disputed)) {
@@ -96,7 +132,7 @@ function FindingList({ run }: { readonly run: Run }) {
         {run.findings.length > 0 && (
           <>
             <p class="small muted">Candidates the second review disputed. Check them if the problem still reproduces:</p>
-            <ul class="list">
+            <ul class="finding-list">
               {run.findings.map((f, i) => (
                 <li key={f.id}>
                   <FindingCard finding={f} runId={run.runId} repoPath={repo?.path ?? ''} editor={settings.value.editor} index={i} onOpen={() => { openFinding.value = f.id; }} />
@@ -111,34 +147,56 @@ function FindingList({ run }: { readonly run: Run }) {
   if (run.findings.length === 0) {
     return (
       <div class="empty">
-        <h2>No plausible cause found</h2>
-        <p>Tracely checked {run.filesScanned} files and nothing there explains the symptom. Try adding error text, a route, or identifiers.</p>
+        {run.kind === 'scan' ? <h2>No findings</h2> : <h2>No plausible cause found</h2>}
+        {run.kind === 'scan'
+          ? <p>Tracely checked {run.filesScanned} files.</p>
+          : <p>Tracely checked {run.filesScanned} files and nothing there explains the symptom. Try adding error text, a route, or identifiers.</p>}
         {run.provenance?.coverage && <p class="small muted">Model reviewed {coverageText(run.provenance.coverage)}</p>}
+        <ScanSummary run={run} />
       </div>
     );
   }
   const n = visible.length;
+  const coverage = run.provenance?.coverage;
+  const noun = run.kind !== 'scan' && run.kind !== 'static' ? `candidate cause${n === 1 ? '' : 's'}` : `finding${n === 1 ? '' : 's'}`;
+  const stoppedEarly = Boolean(coverage?.stoppedBy) || run.scan?.outcome === 'partial';
   return (
     <>
-      {run.findings.length > 2 && <FindingFilters value={filter} onChange={setFilter} languages={languagesIn(run.findings)} />}
-      {run.provenance?.coverage && (
-        <p class={`small ${run.provenance.coverage.stoppedBy ? 'notice' : 'muted'}`}>Model reviewed {coverageText(run.provenance.coverage)}</p>
-      )}
-      {run.provenance?.verification && <p class="small muted">{verificationText(run.provenance.verification)}</p>}
-      <p class="small muted">
-        {n} candidate cause{n === 1 ? '' : 's'} · j/k to move, o to open
+      {/* One line up top; everything about how the run went waits below the results. */}
+      <p class={`small ${stoppedEarly ? 'notice' : 'muted'}`} style={{ marginBottom: '8px' }} title="Keyboard: j / k to move between findings, o to open in your editor, / to filter">
+        {n} {noun}{coverage ? ` · reviewed ${coverageText(coverage)}` : ''}
         {suppressed > 0 && !filter.showSuppressed && (
           <> · <button class="btn-link" onClick={() => setFilter({ ...filter, showSuppressed: true })}>{suppressed} previously dismissed</button></>
         )}
+        {unconfirmed > 0 && !filter.showUnconfirmed && (
+          <> · <button class="btn-link" onClick={() => setFilter({ ...filter, showUnconfirmed: true })}>{unconfirmed} the second review couldn't confirm</button></>
+        )}
       </p>
-      <ul class="list">
+      {run.findings.length > 2 && <FindingFilters value={filter} onChange={setFilter} languages={languagesIn(run.findings)} categories={categoriesIn(run.findings)} />}
+      <ul class="finding-list">
         {visible.map((f, i) => (
           <li key={f.id}>
             <FindingCard finding={f} runId={run.runId} repoPath={repo?.path ?? ''} editor={settings.value.editor} index={i} onOpen={() => { openFinding.value = f.id; }} />
           </li>
         ))}
       </ul>
+      <RunDetails run={run} />
     </>
+  );
+}
+
+/** How the run went: second review, ranking, checks, reuse, team config. Closed by default; results come first. */
+function RunDetails({ run }: { readonly run: Run }) {
+  const verification = run.provenance?.verification;
+  if (!verification && !run.scan) return null;
+  return (
+    <details class="run-details">
+      <summary>{run.kind === 'scan' ? 'How this scan went' : 'How this analysis went'}</summary>
+      <div class="stack" style={{ gap: '4px', marginTop: '6px' }}>
+        {verification && <p class="small muted">{verificationText(verification)}</p>}
+        <ScanSummary run={run} />
+      </div>
+    </details>
   );
 }
 
@@ -148,8 +206,7 @@ export function Findings() {
     return (
       <div class="empty">
         <h2>No analyses yet</h2>
-        <p>Describe a bug and Tracely will trace it through your code.</p>
-        <button class="btn btn-primary" onClick={() => { sheetOpen.value = true; }}>Investigate an issue</button>
+        <p>Investigate a bug you can describe, or scan the code for risks. Start with New analysis below.</p>
       </div>
     );
   }

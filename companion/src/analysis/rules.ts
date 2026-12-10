@@ -1,6 +1,10 @@
-import { redactSecretText } from '../investigate/secrets';
 import { endLineOf, familyOf, lineOf, statements, walk, type SyntaxNode } from './parser';
+import type { FindingCategory } from '@tracely/shared';
 import type { SourceFile } from './files';
+import { secretIssues } from './secret-rule';
+import { ioInLoopIssues } from './perf-rules';
+import { securityIssues } from './security-rules';
+import { tlsIssues } from './tls-rule';
 
 export interface StaticIssue {
   readonly rule: string;
@@ -13,6 +17,8 @@ export interface StaticIssue {
   readonly endLine: number;
   readonly verify: string;
   readonly fix: string;
+  /** Absent for code bugs. */
+  readonly category?: FindingCategory;
 }
 
 type Emit = (n: SyntaxNode, issue: Omit<StaticIssue, 'file' | 'line' | 'endLine'>) => void;
@@ -112,23 +118,11 @@ function rustRules(n: SyntaxNode, emit: Emit): void {
 // C++ shares the catch-clause shape too: catch (...) {} with an empty or log-only body.
 const RULES = { js: jsRules, python: pythonRules, java: javaRules, go: goRules, ruby: rubyRules, 'c-sharp': catchRules, php: phpRules, rust: rustRules, cpp: catchRules } as const;
 
-function secretIssues(file: SourceFile): StaticIssue[] {
-  // Demo apps and fixtures use placeholder secrets on purpose ("keyboard cat"); real code is what matters.
-  if (/(^|\/)(test|tests|spec|__tests__|fixtures?|examples?|samples?|demos?)\//.test(file.path)) return [];
-  const lines = file.text.split('\n');
-  return lines.flatMap((line, i) => (redactSecretText(line).count > 0 ? [{
-    rule: 'hard-coded-secret', title: 'Credential appears to be hard-coded', severity: 'high' as const,
-    summary: 'A value that looks like a password, token, or API key is written directly in source code, where anyone with the code can read it.',
-    trigger: 'Whenever this code is shared, logged, or committed', file: file.path, line: i + 1, endLine: i + 1,
-    verify: 'Check whether this value is a real credential and whether it is still valid.', fix: 'Move it to an environment variable or secret store, then rotate it.',
-  }] : []));
-}
-
 /** Runs the built-in rules on one parsed file. */
 export function checkFile(file: SourceFile, root: SyntaxNode): StaticIssue[] {
   const issues: StaticIssue[] = [];
   const emit: Emit = (n, issue) => issues.push({ ...issue, file: file.path, line: lineOf(n), endLine: endLineOf(n) });
   const rule = RULES[familyOf(file.lang)];
   walk(root, (n) => rule(n, emit));
-  return [...issues, ...secretIssues(file)];
+  return [...issues, ...secretIssues(file), ...tlsIssues(file), ...securityIssues(file, root), ...ioInLoopIssues(file, root)];
 }

@@ -71,6 +71,39 @@ describe('startRun', () => {
     ).rejects.toMatchObject({ code: 'REMOTE_NOT_ALLOWED' });
   });
 
+  it('sends the second review to the review model when one is set, and records it', async () => {
+    process.env.TRACELY_ALLOW_BASE_OVERRIDE = '1';
+    const verdicts = { verdicts: [{ id: 'f1', isDefect: true, intendedOrDocumented: false, reachable: 'yes', needsUnseenCode: false, reason: 'real' }] };
+    const remote = await startStubServer(() => ({ body: { choices: [{ finish_reason: 'stop', message: { content: JSON.stringify(verdicts) } }] } }));
+    const { repoId, endpoint } = await setup([COUPON_FIXTURE.reply]);
+    try {
+      const c = collector();
+      const { runId } = await startRun({
+        repoId, provider: { kind: 'ollama', baseUrl: endpoint }, model: 'llama3.1:8b', symptom: COUPON_FIXTURE.symptom,
+        reviewModel: { name: 'gpt-5.5', provider: { kind: 'openai', baseUrl: remote.url }, apiKey: 'sk-review', allowRemote: true },
+      }, c.emit);
+      expect((await c.finished).type).toBe('run.done');
+      const run = await getRun(runId);
+      expect(run.provenance).toMatchObject({ model: 'llama3.1:8b', reviewModel: 'gpt-5.5', local: false });
+      expect(run.findings[0]?.doubleChecked).toBe(true);
+      // The first pass went to the local model; only the second review went to the review model.
+      expect(stub?.requests.filter((r) => r.path === '/api/chat')).toHaveLength(1);
+      expect(remote.calls.map((x) => (x.body as { model: string }).model)).toEqual(['gpt-5.5']);
+      expect(remote.calls[0]?.headers.authorization).toBe('Bearer sk-review');
+    } finally {
+      delete process.env.TRACELY_ALLOW_BASE_OVERRIDE;
+      await remote.close();
+    }
+  });
+
+  it('refuses a remote review model without consent before anything runs', async () => {
+    const { repoId, endpoint } = await setup([]);
+    await expect(startRun({
+      repoId, provider: { kind: 'ollama', baseUrl: endpoint }, model: 'llama3.1:8b', symptom: 'x',
+      reviewModel: { name: 'gpt-5.5', provider: { kind: 'openai' }, apiKey: 'sk' },
+    }, collector().emit)).rejects.toMatchObject({ code: 'REMOTE_NOT_ALLOWED' });
+  });
+
   it('runs against a remote provider once allowed and records remote provenance', async () => {
     process.env.TRACELY_ALLOW_BASE_OVERRIDE = '1';
     const remote = await startStubServer(() => ({

@@ -35,7 +35,8 @@ export function CodeMapCard() {
             <button class="chip chip-btn" onClick={() => { tab.value = 'flows'; }}>{state.map.flows.length} flows</button>
             <span class="chip">{state.map.tests.length} test files</span>
             {state.map.staticRunId && <button class="chip chip-btn" onClick={() => { activeRunId.value = state.map.staticRunId; tab.value = 'findings'; }}>Static checks</button>}
-            <span class="chip">{SEMGREP[state.map.semgrep]}</span>
+            {/* Only worth a chip when Semgrep actually ran or broke; "not installed" is the normal case. */}
+            {(state.map.semgrep === 'used' || state.map.semgrep === 'failed') && <span class={`chip${state.map.semgrep === 'failed' ? ' chip-warn' : ''}`}>{SEMGREP[state.map.semgrep]}</span>}
           </div>
         </>
       )}

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { TracelyError } from '@tracely/shared';
 import { withSignal } from '../cancel';
-import { isRepoBusy, tryRepoLock, withRepoLock } from './lock';
+import { isRepoBusy, isRepoRunning, tryRepoLock, withRepoLock } from './lock';
 
 const deferred = (): { promise: Promise<void>; resolve: () => void } => {
   let resolve: () => void = () => undefined;
@@ -31,13 +31,37 @@ describe('repository lock', () => {
     await slow;
   });
 
-  it('refuses maintenance while the repository is in use', async () => {
+  it('refuses maintenance while a run holds the repository', async () => {
     const gate = deferred();
-    const held = withRepoLock('dddddddddddd', () => gate.promise);
+    const held = withRepoLock('dddddddddddd', () => gate.promise, 'run');
+    expect(isRepoRunning('dddddddddddd')).toBe(true);
     await expect(tryRepoLock('dddddddddddd', async () => 'x')).rejects.toMatchObject({ code: 'REPO_BUSY' });
     gate.resolve();
     await held;
+    expect(isRepoRunning('dddddddddddd')).toBe(false);
     await expect(tryRepoLock('dddddddddddd', async () => 'x')).resolves.toBe('x');
+  });
+
+  it('refuses maintenance while a run is queued behind a short task', async () => {
+    const gate = deferred();
+    const task = withRepoLock('ffffffffffff', () => gate.promise);
+    const run = withRepoLock('ffffffffffff', async () => 'run', 'run');
+    await expect(tryRepoLock('ffffffffffff', async () => 'x')).rejects.toMatchObject({ code: 'REPO_BUSY' });
+    gate.resolve();
+    await Promise.all([task, run]);
+  });
+
+  it('queues a quick request behind another short task instead of refusing it', async () => {
+    const order: string[] = [];
+    const gate = deferred();
+    const estimate = withRepoLock('gggggggggggg', async () => { await gate.promise; order.push('first estimate'); });
+    expect(isRepoBusy('gggggggggggg')).toBe(true);
+    expect(isRepoRunning('gggggggggggg')).toBe(false);
+    const next = tryRepoLock('gggggggggggg', async () => { order.push('second estimate'); return 'ok'; });
+    gate.resolve();
+    await expect(next).resolves.toBe('ok');
+    await estimate;
+    expect(order).toEqual(['first estimate', 'second estimate']);
   });
 
   it('stops waiting when the queued run is cancelled, and releases after a failure', async () => {

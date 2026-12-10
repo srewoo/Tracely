@@ -23,8 +23,8 @@ export function FindingFeedback({ runId, finding }: { readonly runId: string; re
   return (
     <>
       <div class="vote" role="group" aria-label="Rate this finding">
-        <button class="vote-btn" aria-pressed={verdict === 'useful'} aria-label="Useful" title="Useful" onClick={toggleUseful}>✓</button>
-        <button class="vote-btn" aria-pressed={verdict === 'incorrect'} aria-label="Incorrect" title="Incorrect" onClick={markIncorrect}>✕</button>
+        <button class="vote-btn" aria-pressed={verdict === 'useful'} onClick={toggleUseful}>Useful</button>
+        <button class="vote-btn" aria-pressed={verdict === 'incorrect'} onClick={markIncorrect}>Incorrect</button>
       </div>
       {asking && (
         <div class="reasons" role="group" aria-label="Why is it incorrect?">

@@ -6,6 +6,7 @@ import { setDefaultModel } from '../../actions/settings';
 import { toErrorPayload } from '../../api';
 import { ModelPicker } from '../../components/ModelPicker';
 import { ProviderCard } from '../../components/ProviderCard';
+import { QualityCard } from '../../components/QualityCard';
 import { Section } from '../../components/Section';
 import { PROVIDER_ORDER } from '../../settings-schema';
 import { settings } from '../../state';
@@ -76,6 +77,8 @@ export function ProvidersPage() {
         </div>
       </Section>
       <AllowedProviders />
+      {/* How each model's findings were judged; lives here, next to the choice it informs, not on Overview. */}
+      <QualityCard />
     </>
   );
 }

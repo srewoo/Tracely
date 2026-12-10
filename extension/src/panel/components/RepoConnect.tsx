@@ -97,7 +97,11 @@ function FolderField({ path, setPath }: { readonly path: string; readonly setPat
   );
 }
 
-export function RepoConnect({ first = false, onDone }: { readonly first?: boolean; readonly onDone?: () => void }) {
+export function RepoConnect({ first = false, onDone, cancellable = true }: {
+  readonly first?: boolean; readonly onDone?: () => void;
+  /** False where there is nothing to cancel back to, such as the start screen. */
+  readonly cancellable?: boolean;
+}) {
   const [mode, setMode] = useState<Mode>('url');
   const [url, setUrl] = useState(connectPrefill.peek()?.url ?? '');
   const [gitRef, setGitRef] = useState(connectPrefill.peek()?.ref ?? '');
@@ -147,7 +151,7 @@ export function RepoConnect({ first = false, onDone }: { readonly first?: boolea
         )}
         <div class="row">
           <button class="btn btn-primary" type="submit" disabled={!ready}>{busy ? 'Connecting…' : 'Connect'}</button>
-          {onDone && !first && <button type="button" class="btn" onClick={onDone}>Cancel</button>}
+          {onDone && !first && cancellable && <button type="button" class="btn" onClick={onDone}>Cancel</button>}
         </div>
       </form>
     </div>

@@ -23,8 +23,11 @@ export function RecentRuns() {
       <ul class="plain-list">
         {list.map((r) => (
           <li key={r.runId} class="list-row">
-            <button class="btn-link truncate" style={{ flex: 1, color: 'var(--text)' }} onClick={() => open(r.runId)}>{r.symptom}</button>
-            <span class="small muted">{runSummary(r)}</span>
+            {/* Title gets the full width; the count and age sit underneath instead of squeezing it. */}
+            <button class="recent-run" onClick={() => open(r.runId)}>
+              <span class="truncate" title={r.symptom}>{r.symptom}</span>
+              <span class="small muted">{runSummary(r)}</span>
+            </button>
           </li>
         ))}
       </ul>

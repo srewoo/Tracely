@@ -1,8 +1,8 @@
-export const VERSION = '0.3.0';
+export const VERSION = '0.4.0';
 /** Oldest companion this extension accepts. */
-export const MIN_COMPANION = '0.3.0';
+export const MIN_COMPANION = '0.4.0';
 /** Oldest extension this companion accepts. */
-export const MIN_EXTENSION = '0.3.0';
+export const MIN_EXTENSION = '0.4.0';
 export const NATIVE_HOST = 'com.tracely.companion';
 
 export function compareVersions(a: string, b: string): -1 | 0 | 1 {

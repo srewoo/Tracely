@@ -6,7 +6,7 @@ import { activeRepo, repoStatus, settings, settingsPage } from '../state';
 export function Overview() {
   const repo = activeRepo.value;
   return (
-    <div class="stack">
+    <div class="stack" style={{ gap: 'var(--space-6)' }}>
       {!settings.value.defaultModel && (
         <p class="notice">
           Pick a model to start investigating.{' '}

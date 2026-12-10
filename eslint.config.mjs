@@ -4,7 +4,7 @@ import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
-  { ignores: ['**/dist/**', '**/node_modules/**', 'release/**', 'eval/results/**', 'brag-output/**', 'store-assets/**', 'companion/.ranges.mjs'] },
+  { ignores: ['**/dist/**', '**/node_modules/**', 'release/**', 'eval/results/**', 'brag-output/**', 'store-assets/**', 'companion/.ranges.mjs', 'companion/.rank.mjs', 'companion/.judged.mjs'] },
   js.configs.recommended,
   tseslint.configs.recommended,
   {

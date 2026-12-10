@@ -16,6 +16,7 @@ export const systemPrompt = (maxFindings: number = INVESTIGATE_MAX_FINDINGS): st
   '- Assume libraries and frameworks behave as documented. Report an API call only when the excerpt shows it used wrongly, not because it looks unusual.',
   '- State only what the code shows. If an expiry, limit, or check exists, describe the gap precisely instead of calling it "never" or "indefinitely".',
   '- severity: "critical" = a core journey is blocked, data is corrupted, or sensitive data is exposed; "high" = a major capability or common journey fails; "medium" = a limited journey or edge case fails; "low" = minor impact.',
+  '- category: "security" when the failure exposes data or lets someone bypass a check; "performance" when the code works but gets slow or runs out of memory as data grows; otherwise "bug".',
   `- Titles under 80 characters. At most ${maxFindings} findings, most likely first. Use "" for fixDirection when the evidence does not support one.`,
 ].join('\n');
 
@@ -57,10 +58,11 @@ const FINDING = {
     verify: STRING,
     fixDirection: STRING,
     runtimeEvidence: STRING,
+    category: { type: 'string', enum: ['bug', 'security', 'performance'] },
   },
   required: [
     'title', 'summary', 'trigger', 'severity', 'severityRationale', 'confidence',
-    'confidenceRationale', 'flowName', 'steps', 'evidence', 'verify', 'fixDirection', 'runtimeEvidence',
+    'confidenceRationale', 'flowName', 'steps', 'evidence', 'verify', 'fixDirection', 'runtimeEvidence', 'category',
   ],
   additionalProperties: false,
 } as const;

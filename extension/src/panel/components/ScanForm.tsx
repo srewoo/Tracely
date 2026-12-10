@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'preact/hooks';
-import { SCAN_BATCH_CODE_TOKENS, TOKENS_PER_LINE, codeBudget, type ErrorPayload, type RepoRecord, type ScanEstimate, type ScanScope } from '@tracely/shared';
+import { SCAN_BATCH_CODE_TOKENS, TOKENS_PER_LINE, checksWithDefaults, codeBudget, type ErrorPayload, type RepoRecord, type ScanEstimate, type ScanScope } from '@tracely/shared';
 import { estimateScan, startScan } from '../actions/verify';
 import { toErrorPayload } from '../api';
-import type { ModelChoice } from '../settings-schema';
-import { activeRepo, settings, settingsPage, sheetOpen } from '../state';
+import { choiceKey, type ModelChoice } from '../settings-schema';
+import { activeRepo, scanPrefill, settings, settingsPage, sheetOpen } from '../state';
+import { ScanChecksFields } from './ScanChecksFields';
 import { ErrorPanel } from './ErrorPanel';
 import { Locality, formatTokens, needsConsent, requestWindow } from './Locality';
 import { ModelPicker } from './ModelPicker';
@@ -17,17 +18,17 @@ function buildScope(kind: ScopeKind, base: string, dir: string): ScanScope | nul
 }
 
 /** Debounced size estimate for the chosen scope, so limits are known before anything runs. */
-function useEstimate(repo: RepoRecord, scope: ScanScope | null): { estimate: ScanEstimate | null; error: ErrorPayload | null } {
+function useEstimate(repo: RepoRecord, scope: ScanScope | null, choice: ModelChoice | null): { estimate: ScanEstimate | null; error: ErrorPayload | null } {
   const [estimate, setEstimate] = useState<ScanEstimate | null>(null);
   const [error, setError] = useState<ErrorPayload | null>(null);
-  const key = JSON.stringify(scope);
+  const key = `${JSON.stringify(scope)}|${choice ? choiceKey(choice) : ''}`;
   useEffect(() => {
     setEstimate(null);
     setError(null);
     if (!scope) return undefined;
     let live = true;
     const timer = setTimeout(() => {
-      estimateScan(repo, scope).then((e) => { if (live) setEstimate(e); }, (err: unknown) => { if (live) setError(toErrorPayload(err)); });
+      estimateScan(repo, scope, choice).then((e) => { if (live) setEstimate(e); }, (err: unknown) => { if (live) setError(toErrorPayload(err)); });
     }, 400);
     return () => { live = false; clearTimeout(timer); };
   }, [repo.repoId, key]);
@@ -100,32 +101,64 @@ function ModelEstimate({ estimate, choice }: { readonly estimate: ScanEstimate; 
   );
 }
 
+/** Says why Start is disabled, so a greyed-out button never leaves someone guessing. Null when it can start. */
+function whyBlocked(s: {
+  readonly kind: ScopeKind; readonly scope: ScanScope | null; readonly estimate: ScanEstimate | null; readonly over: boolean;
+  readonly confirmOver: boolean; readonly useModel: boolean; readonly choice: ModelChoice | null; readonly consent: boolean;
+}): string | null {
+  if (!s.scope) return s.kind === 'directory' ? 'Enter a directory to scan.' : 'Choose what to scan.';
+  if (!s.estimate) return null; // "Estimating scope…" is already on screen.
+  if (s.estimate.files === 0) return 'Nothing to scan in this scope.';
+  if (s.over && !s.confirmOver) return 'Confirm scanning past your line limit above.';
+  if (s.useModel && !s.choice) return 'Choose a model, or untick the model review.';
+  if (s.consent) return 'Confirm sending code to this model above.';
+  return null;
+}
+
 export function ScanForm() {
   const repo = activeRepo.value;
   return repo ? <ScanFields repo={repo} /> : null;
 }
 
+/** Offer to skip files this model already reviewed (a continued rescan); unchecked reviews them again. */
+function ReuseLine({ estimate, reuse, setReuse }: { readonly estimate: ScanEstimate; readonly reuse: boolean; readonly setReuse: (v: boolean) => void }) {
+  const n = estimate.reviewed ?? 0;
+  if (n === 0) return null;
+  return (
+    <label class="check small">
+      <input type="checkbox" checked={reuse} onChange={(e) => setReuse(e.currentTarget.checked)} />
+      <span title="Their earlier findings are shown again. Untick to review everything from scratch.">Skip the {n.toLocaleString()} unchanged file{n === 1 ? '' : 's'} this model already reviewed</span>
+    </label>
+  );
+}
+
 function ScanFields({ repo }: { readonly repo: RepoRecord }) {
-  const [kind, setKind] = useState<ScopeKind>('changed');
-  const [base, setBase] = useState(repo.source === 'clone' ? repo.ref ?? 'main' : '');
-  const [dir, setDir] = useState('');
-  const [useModel, setUseModel] = useState(false);
+  // A rescan arrives with the earlier scan's scope and checks.
+  const [prefill] = useState(() => scanPrefill.peek());
+  useEffect(() => { scanPrefill.value = null; }, []);
+  const [kind, setKind] = useState<ScopeKind>(prefill?.scope.kind ?? 'changed');
+  const [base, setBase] = useState(prefill?.scope.kind === 'changed' ? prefill.scope.base ?? '' : repo.source === 'clone' ? repo.ref ?? 'main' : '');
+  const [dir, setDir] = useState(prefill?.scope.kind === 'directory' ? prefill.scope.path : '');
+  const [useModel, setUseModel] = useState(prefill?.useModel ?? false);
+  const [checks, setChecks] = useState(() => checksWithDefaults(prefill?.checks));
+  const [reuse, setReuse] = useState(prefill?.reuse ?? true);
   const [choice, setChoice] = useState<ModelChoice | null>(settings.value.defaultModel);
   const [consent, setConsent] = useState(false);
   const [confirmOver, setConfirmOver] = useState(false);
   const [error, setError] = useState<ErrorPayload | null>(null);
   const [busy, setBusy] = useState(false);
   const scope = buildScope(kind, base, dir);
-  const { estimate, error: estimateError } = useEstimate(repo, scope);
+  const { estimate, error: estimateError } = useEstimate(repo, scope, useModel ? choice : null);
   const over = (estimate?.lines ?? 0) > settings.value.analysis.maxLines;
-  const blocked = busy || !scope || !estimate || estimate.files === 0 || (over && !confirmOver) || (useModel && (!choice || needsConsent(repo, choice, consent)));
+  const blockedReason = whyBlocked({ kind, scope, estimate, over, confirmOver, useModel, choice, consent: useModel && choice !== null && needsConsent(repo, choice, consent, true) });
+  const blocked = busy || !estimate || blockedReason !== null;
   const submit = async (e: Event): Promise<void> => {
     e.preventDefault();
     if (blocked || !scope) return;
     setBusy(true);
     setError(null);
     try {
-      await startScan(repo, scope, useModel ? choice : null);
+      await startScan(repo, scope, useModel ? choice : null, { checks, reuse: useModel && reuse && (estimate?.reviewed ?? 0) > 0 });
       sheetOpen.value = false;
     } catch (err) {
       setError(toErrorPayload(err));
@@ -137,15 +170,18 @@ function ScanFields({ repo }: { readonly repo: RepoRecord }) {
     <form class="stack" onSubmit={(e) => void submit(e)}>
       <ScopeFields kind={kind} setKind={setKind} base={base} setBase={setBase} dir={dir} setDir={setDir} clone={repo.source === 'clone'} />
       {scope && <EstimateLine estimate={estimate} error={estimateError} over={over} confirm={confirmOver} setConfirm={setConfirmOver} />}
-      <label class="check">
+      <label class="check" title="Riskiest files first. Unticked, only built-in rules run and no code leaves this machine.">
         <input type="checkbox" checked={useModel} onChange={(e) => setUseModel(e.currentTarget.checked)} />
-        <span>Also ask a model to review the code, riskiest files first. Otherwise only built-in rules run, and no code leaves this machine.</span>
+        <span>Also ask a model to review the code</span>
       </label>
       {useModel && <ModelPicker value={choice} onChange={(c) => { setChoice(c); setConsent(false); }} />}
       {useModel && choice && estimate && estimate.files > 0 && <ModelEstimate estimate={estimate} choice={choice} />}
-      {useModel && <Locality repo={repo} choice={choice} consent={consent} onConsent={setConsent} />}
+      {useModel && estimate && kind !== 'changed' && <ReuseLine estimate={estimate} reuse={reuse} setReuse={setReuse} />}
+      {useModel && <Locality repo={repo} choice={choice} consent={consent} onConsent={setConsent} withReview />}
+      <ScanChecksFields value={checks} onChange={setChecks} />
       {error && <ErrorPanel error={error} />}
-      <button class="btn btn-primary btn-block" type="submit" disabled={blocked}>{busy ? 'Starting…' : 'Start scan'}</button>
+      {!busy && blockedReason && <p class="small muted" style={{ margin: 0 }} role="status">{blockedReason}</p>}
+      <button class="btn btn-primary btn-block" type="submit" disabled={blocked}>{busy ? 'Starting…' : prefill ? 'Start rescan' : 'Start scan'}</button>
     </form>
   );
 }

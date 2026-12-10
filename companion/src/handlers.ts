@@ -18,7 +18,9 @@ import { repoStatus } from './repo/status';
 import { checkGitToken } from './repo/token-check';
 import { cleanupClones, deepen, linkWorkingCopy } from './repo/maintenance';
 import { reanchorRun } from './store/reanchor';
-import { getRun, listRuns, reviewFinding } from './store/runs';
+import { getRun, listRuns, reviewFinding, runsFor } from './store/runs';
+import { qualityStats } from './store/quality';
+import { loadVerdicts } from './store/verdicts';
 import { checkJira, createJiraIssue } from './share/jira';
 
 export const handlers: Handlers = {
@@ -67,10 +69,10 @@ export const handlers: Handlers = {
       return buildMap(repo, force === true);
     });
   }),
-  'scan.estimate': defineHandler(CompanionRequests['scan.estimate'], async ({ repoId, scope, token }) => tryRepoLock(repoId, async () => {
+  'scan.estimate': defineHandler(CompanionRequests['scan.estimate'], async ({ repoId, scope, token, reviewedBy }) => tryRepoLock(repoId, async () => {
     const repo = await getRepo(repoId);
     await ensureClone(repo, token);
-    return estimateScope(repo, scope, token);
+    return estimateScope(repo, scope, token, reviewedBy);
   })),
   'scan.start': defineHandler(CompanionRequests['scan.start'], async (input, emit) => startScan(input, emit)),
   'tests.plan': defineHandler(CompanionRequests['tests.plan'], async ({ repoId, testFile }) => planTest((await getRepo(repoId)).path, testFile)),
@@ -88,6 +90,10 @@ export const handlers: Handlers = {
   )),
   'run.start': defineHandler(CompanionRequests['run.start'], async (input, emit) => startRun(input, emit)),
   'run.cancel': defineHandler(CompanionRequests['run.cancel'], async ({ runId }) => cancelRun(runId)),
+  'quality.summary': defineHandler(CompanionRequests['quality.summary'], async ({ repoId }) => {
+    const verdicts = (await loadVerdicts()).filter((v) => repoId === undefined || v.repoId === repoId);
+    return qualityStats(await runsFor(repoId), verdicts);
+  }),
   'runs.list': defineHandler(CompanionRequests['runs.list'], async ({ repoId }) => listRuns(repoId)),
   'runs.get': defineHandler(CompanionRequests['runs.get'], async ({ runId }) => {
     const run = await getRun(runId);

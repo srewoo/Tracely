@@ -1,6 +1,6 @@
 import { computed, effect, signal } from '@preact/signals';
 import { z } from 'zod';
-import type { ErrorCode, ErrorPayload, ProviderKind, ProviderModel, RepoMap, RepoRecord, RepoStatus, Run } from '@tracely/shared';
+import type { ErrorCode, ErrorPayload, ProviderKind, ProviderModel, RepoMap, RepoRecord, RepoStatus, Run, ScanChecks, ScanScope } from '@tracely/shared';
 import type { GitPage } from '../lib/git-page';
 import type { ContextPage } from '../lib/page-context';
 import type { VaultStatus } from '../lib/panel-messages';
@@ -41,6 +41,8 @@ export const sheetOpen = signal(false);
 export const connectOpen = signal(false);
 export const connectPrefill = signal<{ readonly url: string; readonly ref?: string } | null>(null);
 export const openFinding = signal<string | null>(null);
+/** The start screen: no repository open, pick one or connect another. Reached from the logo in the header. */
+export const homeOpen = signal(false);
 export const activePage = signal<GitPage | null>(null);
 export const activeContext = signal<ContextPage | null>(null);
 export interface AnalysisPrefill {
@@ -48,6 +50,15 @@ export interface AnalysisPrefill {
   readonly context: { readonly route?: string; readonly errorText?: string; readonly steps?: string; readonly runtime?: string; readonly source?: string };
 }
 export const analysisPrefill = signal<AnalysisPrefill | null>(null);
+/** Opens the scan form set up to run an earlier scan again (Rescan). */
+export interface ScanPrefill {
+  readonly scope: ScanScope;
+  readonly checks?: ScanChecks;
+  /** Continue: skip files already reviewed and unchanged. False: review everything again. */
+  readonly reuse: boolean;
+  readonly useModel: boolean;
+}
+export const scanPrefill = signal<ScanPrefill | null>(null);
 
 export const activeRepo = computed(() => {
   const list = repos.value ?? [];

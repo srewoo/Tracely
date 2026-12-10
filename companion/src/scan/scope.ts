@@ -1,9 +1,12 @@
 import { readFile } from 'node:fs/promises';
 import { join, normalize } from 'node:path';
 import { TracelyError, type RepoRecord, type ScanEstimate, type ScanScope } from '@tracely/shared';
-import { listSourceFiles } from '../analysis/files';
+import { isSkippedPath, listSourceFiles } from '../analysis/files';
 import { currentSignal } from '../cancel';
 import { runGit } from '../repo/git';
+import { loadRepoConfig, scopeFilter } from '../repo/config';
+import { isTestFile } from '../analysis/tests';
+import { alreadyReviewed, reviewerKey } from './ledger';
 
 const SAFE_REF = /^(?!-)[\w./-]{1,255}$/;
 const lines = (text: string): string[] => text.split('\n').map((l) => l.trim()).filter(Boolean);
@@ -47,24 +50,43 @@ function inDirectory(path: string): (file: string) => boolean {
   return (file) => dir === '' || file === dir || file.startsWith(`${dir}/`);
 }
 
+export interface ScopedFiles {
+  /** Supported source files in scope. */
+  readonly files: string[];
+  /** Changed line ranges, for a changes scope. */
+  readonly focus: Map<string, Array<[number, number]>>;
+  /** Whether any repository file (of any type: manifests, Dockerfiles, migrations) is in scope. */
+  readonly inScope: (file: string) => boolean;
+}
+
 /** Supported source files in the chosen scope, plus the changed line ranges for a changes scope. */
-export async function scopeWithFocus(repo: RepoRecord, scope: ScanScope, token?: string): Promise<{ files: string[]; focus: Map<string, Array<[number, number]>> }> {
-  const { files } = await listSourceFiles(repo.path);
-  if (scope.kind === 'full') return { files, focus: new Map() };
-  if (scope.kind === 'directory') return { files: files.filter(inDirectory(scope.path)), focus: new Map() };
+export async function scopeWithFocus(repo: RepoRecord, scope: ScanScope, token?: string): Promise<ScopedFiles> {
+  // The team's .tracely/config.json include/exclude applies to every scope.
+  const keep = scopeFilter((await loadRepoConfig(repo.path)).config);
+  const files = (await listSourceFiles(repo.path)).files.filter(keep);
+  const base = (f: string): boolean => keep(f) && !isSkippedPath(f);
+  if (scope.kind === 'full') return { files, focus: new Map(), inScope: base };
+  if (scope.kind === 'directory') {
+    const inDir = inDirectory(scope.path);
+    return { files: files.filter(inDir), focus: new Map(), inScope: (f) => base(f) && inDir(f) };
+  }
   const changed = await changedRanges(repo, scope.base, token);
-  return { files: files.filter((f) => changed.has(f)), focus: changed };
+  return { files: files.filter((f) => changed.has(f)), focus: changed, inScope: (f) => base(f) && changed.has(f) };
 }
 
 export async function scopeFiles(repo: RepoRecord, scope: ScanScope, token?: string): Promise<string[]> {
   return (await scopeWithFocus(repo, scope, token)).files;
 }
 
-export async function estimateScope(repo: RepoRecord, scope: ScanScope, token?: string): Promise<ScanEstimate> {
+/** Size of a scope; with `reviewedBy`, also how many of its files that model already reviewed, unchanged since. */
+export async function estimateScope(repo: RepoRecord, scope: ScanScope, token?: string, reviewedBy?: { model: string; reviewModel?: string | undefined }): Promise<ScanEstimate> {
   const paths = await scopeFiles(repo, scope, token);
   let total = 0;
   for (const p of paths) total += (await readFile(join(repo.path, p), 'utf8').catch(() => '')).split('\n').length;
-  return { files: paths.length, lines: total, paths: paths.slice(0, 50) };
+  const reviewed = reviewedBy && scope.kind !== 'changed'
+    ? (await alreadyReviewed(repo.repoId, repo.path, reviewerKey(reviewedBy.model, reviewedBy.reviewModel), paths.filter((p) => !isTestFile(p)))).size
+    : undefined;
+  return { files: paths.length, lines: total, paths: paths.slice(0, 50), ...(reviewed === undefined ? {} : { reviewed }) };
 }
 
 export function describeScope(scope: ScanScope): string {

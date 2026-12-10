@@ -42,7 +42,17 @@ async function companion(deps: RouterDeps, msg: CompanionMessage): Promise<unkno
     payload.token = await deps.vault.secret(msg.tokenId);
     if (msg.type === 'repo.connect') payload.tokenId = msg.tokenId;
   }
-  if (msg.apiKeyId) payload.apiKey = await deps.vault.secret(msg.apiKeyId);
+  if (msg.apiKeyId) {
+    // scan.start nests the model ({ name, provider, apiKey }); other requests take apiKey at the top level.
+    const apiKey = await deps.vault.secret(msg.apiKeyId);
+    const model = payload.model;
+    if (typeof model === 'object' && model !== null) payload.model = { ...model, apiKey };
+    else payload.apiKey = apiKey;
+  }
+  const review = payload.reviewModel;
+  if (msg.reviewApiKeyId && typeof review === 'object' && review !== null) {
+    payload.reviewModel = { ...review, apiKey: await deps.vault.secret(msg.reviewApiKeyId) };
+  }
   return deps.port.request(msg.type, payload, TIMEOUTS[msg.type]);
 }
 

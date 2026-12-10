@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Emitter } from '../host/dispatch';
 import { connectFolder } from '../repo/connect';
-import { getRun } from '../store/runs';
+import { getRun, reviewFinding } from '../store/runs';
 import { collectRunEvents, makeRepo, startStubOllama, useTempHome } from '../../test/helpers';
 import { startScan } from './scan';
 import { cancelRun } from '../investigate/controller';
@@ -34,8 +34,23 @@ describe('scans', () => {
     const { runId } = await startScan({ repoId: repo.repoId, scope: { kind: 'directory', path: 'src' }, maxMinutes: 5 }, c.emit as Emitter);
     expect((await c.finished).type).toBe('run.done');
     const run = await getRun(runId);
-    expect(run).toMatchObject({ kind: 'scan', model: 'built-in rules', provenance: null, symptom: 'Risk scan · src' });
+    expect(run).toMatchObject({ kind: 'scan', model: 'built-in rules', provenance: null, symptom: 'Risk scan · src', scan: { outcome: 'rules-only' } });
     expect(run.findings.map((f) => f.evidence[0]?.file)).toEqual(['src/cart.ts']);
+  });
+
+  it("skips what the repository's .tracely/config.json excludes, and hides the team's dismissals", async () => {
+    const repo = await connectFolder(makeRepo({
+      ...FILES,
+      'src/legacy/old.ts': 'export function old() {\n  try { run(); } catch (e) {}\n}\n',
+      '.tracely/config.json': JSON.stringify({ exclude: ['src/legacy/**'], dismissed: [{ path: 'src/cart.ts', title: 'silently ignored', reason: 'best-effort cache warm-up' }] }),
+    }));
+    const c = collectRunEvents();
+    const { runId } = await startScan({ repoId: repo.repoId, scope: { kind: 'full' }, maxMinutes: 5 }, c.emit as Emitter);
+    expect((await c.finished).type).toBe('run.done');
+    const run = await getRun(runId);
+    expect(run.findings.some((f) => f.evidence[0]?.file === 'src/legacy/old.ts')).toBe(false);
+    expect(run.findings.filter((f) => f.evidence[0]?.file === 'src/cart.ts').every((f) => f.suppressed)).toBe(true);
+    expect(run.scan).toMatchObject({ outcome: 'rules-only', repoConfig: { status: 'loaded', rules: 1 } });
   });
 
   it('skips a batch the provider fails on and keeps reviewing the rest', async () => {
@@ -77,6 +92,34 @@ describe('scans', () => {
       const run = await getRun(runId);
       expect(run.findings.map((f) => f.evidence[0]?.type)).toEqual(['static', 'static', 'model-inferred']);
       expect(run.provenance).toMatchObject({ provider: 'ollama', local: true });
+      expect(run.scan).toMatchObject({ outcome: 'findings', ranking: { history: false }, unreviewed: [] });
+    } finally {
+      await stub.close();
+    }
+  });
+
+  it('tells the next scan what the user rejected, so the model does not repeat it', async () => {
+    const reply = { findings: [{
+      title: 'Subtraction ignores negative totals', summary: 's', trigger: 't', severity: 'medium', severityRationale: 'r', confidence: 'medium',
+      confidenceRationale: 'r', flowName: 'Checkout', steps: [], evidence: [{ file: 'src/cart.ts', startLine: 3, endLine: 3 }], verify: 'v', fixDirection: '', runtimeEvidence: '',
+    }] };
+    const stub = await startStubOllama([reply]);
+    try {
+      const repo = await connectFolder(makeRepo(FILES));
+      const model = { name: 'llama3.1:8b', provider: { kind: 'ollama' as const, baseUrl: stub.url } };
+      const first = collectRunEvents();
+      const { runId } = await startScan({ repoId: repo.repoId, scope: { kind: 'full' }, maxMinutes: 5, model }, first.emit as Emitter);
+      await first.finished;
+      const found = (await getRun(runId)).findings.find((f) => f.evidence[0]?.type === 'model-inferred');
+      await reviewFinding(runId, found?.id ?? '', { verdict: 'incorrect', reason: 'intended-behavior', note: 'negative totals are refunds' });
+      const before = stub.requests.length;
+      const second = collectRunEvents();
+      await startScan({ repoId: repo.repoId, scope: { kind: 'full' }, maxMinutes: 5, model }, second.emit as Emitter);
+      await second.finished;
+      const prompt = JSON.stringify(stub.requests.slice(before).find((r) => r.path === '/api/chat')?.body);
+      expect(prompt).toContain('Already judged NOT to be bugs');
+      expect(prompt).toContain('Subtraction ignores negative totals');
+      expect(prompt).toContain('negative totals are refunds');
     } finally {
       await stub.close();
     }
@@ -149,8 +192,12 @@ describe('scans', () => {
       flowName: 'Checkout', steps: [], evidence: [{ file: 'src/cart.ts', startLine: line, endLine: line }], verify: 'v', fixDirection: '', runtimeEvidence: '',
     });
     const stub = await startStubOllama([
-      { findings: [f('Real bug', 3), f('Imagined bug', 2), f('Unanswered', 4)], noIssue: { explanation: '', evidence: [] } },
-      { verdicts: [{ id: 'm1-f1', isDefect: true, intendedOrDocumented: false, needsUnseenCode: false, reason: 'yes' }, { id: 'm1-f2', isDefect: true, intendedOrDocumented: true, needsUnseenCode: false, reason: 'correct API use' }] },
+      { findings: [f('Real bug', 3), f('Imagined bug', 2), f('Unanswered', 4), f('Depends on callers', 2)], noIssue: { explanation: '', evidence: [] } },
+      { verdicts: [
+        { id: 'm1-f1', isDefect: true, intendedOrDocumented: false, reachable: 'yes', needsUnseenCode: false, reason: 'yes' },
+        { id: 'm1-f2', isDefect: true, intendedOrDocumented: true, needsUnseenCode: false, reason: 'correct API use' },
+        { id: 'm1-f4', isDefect: true, intendedOrDocumented: false, reachable: 'unknown', needsUnseenCode: false, reason: 'callers not shown' },
+      ] },
     ]);
     try {
       const repo = await connectFolder(makeRepo({ ...FILES, 'src/cart.test.ts': "test('x', () => {});\n" }));
@@ -162,8 +209,11 @@ describe('scans', () => {
       expect((await c.finished).type).toBe('run.done');
       const run = await getRun(runId);
       const model = run.findings.filter((x) => x.evidence[0]?.type === 'model-inferred');
-      expect(model.map((x) => [x.title, x.confidence, x.doubleChecked ?? false])).toEqual([['Real bug', 'medium', true], ['Unanswered', 'low', false]]);
-      expect(run.provenance?.verification).toEqual({ checked: 2, confirmed: 1, rejected: 1 });
+      // Could not confirm: hidden by default (unconfirmed). No answer at all: unchecked, still shown.
+      expect(model.map((x) => [x.title, x.confidence, x.doubleChecked ?? false, x.unconfirmed ?? false]).sort()).toEqual([
+        ['Depends on callers', 'low', false, true], ['Real bug', 'high', true, false], ['Unanswered', 'low', false, false],
+      ]);
+      expect(run.provenance?.verification).toEqual({ checked: 3, confirmed: 1, rejected: 1 });
       const chats = stub.requests.filter((r) => r.path === '/api/chat').map((r) => JSON.stringify(r.body));
       expect(chats).toHaveLength(2);
       expect(chats[0]).not.toContain('cart.test.ts'); // tests are not reviewed by the model

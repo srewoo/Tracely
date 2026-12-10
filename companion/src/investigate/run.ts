@@ -10,12 +10,13 @@ import { execute, newRunId, now, type RunControl } from './controller';
 import { cachedMap } from '../analysis/map';
 import { expandQuery, flowNeighbors, needsExpansion } from './expand';
 import { extractKeywords, type Keyword } from './keywords';
-import { checkProvider, contextBudget, modelPass } from './model-pass';
+import { checkProvider, checkReviewModel, contextBudget, modelPass, reviewRequest } from './model-pass';
 import { SYSTEM_PROMPT } from './prompt';
 import { grepFiles, type FileHits } from './rank';
 import { skepticPass } from './skeptic';
 import { buildWindows, estimateTokens, type FileWindow } from './windows';
 import { loadSymbols, rankBySymbols, scaleSymbolHits } from './symbol-rank';
+import { loadRepoConfig, scopeFilter } from '../repo/config';
 
 const MIN_BUDGET = 500;
 // Files matching far fewer symptom terms than the best file add cost, not signal. Always keep the top few.
@@ -80,7 +81,9 @@ async function candidates(repo: RepoRecord, input: RunStart, numCtx: number): Pr
   ranked = await withSymbolHits(repo, ranked, text);
   const map = await cachedMap(repo.repoId).catch(() => null);
   if (map && ranked.length > 0) ranked = merge(ranked, flowNeighbors(map.flows, relevant(ranked)));
-  return { ranked, promptTokens };
+  // Paths the team excluded in .tracely/config.json are never sent.
+  const keep = scopeFilter((await loadRepoConfig(repo.path)).config);
+  return { ranked: ranked.filter((h) => keep(h.file)), promptTokens };
 }
 
 async function selectWindows(repo: RepoRecord, input: RunStart, numCtx: number): Promise<{ windows: FileWindow[]; promptTokens: number }> {
@@ -112,7 +115,8 @@ async function analyzeClone(ctl: RunControl, repo: RepoRecord, input: RunStart):
   await ctl.stage('analyzing', new Set(windows.map((w) => w.file)).size);
   const first = await modelPass(input, repo, windows, numCtx, () => ctl.stage('validating'));
   // A second look at each candidate. In real-repo tests, models sometimes reported correct code as a "finding".
-  const check = await skepticPass(input, repo, first.findings, numCtx, 'keep');
+  const review = reviewRequest(input, input.reviewModel);
+  const check = await skepticPass(review, repo, first.findings, input.reviewModel ? await contextBudget(review) : numCtx, 'keep');
   // Rejected candidates stay, marked disputed: in real-repo tests the second review wrongly rejected correct causes.
   const disputed = check.rejections.map(({ finding, reason }) => ({
     ...finding, confidence: 'low' as const, disputed: reason, confidenceRationale: `A second review disagreed: ${reason}`,
@@ -127,13 +131,15 @@ async function analyzeClone(ctl: RunControl, repo: RepoRecord, input: RunStart):
   const sha = (await runGit(['rev-parse', 'HEAD'], { cwd: repo.path })).stdout.trim();
   const provenance = {
     repoId: repo.repoId, sha, source: repo.source, provider: input.provider.kind, model: input.model,
-    local: isLocalProvider(input.provider), promptTokens, redactions, verification: check.verification, startedAt: ctl.current().startedAt, finishedAt: now(),
+    local: isLocalProvider(input.provider) && (!input.reviewModel || isLocalProvider(input.reviewModel.provider)), promptTokens, redactions, verification: check.verification,
+    ...(input.reviewModel ? { reviewModel: input.reviewModel.name } : {}), startedAt: ctl.current().startedAt, finishedAt: now(),
   };
   return { findings, provenance, ...(answer ? { answer } : {}) };
 }
 
 export async function startRun(input: RunStart, emit: Emitter): Promise<{ runId: string }> {
   checkProvider(input);
+  checkReviewModel(input.reviewModel);
   const repo = await getRepo(input.repoId);
   const run: Run = {
     runId: newRunId(),

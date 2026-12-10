@@ -1,6 +1,6 @@
 /** Strips likely secrets from code and captured context before anything reaches a model. */
 
-const TOKEN_PATTERNS: readonly RegExp[] = [
+export const TOKEN_PATTERNS: readonly RegExp[] = [
   /\bAKIA[0-9A-Z]{16}\b/g,
   /\bgh[pousr]_[A-Za-z0-9]{20,}\b/g,
   /\bgithub_pat_[A-Za-z0-9_]{20,}\b/g,

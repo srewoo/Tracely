@@ -7,8 +7,11 @@ export interface FileWindow {
   readonly startLine: number;
   readonly endLine: number;
   readonly lines: readonly string[];
-  /** Supporting code (a called function), shown so the code under review can be judged, not reviewed itself. */
-  readonly role?: 'context';
+  /**
+   * Supporting code shown so the code under review can be judged, not reviewed itself: a function it calls
+   * (context), or a place that calls it (caller), which shows what inputs can actually arrive.
+   */
+  readonly role?: 'context' | 'caller';
 }
 
 // With large context windows the token budget is the real limit; this only stops a flood of weak matches.
@@ -30,7 +33,8 @@ export function mergeRanges(hitLines: readonly number[], pad: number, maxLine: n
 
 export function renderWindow(w: FileWindow): string {
   const body = w.lines.map((text, i) => `${w.startLine + i}| ${text}`).join('\n');
-  return `--- ${w.file} (lines ${w.startLine}-${w.endLine}${w.role === 'context' ? ', context: called by the code under review' : ''})\n${body}`;
+  const role = w.role === 'context' ? ', context: called by the code under review' : w.role === 'caller' ? ', context: calls the code under review' : '';
+  return `--- ${w.file} (lines ${w.startLine}-${w.endLine}${role})\n${body}`;
 }
 
 export async function readInsideRepo(repoPath: string, file: string): Promise<string[] | null> {

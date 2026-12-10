@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { DEFAULT_BASE_URLS, ProviderKindSchema, type GitHostKind, type ProviderKind, type ProviderRef, DEFAULT_MAX_REQUEST_TOKENS, DEFAULT_MAX_SCAN_TOKENS } from '@tracely/shared';
+import { DEFAULT_BASE_URLS, ProviderKindSchema, isLocalProvider, type GitHostKind, type ProviderKind, type ProviderRef, DEFAULT_MAX_REQUEST_TOKENS, DEFAULT_MAX_SCAN_TOKENS } from '@tracely/shared';
 import { normalizeRemote } from '../lib/git-page';
 
 /** Global settings, shared by every repository. Secrets are never stored here; only vault credential ids. */
@@ -69,6 +69,8 @@ export const SettingsSchema = z.object({
     maxRequestTokens: z.number().int().min(4096).max(2_000_000).default(DEFAULT_MAX_REQUEST_TOKENS),
     /** Most tokens a scan's model review may send in total, across all its requests. */
     maxScanTokens: z.number().int().min(4096).max(50_000_000).default(DEFAULT_MAX_SCAN_TOKENS),
+    /** A different model for the second review only; null uses the analysis model. */
+    reviewModel: ModelChoiceSchema.nullable().default(null),
   }).prefault({}),
 });
 export type Settings = z.infer<typeof SettingsSchema>;
@@ -129,4 +131,20 @@ export function customHosts(s: Settings): { readonly gitlab?: string; readonly j
     ...(s.jira.site && !s.jira.site.toLowerCase().endsWith('.atlassian.net') ? { jira: s.jira.site.toLowerCase() } : {}),
     ...(s.sentryHost ? { sentry: s.sentryHost.toLowerCase() } : {}),
   };
+}
+
+/** The second-review model to send with an analysis, when it differs from the analysis model. */
+export function reviewChoice(choice: ModelChoice | null, s: Settings): ModelChoice | null {
+  const review = s.analysis.reviewModel;
+  if (!choice || !review || choiceKey(review) === choiceKey(choice)) return null;
+  return review;
+}
+
+/** The payload and key for the review model, for scan.start and run.start. */
+export function reviewPayload(review: ModelChoice | null, s: Settings): { reviewModel?: { name: string; provider: ProviderRef; allowRemote?: true }; reviewApiKeyId?: string } {
+  if (!review) return {};
+  const provider = providerRef(review.provider, s);
+  const remote = !isLocalProvider(provider);
+  const keyId = credentialFor(review.provider, s);
+  return { reviewModel: { name: review.model, provider, ...(remote ? { allowRemote: true as const } : {}) }, ...(keyId ? { reviewApiKeyId: keyId } : {}) };
 }

@@ -90,11 +90,12 @@ export async function refreshClone(rec: RepoRecord, token?: string): Promise<voi
 }
 
 /**
- * Removes the clone, the connection, and the caches derived from the code (map, symbol index). Past
+ * Removes the clone, the connection, and the caches derived from the code (map, symbol index, review ledger). Past
  * analyses and dismissals stay, as the panel promises, and come back if the repository is reconnected.
  */
 export async function deleteRepo(rec: RepoRecord): Promise<void> {
   if (rec.source === 'clone') await rm(insideClones(rec.path), { recursive: true, force: true });
   for (const file of [`${rec.repoId}.json`, `${rec.repoId}.symbols.json`]) await rm(join(tracelyHome(), 'maps', file), { force: true });
+  await rm(join(tracelyHome(), 'coverage', rec.repoId), { recursive: true, force: true });
   await removeRepo(rec.repoId);
 }

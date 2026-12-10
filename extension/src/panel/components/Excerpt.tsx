@@ -6,7 +6,8 @@ export function Excerpt({ evidence }: { readonly evidence: Evidence }) {
   return (
     <pre class="code"><code>
       {evidence.excerpt.split('\n').map((text, i) => (
-        <span key={i}><span class="ln">{evidence.startLine + i}</span>{text}{'\n'}</span>
+        // Each line is its own row so long lines wrap under their text, not under the line number.
+        <span key={i} class="code-line"><span class="ln">{evidence.startLine + i}</span><span class="code-text">{text}</span></span>
       ))}
     </code></pre>
   );
@@ -17,8 +18,8 @@ export function EvidenceFigure({ evidence, href }: { readonly evidence: Evidence
   return (
     <figure class="evidence">
       <figcaption class="mono small">
-        <a href={href}>{evidence.file}:{evidence.startLine}–{evidence.endLine}</a>
         <span class="tag">{TAGS[evidence.type]}</span>
+        <a href={href}>{evidence.file}:{evidence.startLine}–{evidence.endLine}</a>
       </figcaption>
       <Excerpt evidence={evidence} />
     </figure>

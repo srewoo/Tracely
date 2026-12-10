@@ -23,6 +23,11 @@ export function timeAgo(iso: string, now = Date.now()): string {
 export const sha7 = (sha: string | null | undefined): string => (sha ? sha.slice(0, 7) : '—');
 export const capitalize = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 
+/** The kind of problem, for findings that are not plain code bugs. */
+export const CATEGORY_LABEL: Readonly<Record<string, string>> = {
+  bug: 'Bug', security: 'Security', dependency: 'Dependency', infra: 'Config & infra', performance: 'Performance', contract: 'Contract',
+};
+
 /** How a finding is backed, in the words shown on cards and in details. */
 export function evidenceLabel(f: { readonly runtimeEvidence?: string | undefined; readonly doubleChecked?: boolean | undefined; readonly disputed?: string | undefined; readonly evidence: ReadonlyArray<{ readonly type: string }> }): string {
   if (f.evidence.some((e) => e.type === 'test')) return 'Test-verified · a related test fails';

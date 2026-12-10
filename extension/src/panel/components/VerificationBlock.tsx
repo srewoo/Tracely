@@ -1,9 +1,11 @@
 import { useState } from 'preact/hooks';
 import type { ErrorPayload, Finding, RepoRecord, Run, TestDraft, TestPlan, TestResult } from '@tracely/shared';
+import { recordConsent } from '../actions/settings';
 import { draftTest, planTest, runTest } from '../actions/verify';
 import { toErrorPayload } from '../api';
 import { repoMap, settings } from '../state';
 import { ErrorPanel } from './ErrorPanel';
+import { Locality, needsConsent } from './Locality';
 
 /** Tests whose imports or names point at this finding's evidence files. */
 function relatedTests(finding: Finding): string[] {
@@ -55,16 +57,23 @@ function DraftTest({ repo, run, finding }: { readonly repo: RepoRecord; readonly
   const [draft, setDraft] = useState<TestDraft | null>(null);
   const [error, setError] = useState<ErrorPayload | null>(null);
   const [busy, setBusy] = useState(false);
+  // Drafting sends the finding's code to the model, so a remote provider needs the same consent as an analysis, asked here.
+  const [consent, setConsent] = useState(false);
   const choice = settings.value.defaultModel;
+  const blocked = needsConsent(repo, choice, consent);
   const make = async (): Promise<void> => {
-    if (!choice) return;
+    if (!choice || blocked) return;
     setBusy(true);
     setError(null);
-    try { setDraft(await draftTest(repo, run.runId, finding.id, choice)); } catch (err) { setError(toErrorPayload(err)); } finally { setBusy(false); }
+    try {
+      if (consent) recordConsent(repo.repoId, choice.provider);
+      setDraft(await draftTest(repo, run.runId, finding.id, choice));
+    } catch (err) { setError(toErrorPayload(err)); } finally { setBusy(false); }
   };
   return (
     <div class="stack" style={{ gap: '6px' }}>
-      {!draft && <button class="btn btn-sm" disabled={busy || !choice} onClick={() => void make()}>{busy ? 'Drafting…' : 'Draft a failing test'}</button>}
+      {!draft && <Locality repo={repo} choice={choice} consent={consent} onConsent={setConsent} />}
+      {!draft && <button class="btn btn-sm" disabled={busy || !choice || blocked} onClick={() => void make()}>{busy ? 'Drafting…' : 'Draft a failing test'}</button>}
       {draft && (
         <>
           <p class="small" style={{ margin: 0 }}><span class="mono">{draft.path}</span> · {draft.explanation}</p>

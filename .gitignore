@@ -4,6 +4,8 @@ dist/
 *.tsbuildinfo
 coverage/
 companion/.ranges.mjs
+companion/.rank.mjs
+companion/.judged.mjs
 
 # Secrets: never commit keys or tokens
 .env

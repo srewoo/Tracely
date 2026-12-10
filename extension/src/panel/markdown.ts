@@ -68,7 +68,8 @@ export function findingToMarkdown(f: Finding, run: Run, repo: RepoRecord | undef
 }
 
 export function runToMarkdown(run: Run, repo: RepoRecord | undefined, link: SourceLink = () => undefined): string {
-  const visible = run.findings.filter((f) => !f.suppressed);
+  const visible = run.findings.filter((f) => !f.suppressed && !f.unconfirmed);
+  const hidden = run.findings.filter((f) => !f.suppressed && f.unconfirmed).length;
   const header = [
     `# Tracely report: ${repo?.name ?? 'repository'}`,
     '',
@@ -76,17 +77,19 @@ export function runToMarkdown(run: Run, repo: RepoRecord | undefined, link: Sour
     '',
     `${visible.length} candidate cause${visible.length === 1 ? '' : 's'}. Findings are model-assisted and unverified unless marked otherwise.`,
   ];
+  const outcome = run.scan?.outcome ? ['', `**Scan outcome:** ${run.scan.outcome}${run.scan.unreviewed?.length ? ` · riskiest files not reviewed: ${run.scan.unreviewed.map((f) => `\`${f}\``).join(', ')}` : ''}`] : [];
   const answer = run.answer && visible.length === 0
     ? ['', '## Works as intended (model-inferred)', '', run.answer.explanation, ...run.answer.evidence.flatMap((e) => ['', where(e.file, e.startLine, e.endLine, link), fence(e.excerpt), e.excerpt, fence(e.excerpt)])]
     : [];
-  return [...header, ...answer, ...visible.flatMap((f) => ['', '---', '', findingToMarkdown(f, run, repo, link)])].join('\n') + '\n';
+  const note = hidden > 0 ? ['', `_${hidden} more finding${hidden === 1 ? '' : 's'} the second review couldn't confirm ${hidden === 1 ? 'is' : 'are'} left out; the JSON export has them._`] : [];
+  return [...header, ...outcome, ...note, ...answer, ...visible.flatMap((f) => ['', '---', '', findingToMarkdown(f, run, repo, link)])].join('\n') + '\n';
 }
 
 /** The run as data, for scripts and other tools. Suppressed findings stay in, marked. */
 export function runToJson(run: Run, repo: RepoRecord | undefined): string {
-  const { runId, kind, symptom, context, model, status, findings, answer, provenance, startedAt, finishedAt } = run;
+  const { runId, kind, symptom, context, model, status, findings, answer, provenance, scan, startedAt, finishedAt } = run;
   const repository = repo ? { name: repo.name, ...(repo.url ? { url: repo.url } : {}) } : undefined;
-  return `${JSON.stringify({ tracely: 1, runId, kind, symptom, context, model, status, repository, provenance, answer, findings, startedAt, finishedAt }, null, 2)}\n`;
+  return `${JSON.stringify({ tracely: 1, runId, kind, symptom, context, model, status, repository, provenance, scan, answer, findings, startedAt, finishedAt }, null, 2)}\n`;
 }
 
 export function downloadText(filename: string, text: string, type = 'text/markdown'): void {

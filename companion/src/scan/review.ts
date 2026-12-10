@@ -21,6 +21,8 @@ export interface ReviewResult {
   readonly coverage: NonNullable<Provenance['coverage']>;
   /** The context window used, so a follow-up pass can use the same size. */
   readonly window: number;
+  /** Files every part of which the model review was sent. */
+  readonly reviewedFiles: readonly string[];
 }
 
 /** Tells the model which lines in this batch changed, for diff-focused scans. */
@@ -50,6 +52,7 @@ export async function batchedReview(ctl: RunControl, repo: RepoRecord, req: RunS
   let redactions = 0;
   let batches = 0;
   let reviewed = 0;
+  const reviewedFiles: string[] = [];
   let failedBatches = 0;
   let failedInARow = 0;
   let lastError: unknown;
@@ -79,8 +82,9 @@ export async function batchedReview(ctl: RunControl, repo: RepoRecord, req: RunS
     failedInARow = 0;
     batches++;
     reviewed += batch.completed.length;
+    reviewedFiles.push(...batch.completed);
   }
   if (batches === 0 && lastError) throw lastError;
   if (!isCancelled()) await ctl.stage('validating', reviewed);
-  return { findings, promptTokens, redactions, window, coverage: { files: reviewed, of: files.length, batches, ...(failedBatches ? { failedBatches } : {}), ...(stoppedBy ? { stoppedBy } : {}) } };
+  return { findings, promptTokens, redactions, window, reviewedFiles, coverage: { files: reviewed, of: files.length, batches, ...(failedBatches ? { failedBatches } : {}), ...(stoppedBy ? { stoppedBy } : {}) } };
 }

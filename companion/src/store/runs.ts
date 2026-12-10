@@ -6,6 +6,7 @@ import { log } from '../log';
 import { paths, tracelyHome } from '../paths';
 import { fingerprintOf, isRejectedReview } from './lifecycle';
 import { setSuppressed } from './suppressions';
+import { recordVerdict } from './verdicts';
 
 const RUN_ID = /^[\w-]{1,64}$/;
 
@@ -122,7 +123,15 @@ export async function reviewFinding(runId: string, findingId: string, patch: Rev
   await saveRun(updated);
   // Remembered beyond this run's lifetime: later runs keep it hidden even after this run is pruned.
   const reviewed = findings.find((f) => f.id === findingId);
-  if (reviewed) await setSuppressed(run.repoId, reviewed.fingerprint ?? fingerprintOf(reviewed), isRejectedReview(reviewed.review));
+  if (reviewed) {
+    const r = reviewed.review;
+    // Kept apart from the run, so the quality view keeps this verdict after the run is pruned.
+    await recordVerdict(updated, reviewed, reviewed.fingerprint ?? fingerprintOf(reviewed));
+    await setSuppressed(run.repoId, reviewed.fingerprint ?? fingerprintOf(reviewed), isRejectedReview(r) ? {
+      title: reviewed.title.slice(0, 300), file: reviewed.evidence[0]?.file ?? '',
+      reason: r?.verdict === 'incorrect' ? (r.reason ?? 'incorrect') : 'dismissed', note: r?.note ?? '',
+    } : null);
+  }
   return updated;
 }
 
@@ -142,6 +151,11 @@ export async function pruneRuns(repoId: string, keep = KEEP_RUNS, now = Date.now
   const doomed = runs.filter((r, i) => r.status !== 'running' && r.runId !== pinned && (i >= keep || Date.parse(r.startedAt) < cutoff));
   for (const r of doomed) await rm(runPath(r.runId), { force: true });
   return doomed.length;
+}
+
+/** Every kept run, optionally for one repository (the quality view's input). */
+export async function runsFor(repoId?: string): Promise<Run[]> {
+  return (await allRuns()).filter((r) => repoId === undefined || r.repoId === repoId);
 }
 
 /** Prunes every repository's runs, including those of repositories no longer connected. Run at startup. */

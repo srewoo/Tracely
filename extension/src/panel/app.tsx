@@ -13,9 +13,10 @@ import { UnlockBar } from './components/UnlockBar';
 import { RepoConnect } from './components/RepoConnect';
 import { StaleMapBanner } from './components/StaleMapBanner';
 import { refreshStatus } from './actions/repos';
-import { connectOpen, health, openFinding, repos, settings, settingsPage, sheetOpen, tab } from './state';
+import { activeRun, connectOpen, health, homeOpen, openFinding, repos, settings, settingsPage, sheetOpen, tab } from './state';
 import { Findings } from './views/Findings';
 import { Flows } from './views/Flows';
+import { Home } from './views/Home';
 import { Overview } from './views/Overview';
 import { SettingsScreen } from './views/settings/SettingsScreen';
 
@@ -23,6 +24,7 @@ const boot = (): void => { void bootstrap().catch(reportError); };
 
 function Workspace() {
   if (repos.value?.length === 0) return <RepoConnect first />;
+  if (homeOpen.value) return <Home />;
   if (tab.value === 'findings') return <Findings />;
   return tab.value === 'flows' ? <Flows /> : <Overview />;
 }
@@ -40,12 +42,24 @@ export function App() {
   useEffect(() => watchActiveTab(), [detectRepos, detectIssues, captureLocalhost]);
 
   if (health.value.state !== 'ok') return <HealthScreen onRetry={boot} />;
-  if (repos.value === null) return <div class="centered"><p class="muted" role="status">Loading…</p></div>;
+  // Placeholder blocks in the shape of the real screen, so nothing jumps when the repositories arrive.
+  if (repos.value === null) {
+    return (
+      <div class="main" aria-busy="true">
+        <p class="sr-only" role="status">Loading…</p>
+        <div class="skeleton" style={{ height: '28px', width: '60%' }} />
+        <div class="skeleton" style={{ height: '72px', marginTop: '16px' }} />
+        <div class="skeleton" style={{ height: '72px', marginTop: '8px' }} />
+        <div class="skeleton" style={{ height: '72px', marginTop: '8px' }} />
+      </div>
+    );
+  }
   const page = settingsPage.value;
   if (page) {
     return <div class="app"><UnlockBar /><NoticeBar /><main class="main"><SettingsScreen page={page} /></main>{connectOpen.value && <ConnectSheet />}</div>;
   }
-  const hasRepos = repos.value.length > 0;
+  // The start screen is about choosing a repository, so repository banners and the analysis button wait.
+  const hasRepos = repos.value.length > 0 && !homeOpen.value;
   return (
     <div class="app">
       <Header />
@@ -55,7 +69,8 @@ export function App() {
       {hasRepos && <DetectedRepoBanner />}
       {hasRepos && <StaleMapBanner />}
       <main class="main"><Workspace /></main>
-      {hasRepos && !openFinding.value && <button class="fab" onClick={() => { sheetOpen.value = true; }}>New analysis</button>}
+      {/* While the run on screen is in progress, its Cancel is the action that matters; the FAB would compete with it. */}
+      {hasRepos && !openFinding.value && !(tab.value === 'findings' && activeRun.value?.status === 'running') && <button class="fab" onClick={() => { sheetOpen.value = true; }}>New analysis</button>}
       {sheetOpen.value && <AnalysisSheet />}
       {connectOpen.value && <ConnectSheet />}
     </div>

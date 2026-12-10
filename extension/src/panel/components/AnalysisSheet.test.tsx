@@ -30,7 +30,7 @@ afterEach(cleanup);
 const typeSymptom = (text: string): void => {
   fireEvent.input(screen.getByLabelText("What's going wrong?"), { target: { value: text } });
 };
-const start = (): HTMLElement => screen.getByRole('button', { name: 'Start analysis' });
+const start = (): HTMLElement => screen.getByRole('button', { name: 'Start investigation' });
 
 describe('AnalysisSheet', () => {
   it('starts a local investigation with trimmed, non-empty context only', async () => {

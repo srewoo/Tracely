@@ -24,7 +24,7 @@ export function InvestigateForm() {
   const [busy, setBusy] = useState(false);
   const repo = activeRepo.value;
   if (!repo) return null;
-  const blocked = busy || !symptom.trim() || !choice || needsConsent(repo, choice, consent);
+  const blocked = busy || !symptom.trim() || !choice || needsConsent(repo, choice, consent, true);
 
   const submit = async (e: Event): Promise<void> => {
     e.preventDefault();
@@ -58,7 +58,7 @@ export function InvestigateForm() {
           ? <ContextFieldsView value={context} onChange={setContext} />
           : <button type="button" class="btn-link" onClick={() => setShowContext(true)}>+ Add a route, error text, or steps</button>}
         <ModelPicker value={choice} onChange={(c) => { setChoice(c); setConsent(false); }} />
-        <Locality repo={repo} choice={choice} consent={consent} onConsent={setConsent} />
+        <Locality repo={repo} choice={choice} consent={consent} onConsent={setConsent} withReview />
         <p class="small muted" style={{ margin: 0 }}>{sourceNote(repo)}</p>
         {repo.localPath && (
           <label class="check">
@@ -67,7 +67,7 @@ export function InvestigateForm() {
           </label>
         )}
         {error && <ErrorPanel error={error} />}
-        <button class="btn btn-primary btn-block" type="submit" disabled={blocked}>{busy ? 'Starting…' : 'Start analysis'}</button>
+        <button class="btn btn-primary btn-block" type="submit" disabled={blocked}>{busy ? 'Starting…' : 'Start investigation'}</button>
       </form>
     </>
   );

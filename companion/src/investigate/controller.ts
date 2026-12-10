@@ -5,6 +5,9 @@ import type { Emitter } from '../host/dispatch';
 import { log } from '../log';
 import { applyLifecycle } from '../store/lifecycle';
 import { withRepoLock } from '../repo/lock';
+import { scanOutcome } from '../scan/outcome';
+import { dismissalFor, loadRepoConfig } from '../repo/config';
+import { getRepo } from '../repo/registry';
 import { listRuns, pruneRuns, saveRun } from '../store/runs';
 import { loadSuppressions } from '../store/suppressions';
 
@@ -55,10 +58,13 @@ export async function execute(run: Run, emit: Emitter, work: (ctl: RunControl) =
   active.set(run.runId, controller);
   try {
     // Runs on one repository share its clone, so they take turns; the run shows "queued" meanwhile.
-    const result = await withSignal(controller.signal, () => withRepoLock(run.repoId, () => work(ctl)));
+    const result = await withSignal(controller.signal, () => withRepoLock(run.repoId, () => work(ctl), 'run'));
     const history = (await listRuns(state.repoId)).filter((r) => r.runId !== state.runId && (r.kind ?? 'investigate') === (state.kind ?? 'investigate'));
-    const lifecycle = applyLifecycle(result.findings ?? [], history, await loadSuppressions(state.repoId));
-    await update({ ...result, status: 'done', stage: 'ready', findings: lifecycle.findings, resolved: lifecycle.resolved, finishedAt: now() });
+    const repoPath = (await getRepo(state.repoId).catch(() => null))?.path;
+    const team = repoPath ? (await loadRepoConfig(repoPath)).config : null;
+    const lifecycle = applyLifecycle(result.findings ?? [], history, await loadSuppressions(state.repoId), (f) => (team ? dismissalFor(team, f) !== undefined : false));
+    const scan = result.scan ? { scan: { ...result.scan, outcome: scanOutcome(result.scan, result.provenance, lifecycle.findings) } } : {};
+    await update({ ...result, ...scan, status: 'done', stage: 'ready', findings: lifecycle.findings, resolved: lifecycle.resolved, finishedAt: now() });
     emit('run.done', state.runId, { runId: state.runId });
     await pruneRuns(state.repoId).catch((err: unknown) => log('warn', 'could not prune old runs', err));
   } catch (err) {

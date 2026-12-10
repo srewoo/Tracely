@@ -66,7 +66,7 @@ describe('companion over stdio', () => {
 
   it('connects a clone, investigates, and serves the persisted run', async () => {
     const source = makeRepo(COUPON_FIXTURE.files);
-    expect((await client.call('1', 'hello', { extVersion: '0.3.0' })).type).toBe('hello.ok');
+    expect((await client.call('1', 'hello', { extVersion: '0.4.0' })).type).toBe('hello.ok');
 
     const connected = await client.call('2', 'repo.connect', { kind: 'clone', url: `file://${source}` });
     const { repoId } = RepoRecordSchema.parse(connected.payload);
@@ -87,6 +87,6 @@ describe('companion over stdio', () => {
   it('answers unknown message types with BAD_REQUEST and keeps running', async () => {
     const reply = await client.call('5', 'does.not.exist', {});
     expect(reply).toMatchObject({ type: 'error', payload: { code: 'BAD_REQUEST' } });
-    expect((await client.call('6', 'hello', { extVersion: '0.3.0' })).type).toBe('hello.ok');
+    expect((await client.call('6', 'hello', { extVersion: '0.4.0' })).type).toBe('hello.ok');
   });
 });

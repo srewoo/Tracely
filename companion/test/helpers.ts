@@ -34,10 +34,12 @@ export function makeRepo(files: Readonly<Record<string, string>>): string {
   return dir;
 }
 
-export function commitFiles(dir: string, files: Readonly<Record<string, string>>, message = 'change'): void {
+/** `env` can set GIT_AUTHOR_DATE / GIT_COMMITTER_DATE for a commit in the past. */
+export function commitFiles(dir: string, files: Readonly<Record<string, string>>, message = 'change', env: Readonly<Record<string, string>> = {}): void {
   writeFiles(dir, files);
   git(dir, 'add', '.');
-  git(dir, 'commit', '-q', '-m', message);
+  execFileSync('git', ['-c', 'user.name=Test', '-c', 'user.email=test@example.com', '-c', 'commit.gpgsign=false', 'commit', '-q', '-m', message],
+    { cwd: dir, stdio: 'pipe', env: { ...process.env, ...env } });
 }
 
 function restore(key: string, value: string | undefined): void {

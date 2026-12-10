@@ -17,11 +17,11 @@ describe('HealthScreen', () => {
     expect(screen.getByText('npm run build && npm run install-host')).toBeTruthy();
   });
 
-  it('offers a retry without an install command when the service stopped', () => {
+  it('offers a retry, with the reinstall command tucked away, when the service stopped', () => {
     const onRetry = vi.fn();
     health.value = { state: 'error', code: 'HOST_OFFLINE', message: 'Tracely Service stopped.' };
     render(<HealthScreen onRetry={onRetry} />);
-    expect(screen.queryByText(/install-host/)).toBeNull();
+    expect(screen.getByText('npm run build && npm run install-host').closest('details')?.open).toBe(false);
     fireEvent.click(screen.getByText('Retry now'));
     expect(onRetry).toHaveBeenCalledTimes(1);
   });

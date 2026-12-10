@@ -18,7 +18,9 @@
     "eval:real": "node eval/run.mjs",
     "eval:ranges": "esbuild eval/function-ranges.ts --bundle --platform=node --format=esm --external:@vscode/tree-sitter-wasm --outfile=companion/.ranges.mjs --log-level=warning && node companion/.ranges.mjs; rm -f companion/.ranges.mjs",
     "lint": "eslint .",
-    "check": "npm run typecheck && npm run lint && npm test"
+    "check": "npm run typecheck && npm run lint && npm test",
+    "eval:rank": "esbuild eval/rank.ts --bundle --platform=node --format=esm --external:@vscode/tree-sitter-wasm --outfile=companion/.rank.mjs --log-level=warning && node companion/.rank.mjs; rm -f companion/.rank.mjs",
+    "eval:judged": "esbuild eval/judged.ts --bundle --platform=node --format=esm --external:@vscode/tree-sitter-wasm --outfile=companion/.judged.mjs --log-level=warning && node companion/.judged.mjs"
   },
   "devDependencies": {
     "@eslint/js": "~10.0.1",

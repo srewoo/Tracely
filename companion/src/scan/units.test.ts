@@ -37,6 +37,17 @@ describe('unitBatches', () => {
     expect(renderWindow(windows[2] as never)).toContain('context: called by the code under review');
   });
 
+  it('sends each function with a call site, so the model can see what inputs arrive', async () => {
+    const repo = makeRepo({
+      'lib/price.js': 'function applyDiscount(total, pct) {\n  return total - total * pct;\n}\n',
+      'lib/cart.js': 'function checkout(cart) {\n  if (!cart.pct) return cart.total;\n  return applyDiscount(cart.total, cart.pct);\n}\n',
+    });
+    const windows = await collect(unitBatches(repo, ['lib/price.js'], 10_000));
+    const caller = windows.find((w) => w.role === 'caller');
+    expect(caller).toMatchObject({ file: 'lib/cart.js', startLine: 1 });
+    expect(renderWindow(caller as never)).toContain('context: calls the code under review');
+  });
+
   it('puts changed files and changed functions first in a diff-focused scan', async () => {
     const windows = await collect(unitBatches(makeRepo(files), ['lib/math.js', 'lib/cart.js'], 10_000, new Map([['lib/cart.js', [[10, 10]]]])));
     expect(windows[0]).toMatchObject({ file: 'lib/cart.js', startLine: 10 });

@@ -50,6 +50,8 @@ export const PanelMessageSchema = z.discriminatedUnion('kind', [
     payload: z.record(z.string(), z.unknown()),
     tokenId: z.string().optional(),
     apiKeyId: z.string().optional(),
+    /** The second-review model's key, decrypted into payload.reviewModel.apiKey. */
+    reviewApiKeyId: z.string().optional(),
   }),
 ]);
 export type PanelMessage = z.infer<typeof PanelMessageSchema>;

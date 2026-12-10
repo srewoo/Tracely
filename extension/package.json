@@ -1,6 +1,6 @@
 {
   "name": "@tracely/extension",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -9,7 +9,7 @@
   },
   "dependencies": {
     "@preact/signals": "^2.0.0",
-    "@tracely/shared": "0.3.0",
+    "@tracely/shared": "0.4.0",
     "preact": "^10.25.0",
     "zod": "~4.6.7"
   },

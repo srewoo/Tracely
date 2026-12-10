@@ -50,8 +50,16 @@ export function HealthScreen({ onRetry }: { readonly onRetry: () => void }) {
           <CommandBlock command={INSTALL_COMMAND} />
         </>
       )}
+      {h.code === 'HOST_OFFLINE' && (
+        // Chrome starts the service on its own, so a retry usually fixes it; a broken install is the next suspect.
+        <details class="small" style={{ width: '100%' }}>
+          <summary class="muted">Still stopped? Reinstall it</summary>
+          <p class="small muted" style={{ margin: '6px 0' }}>From the Tracely folder, run:</p>
+          <CommandBlock command={INSTALL_COMMAND} />
+        </details>
+      )}
       <p class="small muted" role="status">
-        {h.code === 'VERSION_MISMATCH' ? 'Reload the extension after updating.' : 'Waiting for Tracely Service…'}
+        {h.code === 'VERSION_MISMATCH' ? 'Reload the extension after updating.' : 'Trying again every few seconds.'}
       </p>
       <button class="btn" onClick={onRetry}>Retry now</button>
     </div>
