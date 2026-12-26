@@ -5,9 +5,9 @@ import { activeRunId, openFinding, settings, tab } from '../state';
 import { reloadRun } from './runs';
 import { hasConsent, recordConsent } from './settings';
 
-function modelFields(repo: RepoRecord, choice: ModelChoice): { provider: ReturnType<typeof providerRef>; allowRemote?: true } {
+export function modelFields(repo: RepoRecord, choice: ModelChoice): { provider: ReturnType<typeof providerRef>; allowRemote?: true } {
   const provider = providerRef(choice.provider, settings.value);
-  if (isLocalProvider(provider)) return { provider };
+  if (isLocalProvider(provider, choice.model)) return { provider };
   if (settings.value.localOnly) throw new PanelError('REMOTE_NOT_ALLOWED', 'Local-only mode is on, so remote models are blocked.');
   if (!hasConsent(repo.repoId, choice.provider)) throw new PanelError('REMOTE_NOT_ALLOWED', 'Confirm sending code to this provider in an analysis first.');
   return { provider, allowRemote: true };
@@ -28,10 +28,10 @@ export interface ScanOptions {
 
 export async function startScan(repo: RepoRecord, scope: ScanScope, choice: ModelChoice | null, options: ScanOptions = {}): Promise<void> {
   if (options.checks?.dependencies && settings.value.localOnly) throw new PanelError('REMOTE_NOT_ALLOWED', 'Local-only mode is on, so the online dependency check is blocked.');
-  if (choice && !isLocalProvider(providerRef(choice.provider, settings.value))) recordConsent(repo.repoId, choice.provider);
+  if (choice && !isLocalProvider(providerRef(choice.provider, settings.value), choice.model)) recordConsent(repo.repoId, choice.provider);
   const model = choice ? { name: choice.model, ...modelFields(repo, choice) } : undefined;
   const review = reviewChoice(choice, settings.value);
-  if (review && !isLocalProvider(providerRef(review.provider, settings.value))) {
+  if (review && !isLocalProvider(providerRef(review.provider, settings.value), review.model)) {
     if (settings.value.localOnly) throw new PanelError('REMOTE_NOT_ALLOWED', 'Local-only mode is on, so the remote second-review model is blocked.');
     recordConsent(repo.repoId, review.provider);
   }
@@ -51,8 +51,8 @@ export const planTest = (repo: RepoRecord, testFile: string): Promise<TestPlan> 
   companion('tests.plan', { repoId: repo.repoId, testFile }, TestPlanSchema);
 
 /** Only called after the user saw the exact command and working directory and confirmed. */
-export async function runTest(repo: RepoRecord, testFile: string, link?: { runId: string; findingId: string }): Promise<TestResult> {
-  const result = await companion('tests.run', { repoId: repo.repoId, testFile, confirmed: true, ...(link ?? {}) }, TestResultSchema);
+export async function runTest(repo: RepoRecord, testFile: string, link?: { runId: string; findingId: string }, allowNetwork = false): Promise<TestResult> {
+  const result = await companion('tests.run', { repoId: repo.repoId, testFile, confirmed: true, ...(allowNetwork ? { allowNetwork } : {}), ...(link ?? {}) }, TestResultSchema);
   if (link) await reloadRun(link.runId);
   return result;
 }

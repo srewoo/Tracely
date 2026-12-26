@@ -18,7 +18,7 @@ const LITERAL_TYPES = new Set([
   'encapsed_string', 'verbatim_string_literal', 'interpolated_string_expression', 'heredoc', 'nowdoc',
 ]);
 /** Children of a string literal that are text, not substituted values. */
-const STRING_PARTS = /^(string_start|string_end|string_content|string_fragment|escape_sequence|interpreted_string_literal_content|string_literal_content|interpolation_start|interpolation_quote|heredoc_start|heredoc_end|heredoc_body|nowdoc_body)$/;
+const STRING_PARTS = /^(string_start|string_end|string_content|string_fragment|escape_sequence|interpreted_string_literal_content|string_literal_content|raw_string_literal_content|interpolation_start|interpolation_quote|heredoc_start|heredoc_end|heredoc_body|nowdoc_body)$/;
 const CONCAT_OPERATORS = new Set(['+', '.', '%']);
 const FORMATTERS = /^(format|Sprintf|sprintf|vsprintf|Format|formatted)$/;
 
@@ -53,11 +53,16 @@ export function isPlainLiteral(n: SyntaxNode): boolean {
 
 const isStringLike = (n: SyntaxNode): boolean => LITERAL_TYPES.has(n.type) || n.type === 'binary_expression' || n.type === 'binary_operator';
 
+/** The values a concatenation joins, left to right. No recursion: generated code chains thousands. */
 function operands(n: SyntaxNode): SyntaxNode[] {
-  if (n.type !== 'binary_expression' && n.type !== 'binary_operator') return [n];
-  const op = n.childForFieldName('operator')?.text ?? '';
-  if (!CONCAT_OPERATORS.has(op)) return [n];
-  return named(n).flatMap(operands);
+  const out: SyntaxNode[] = [];
+  const stack = [n];
+  for (let next = stack.pop(); next !== undefined; next = stack.pop()) {
+    const joins = (next.type === 'binary_expression' || next.type === 'binary_operator') && CONCAT_OPERATORS.has(next.childForFieldName('operator')?.text ?? '');
+    if (joins) stack.push(...named(next).reverse());
+    else out.push(next);
+  }
+  return out;
 }
 
 /**

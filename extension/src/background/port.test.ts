@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from 'vitest';
+import { VERSION } from '@tracely/shared';
 import type { Envelope } from '@tracely/shared';
 import { CompanionPort, type NativeApi, type NativePort } from './port';
 
@@ -36,11 +37,11 @@ function setup(lastError?: string) {
 describe('CompanionPort', () => {
   it('resolves replies by id and forwards other envelopes as events', async () => {
     const s = setup();
-    const reply = s.port.request('hello', { extVersion: '0.4.0' });
+    const reply = s.port.request('hello', { extVersion: VERSION });
     const id = s.current().sent[0]?.id;
     s.current().deliver({ id: 'r-1', type: 'run.progress', payload: { stage: 'analyzing' } });
-    s.current().deliver({ id, type: 'hello.ok', payload: { version: '0.4.0' } });
-    await expect(reply).resolves.toEqual({ version: '0.4.0' });
+    s.current().deliver({ id, type: 'hello.ok', payload: { version: VERSION } });
+    await expect(reply).resolves.toEqual({ version: VERSION });
     expect(s.events).toEqual([{ id: 'r-1', type: 'run.progress', payload: { stage: 'analyzing' } }]);
   });
 

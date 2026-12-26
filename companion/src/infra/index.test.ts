@@ -95,3 +95,11 @@ describe('checkInfra', () => {
     expect(out.report.tools).toEqual(['hadolint']);
   });
 });
+
+describe('isInfraFile: schema snapshots', () => {
+  it('leaves out schema.sql and data.sql unless they are migrations', () => {
+    expect(isInfraFile('src/main/resources/db/h2/schema.sql')).toBeNull();
+    expect(isInfraFile('db/data.sql')).toBeNull();
+    expect(isInfraFile('db/migrations/schema.sql')).toBe('migration');
+  });
+});

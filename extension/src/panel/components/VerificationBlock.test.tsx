@@ -7,8 +7,8 @@ import { repoMap, settings } from '../state';
 import { VerificationBlock } from './VerificationBlock';
 
 vi.mock('../actions/verify', () => ({
-  planTest: vi.fn(async () => ({ command: ['npx', 'vitest', 'run', 'src/cart.test.ts'], display: 'npx vitest run src/cart.test.ts', cwd: '/r', runner: 'vitest' })),
-  runTest: vi.fn(async () => ({ status: 'failed', exitCode: 1, output: 'expected 10, got 0', durationMs: 1200, command: 'npx vitest run src/cart.test.ts', cwd: '/r' })),
+  planTest: vi.fn(async () => ({ command: ['npx', 'vitest', 'run', 'src/cart.test.ts'], display: 'npx vitest run src/cart.test.ts', cwd: '/r', runner: 'vitest', sandbox: { kind: 'sandbox-exec', network: false } })),
+  runTest: vi.fn(async () => ({ status: 'failed', exitCode: 1, output: 'expected 10, got 0', durationMs: 1200, command: 'npx vitest run src/cart.test.ts', cwd: '/r', sandbox: { kind: 'sandbox-exec', network: false } })),
   draftTest: vi.fn(async () => ({ path: 'src/cart.test.ts', code: 'test(...)', explanation: 'fails on expired coupons' })),
 }));
 
@@ -33,7 +33,7 @@ describe('VerificationBlock', () => {
     expect(runTest).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Run test' }));
     await waitFor(() => expect(screen.getByText(/Failed · 1.2 s/)).toBeTruthy());
-    expect(runTest).toHaveBeenCalledWith(REPO, 'src/cart.test.ts', { runId: 'r1', findingId: 'f1' });
+    expect(runTest).toHaveBeenCalledWith(REPO, 'src/cart.test.ts', { runId: 'r1', findingId: 'f1' }, false);
   });
 
   it('asks for consent right here before drafting with a remote model, and remembers it', async () => {

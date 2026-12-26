@@ -1,6 +1,5 @@
-import { readFile } from 'node:fs/promises';
-import { join } from 'node:path';
 import type { Finding, Run } from '@tracely/shared';
+import { readRepoText } from '../repo-read';
 
 const WINDOW = 200;
 
@@ -42,7 +41,7 @@ async function reanchorFinding(f: Finding, read: (file: string) => Promise<strin
 export async function reanchorRun(run: Run, repoPath: string): Promise<Run> {
   const cache = new Map<string, Promise<string[] | null>>();
   const read = (file: string): Promise<string[] | null> => {
-    if (!cache.has(file)) cache.set(file, readFile(join(repoPath, file), 'utf8').then((t) => t.split('\n'), () => null));
+    if (!cache.has(file)) cache.set(file, readRepoText(repoPath, file).then((t) => t?.split('\n') ?? null));
     return cache.get(file) ?? Promise.resolve(null);
   };
   return { ...run, findings: await Promise.all(run.findings.map((f) => reanchorFinding(f, read))) };

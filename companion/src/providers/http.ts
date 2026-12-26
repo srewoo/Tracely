@@ -87,6 +87,8 @@ async function attempt(url: string, opts: HttpOptions): Promise<unknown> {
       headers: { ...(opts.body === undefined ? {} : { 'content-type': 'application/json' }), ...opts.headers },
       ...(opts.body === undefined ? {} : { body: JSON.stringify(opts.body) }),
       signal: requestSignal(opts.timeoutMs),
+      // These requests carry keys and code, which must not follow a redirect to another address.
+      redirect: 'error',
     });
   } catch (err) {
     if (isCancelled()) throw new TracelyError('CANCELLED');

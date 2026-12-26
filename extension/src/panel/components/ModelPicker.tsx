@@ -32,12 +32,13 @@ export function ModelPicker({ label = 'Model', value, onChange }: {
         {PROVIDER_ORDER.map((provider) => {
           const models = ready.filter((r) => r.provider === provider);
           if (models.length === 0) return null;
-          const where = isLocalProvider(providerRef(provider, settings.value)) ? 'Local' : 'Remote';
+          const ref = providerRef(provider, settings.value);
+          const where = isLocalProvider(ref, undefined) ? 'Local' : 'Remote';
           return (
             <optgroup key={provider} label={`${PROVIDER_LABELS[provider]} · ${where}`}>
               {models.map((r) => (
                 <option key={r.model.name} value={choiceKey({ provider, model: r.model.name })}>
-                  {r.model.name}{contextNote(r.model.contextLength)}
+                  {r.model.name}{contextNote(r.model.contextLength)}{where === 'Local' && !isLocalProvider(ref, r.model.name) ? ' · cloud (remote)' : ''}
                 </option>
               ))}
             </optgroup>

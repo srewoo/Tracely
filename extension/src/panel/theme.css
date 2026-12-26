@@ -218,6 +218,12 @@ textarea.input { resize: vertical; line-height: 1.45; }
 .hdr-rule { border-bottom: 1px solid var(--border); margin-top: 10px; }
 .source-chip { padding: 6px 10px; border: 1px dashed var(--border-strong); border-radius: var(--radius-sm); }
 .code.runtime { padding: 8px 10px; white-space: pre-wrap; }
+/* Drafted fix: the +/- markers carry the meaning; the tint only helps scanning. */
+.diff span { display: block; min-height: 1lh; }
+.diff .diff-add { background: var(--accent-soft); }
+.diff .diff-del { background: var(--danger-soft); }
+.diff .diff-meta { color: var(--text-muted); }
+.skeleton-line { height: 12px; margin: 0 0 6px; }
 .vote { display: inline-flex; gap: 4px; }
 .vote-btn { display: inline-flex; align-items: center; gap: 4px; height: 32px; padding: 0 8px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: var(--text-muted); cursor: pointer; font-size: 12px; }
 .vote-btn:hover { background: var(--surface-2); }

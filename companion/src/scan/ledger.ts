@@ -6,6 +6,7 @@ import { FindingSchema, type Finding } from '@tracely/shared';
 import { isNotFound, writeJsonAtomic } from '../fsutil';
 import { log } from '../log';
 import { tracelyHome } from '../paths';
+import { insideRepo } from '../repo-read';
 
 /**
  * Which files a model has already reviewed in a repository, at which content, and what that review found
@@ -29,7 +30,8 @@ const ledgerPath = (repoId: string, reviewer: string): string =>
 export const reviewerKey = (model: string, reviewModel?: string): string => `v${VERSION}|${model}|${reviewModel ?? ''}`;
 
 export async function contentHash(repoPath: string, file: string): Promise<string | null> {
-  const text = await readFile(join(repoPath, file)).catch(() => null);
+  const real = await insideRepo(repoPath, file);
+  const text = real ? await readFile(real).catch(() => null) : null;
   return text ? createHash('sha1').update(text).digest('hex') : null;
 }
 

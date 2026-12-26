@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clientCallsIn, methodMatch, pathMatch } from './client-calls';
+import { clientCallsIn, methodMatch, pathMatch, specificity } from './client-calls';
 import { parse } from './parser';
 import { routesIn } from './routes';
 
@@ -38,5 +38,19 @@ describe('frontend API calls', () => {
     expect(pathMatch('/api/orders/:param', '/:id')).toBe(0);
     expect(methodMatch('POST', 'GET|POST')).toBe(true);
     expect(methodMatch('POST', 'GET')).toBe(false);
+  });
+
+  it('reads concatenated URLs, and leaves out a suffix that could be anything', async () => {
+    const { calls } = await callsOf(`
+      export const follow = (name) => this.http.post('/profiles/' + name + '/follow', {});
+      export const show = (id) => fetch(API + '/orders/' + id);
+      export const list = (feed) => this.http.get('/articles' + (feed ? '/feed' : ''));
+    `);
+    expect(calls.map((c) => `${c.method} ${c.path}`)).toEqual(['POST /profiles/:param/follow', 'GET /orders/:param']);
+  });
+
+  it('prefers the literal route for a literal path, and the parameter route for a value', () => {
+    expect(specificity('/api/users/profile', '/api/users/profile')).toBeGreaterThan(specificity('/api/users/profile', '/api/users/:id'));
+    expect(specificity('/api/users/:param', '/api/users/:id')).toBeGreaterThan(specificity('/api/users/:param', '/api/users/profile'));
   });
 });

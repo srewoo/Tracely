@@ -127,3 +127,18 @@ describe('io-in-loop: not flagged', () => {
     expect(await scan('python', 'for k in ks:\n    cache.get(k)\n')).toHaveLength(0);
   });
 });
+
+describe('io-in-loop: batches, retries, and data-owner methods', () => {
+  it('skips one query per chunk and loops with no end of their own', async () => {
+    expect(await scan('go', 'package m\nfunc f() {\n  for _, batch := range userBatches(ids, 500) {\n    tx.ExecContext(ctx, q, batch)\n  }\n}')).toHaveLength(0);
+    expect(await scan('python', 'for i in range(0, len(ids), 500):\n    db.query(ids[i:i + 500])\n')).toHaveLength(0);
+    expect(await scan('go', 'package m\nfunc f() {\n  for n := 2; ; n++ {\n    db.Where("slug = ?", s).Count(&c)\n  }\n}')).toHaveLength(0);
+  });
+
+  it('flags getters on a DAO or Go store, and gorm Create', async () => {
+    expect(await scan('javascript', 'rows.forEach((a) => { userDAO.getUserById(a.id, cb); });')).toHaveLength(1);
+    expect(await scan('go', 'package m\nfunc f() {\n  for _, n := range names {\n    s.Store.GetAttachment(ctx, n)\n  }\n}')).toHaveLength(1);
+    expect(await scan('go', 'package m\nfunc f() {\n  for _, t := range tags {\n    db.Create(&t)\n  }\n}')).toHaveLength(1);
+    expect(await scan('javascript', 'for (const k of keys) { store.getState(k); }')).toHaveLength(0);
+  });
+});

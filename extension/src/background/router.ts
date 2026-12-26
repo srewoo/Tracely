@@ -18,6 +18,8 @@ const TIMEOUTS: Readonly<Partial<Record<string, number>>> = {
   'tests.plan': 30_000,
   'tests.run': 330_000,
   'tests.draft': 300_000,
+  'fix.draft': 300_000,
+  'fix.apply': 60_000,
   'git.check': 30_000,
   'jira.check': 30_000,
   'jira.create': 45_000,

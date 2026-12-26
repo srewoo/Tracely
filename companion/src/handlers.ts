@@ -9,6 +9,8 @@ import { cancelRun } from './investigate/controller';
 import { isRepoBusy, tryRepoLock, withRepoLock } from './repo/lock';
 import { startScan } from './scan/scan';
 import { draftTest } from './testing/draft';
+import { applyFix } from './fix/apply';
+import { draftFix } from './fix/draft';
 import { planTest } from './testing/plan';
 import { execPlan, linkResult } from './testing/run-test';
 import { estimateScope } from './scan/scope';
@@ -18,6 +20,7 @@ import { repoStatus } from './repo/status';
 import { checkGitToken } from './repo/token-check';
 import { cleanupClones, deepen, linkWorkingCopy } from './repo/maintenance';
 import { reanchorRun } from './store/reanchor';
+import { redactRun } from './store/redact-run';
 import { getRun, listRuns, reviewFinding, runsFor } from './store/runs';
 import { qualityStats } from './store/quality';
 import { loadVerdicts } from './store/verdicts';
@@ -76,13 +79,16 @@ export const handlers: Handlers = {
   })),
   'scan.start': defineHandler(CompanionRequests['scan.start'], async (input, emit) => startScan(input, emit)),
   'tests.plan': defineHandler(CompanionRequests['tests.plan'], async ({ repoId, testFile }) => planTest((await getRepo(repoId)).path, testFile)),
-  'tests.run': defineHandler(CompanionRequests['tests.run'], async ({ repoId, testFile, runId, findingId }) => {
-    const plan = await planTest((await getRepo(repoId)).path, testFile);
-    const result = await execPlan(plan);
+  'tests.run': defineHandler(CompanionRequests['tests.run'], async ({ repoId, testFile, runId, findingId, allowNetwork }) => {
+    const repo = await getRepo(repoId);
+    const plan = await planTest(repo.path, testFile);
+    const result = await execPlan(plan, { repoRoot: repo.path, allowNetwork });
     if (runId && findingId) await linkResult(runId, findingId, testFile, result);
     return result;
   }),
   'tests.draft': defineHandler(CompanionRequests['tests.draft'], async (input) => draftTest(input)),
+  'fix.draft': defineHandler(CompanionRequests['fix.draft'], async (input) => draftFix(input)),
+  'fix.apply': defineHandler(CompanionRequests['fix.apply'], async (input) => applyFix(input)),
   'git.check': defineHandler(CompanionRequests['git.check'], async (input) => checkGitToken(input)),
   'jira.check': defineHandler(CompanionRequests['jira.check'], async (auth) => checkJira(auth)),
   'jira.create': defineHandler(CompanionRequests['jira.create'], async ({ projectKey, issueType, summary, description, ...auth }) => (
@@ -98,7 +104,7 @@ export const handlers: Handlers = {
   'runs.get': defineHandler(CompanionRequests['runs.get'], async ({ runId }) => {
     const run = await getRun(runId);
     const repo = await getRepo(run.repoId).catch(() => null);
-    return repo && run.status === 'done' ? reanchorRun(run, repo.path) : run;
+    return redactRun(repo && run.status === 'done' ? await reanchorRun(run, repo.path) : run);
   }),
   'finding.review': defineHandler(CompanionRequests['finding.review'], async ({ runId, findingId, review }) => reviewFinding(runId, findingId, review)),
 };

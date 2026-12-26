@@ -1,5 +1,6 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { startStubServer, type StubServer } from '../../test/helpers';
+import * as logger from '../log';
 import { retryPolicy } from './http';
 import { openaiAdapter } from './openai';
 
@@ -28,6 +29,22 @@ describe('OpenAI-compatible adapter', () => {
     expect(await openaiAdapter.chatJson({ kind: 'openai', baseUrl: stub.url }, REQ, 'sk-test')).toEqual({ findings: [] });
     expect(stub.calls[0]?.body).toMatchObject({ model: 'gpt-5', response_format: { type: 'json_schema', json_schema: { strict: true } } });
     expect(stub.calls[0]?.body).not.toHaveProperty('temperature');
+  });
+
+  it('logs the billed tokens, also when the reply itself is unusable, and nothing when none are reported', async () => {
+    const log = vi.spyOn(logger, 'log').mockImplementation(() => undefined);
+    const usage = { prompt_tokens: 120, completion_tokens: 40, prompt_tokens_details: { cached_tokens: 100, cache_write_tokens: 15 }, completion_tokens_details: { reasoning_tokens: 30 } };
+    stub = await startStubServer((_c, i) => ({ body: { choices: [{ message: { content: i === 0 ? '{"findings":[]}' : 'not json' } }], ...(i < 2 ? { usage } : {}) } }));
+    const ref = { kind: 'openai' as const, baseUrl: stub.url };
+    try {
+      await openaiAdapter.chatJson(ref, REQ, 'sk');
+      await expect(openaiAdapter.chatJson(ref, REQ, 'sk')).rejects.toMatchObject({ code: 'MODEL_OUTPUT_INVALID' });
+      await expect(openaiAdapter.chatJson(ref, REQ, 'sk')).rejects.toMatchObject({ code: 'MODEL_OUTPUT_INVALID' });
+      const billed = { model: 'gpt-5', input: 120, cached: 100, cacheWrite: 15, output: 40, reasoning: 30 };
+      expect(log.mock.calls).toEqual([['info', 'model usage', billed], ['info', 'model usage', billed]]);
+    } finally {
+      log.mockRestore();
+    }
   });
 
   it('retries once without response_format when the server rejects it', async () => {

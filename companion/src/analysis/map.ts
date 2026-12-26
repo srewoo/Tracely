@@ -14,7 +14,8 @@ import { listSourceFiles, readSource, type SourceFile } from './files';
 import { buildFlows, buildLibraryFlows, buildUiFlows, linkedCalls } from './flows';
 import { clientCallsIn, type ClientCall } from './client-calls';
 import { familyOf, parse } from './parser';
-import { routesIn, type ExtractedRoute } from './routes';
+import { mountsIn, routesIn, type ExtractedRoute, type Mount } from './routes';
+import { applyMounts } from './route-mounts';
 import { checkFile, type StaticIssue } from './rules';
 import { runSemgrep } from './semgrep';
 import { definitionsIn, indexDefinitions, type Definition } from './symbols';
@@ -41,10 +42,10 @@ export async function cachedMap(repoId: string): Promise<RepoMap | null> {
   }
 }
 
-interface Scan { files: SourceFile[]; routes: ExtractedRoute[]; calls: ClientCall[]; defs: Definition[]; issues: StaticIssue[]; languages: Record<string, number> }
+interface Scan { files: SourceFile[]; routes: ExtractedRoute[]; mounts: Mount[]; calls: ClientCall[]; defs: Definition[]; issues: StaticIssue[]; languages: Record<string, number> }
 
 async function scanFiles(repoPath: string, paths: readonly string[]): Promise<Scan> {
-  const scan: Scan = { files: [], routes: [], calls: [], defs: [], issues: [], languages: {} };
+  const scan: Scan = { files: [], routes: [], mounts: [], calls: [], defs: [], issues: [], languages: {} };
   for (const path of paths) {
     const file = await readSource(repoPath, path);
     if (!file) continue;
@@ -55,7 +56,10 @@ async function scanFiles(repoPath: string, paths: readonly string[]): Promise<Sc
       scan.languages[file.lang] = (scan.languages[file.lang] ?? 0) + 1;
       // Tests declare throwaway routes and discard errors on purpose; they'd drown out the app's own.
       const test = isTestFile(path);
-      if (!test) scan.routes.push(...routesIn(tree.root, path, file.lang));
+      if (!test) {
+        scan.routes.push(...routesIn(tree.root, path, file.lang));
+        scan.mounts.push(...mountsIn(tree.root, path, file.lang));
+      }
       if (!test && familyOf(file.lang) === 'js') scan.calls.push(...clientCallsIn(tree.root, path));
       scan.defs.push(...definitionsIn(tree.root, path, file.lang));
       if (!test) scan.issues.push(...checkFile(file, tree.root));
@@ -63,6 +67,7 @@ async function scanFiles(repoPath: string, paths: readonly string[]): Promise<Sc
       tree.delete();
     }
   }
+  scan.routes = applyMounts(scan.routes, scan.mounts);
   return scan;
 }
 

@@ -103,7 +103,9 @@ function dropsAndRenames(st: Statement, existing: boolean, created: ReadonlySet<
   const dropped = /^DROP\s+TABLE\s+(?:IF\s+EXISTS\s+)?(\S+)/i.exec(st.sql)?.[1];
   if (existing && /\bDROP\s+COLUMN\b/i.test(st.sql)) out.push(make('sql-drop', st, dropInit('DROP COLUMN')));
   else if (dropped && !created.has(norm(dropped))) out.push(make('sql-drop', st, dropInit('DROP TABLE')));
-  if ((existing && /\bRENAME\s+(?:COLUMN\b|TO\b)/i.test(st.sql)) || /^RENAME\s+TABLE\b/i.test(st.sql)) {
+  // Swapping a table built in this file into place renames nothing that anyone reads yet.
+  const moved = /^RENAME\s+TABLE\s+(\S+)/i.exec(st.sql)?.[1];
+  if ((existing && /\bRENAME\s+(?:COLUMN\b|TO\b)/i.test(st.sql)) || (moved && !created.has(norm(moved)))) {
     out.push(make('sql-rename', st, {
       title: 'Renaming a column or table in place',
       summary: 'Old app instances still running during the deploy keep using the old name and will fail on every query that touches it until they are replaced.',
@@ -138,7 +140,10 @@ function indexLock(st: Statement, created: ReadonlySet<string>, make: Make): Inf
   })];
 }
 
-function ruleIssues(st: Statement, created: ReadonlySet<string>, make: Make): InfraIssue[] {
+/** CONCURRENTLY and its write lock are PostgreSQL's; MySQL, SQLite, and ClickHouse have neither. */
+const otherDialect = (sql: string, path: string): boolean => /(^|\/)(mysql|mariadb|sqlite\d?|clickhouse)\//i.test(path) || sql.includes('`');
+
+function ruleIssues(st: Statement, created: ReadonlySet<string>, make: Make, path: string): InfraIssue[] {
   const table = tableOf(st.sql);
   // A table created in this same file has no rows or live readers yet, so most rules do not apply to it.
   const existing = table !== null && !created.has(table);
@@ -146,7 +151,7 @@ function ruleIssues(st: Statement, created: ReadonlySet<string>, make: Make): In
     ...(existing ? addNotNull(st, make) : []),
     ...dropsAndRenames(st, existing, created, make),
     ...(existing ? typeChange(st, make) : []),
-    ...indexLock(st, created, make),
+    ...(otherDialect(st.sql, path) ? [] : indexLock(st, created, make)),
   ];
 }
 
@@ -160,15 +165,15 @@ function dropInit(what: string): Omit<InfraIssue, 'rule' | 'line' | 'endLine' | 
   };
 }
 
-export function checkMigration(text: string): InfraIssue[] {
+export function checkMigration(text: string, path = ''): InfraIssue[] {
   const lines = text.split(/\r?\n/);
   const statements = splitStatements(stripSql(text));
   const created = new Set<string>();
   const make: Make = (rule, st, init) => ({ ...init, rule, category: 'infra', line: st.line, endLine: st.endLine, excerpt: excerptOf(lines, st.line, st.endLine) });
   const out: InfraIssue[] = [];
   for (const st of statements) {
-    out.push(...ruleIssues(st, created, make));
-    const c = /^CREATE\s+(?:\w+\s+)*?TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?(\S+?)\s*(?:\(|AS\b|$)/i.exec(st.sql);
+    out.push(...ruleIssues(st, created, make, path));
+    const c = /^CREATE\s+(?:\w+\s+)*?(?:TABLE|VIEW)\s+(?:IF\s+NOT\s+EXISTS\s+)?(\S+?)\s*(?:\(|AS\b|$)/i.exec(st.sql);
     if (c?.[1]) created.add(norm(c[1]));
   }
   return out;

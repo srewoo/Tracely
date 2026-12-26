@@ -26,7 +26,7 @@ export interface ModelRequest {
 export function checkProvider(input: ModelRequest): void {
   if (input.provider.kind === 'ollama') localBase(input.provider.baseUrl ?? DEFAULT_BASE_URLS.ollama ?? '');
   else if (input.provider.kind !== 'anthropic') baseUrlFor(input.provider); // The Anthropic SDK owns its endpoint.
-  if (!isLocalProvider(input.provider) && input.allowRemote !== true) throw new TracelyError('REMOTE_NOT_ALLOWED');
+  if (!isLocalProvider(input.provider, input.model) && input.allowRemote !== true) throw new TracelyError('REMOTE_NOT_ALLOWED');
 }
 
 /** The request the second review sends: the review model when one is set, otherwise the analysis model. */
@@ -43,7 +43,7 @@ export function checkReviewModel(review: ReviewModel | undefined): void {
 /** The context window to fill for one request (see contextWindow in @tracely/shared). */
 export async function contextBudget(input: ModelRequest): Promise<number> {
   const reported = await adapterFor(input.provider.kind).contextLength(input.provider, input.model, input.apiKey);
-  return contextWindow({ kind: input.provider.kind, model: input.model, local: isLocalProvider(input.provider), reported, maxRequestTokens: input.maxRequestTokens });
+  return contextWindow({ kind: input.provider.kind, model: input.model, local: isLocalProvider(input.provider, input.model), reported, maxRequestTokens: input.maxRequestTokens });
 }
 
 /**

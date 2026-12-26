@@ -1,4 +1,5 @@
 import { lineOf, unquote, walk, type SyntaxNode } from './parser';
+import { trimTrailingSlashes } from './route-helpers';
 
 /**
  * HTTP calls made from frontend code (fetch, axios, Angular HttpClient, ky, …), so a flow can start at
@@ -25,23 +26,41 @@ function objectName(member: SyntaxNode): string | undefined {
   return undefined;
 }
 
+/** Marks a part of a URL that is only known at run time. */
+const DYNAMIC = '\uE000';
+
+/** `'/users/' + id + '/posts'`: literals kept, everything else dynamic. */
+function concatenated(node: SyntaxNode, depth = 0): string | undefined {
+  // A URL built from hundreds of pieces isn't one worth matching.
+  if (depth > 200) return undefined;
+  if (node.type === 'string') return unquote(node.text);
+  if (node.type === 'template_string') return unquote(node.text).replace(/\$\{[^}]*\}/g, DYNAMIC);
+  if (node.type !== 'binary_expression') return DYNAMIC;
+  if (node.childForFieldName('operator')?.text !== '+') return undefined;
+  const left = node.childForFieldName('left');
+  const right = node.childForFieldName('right');
+  const a = left ? concatenated(left, depth + 1) : undefined;
+  const b = right ? concatenated(right, depth + 1) : undefined;
+  return a === undefined || b === undefined ? undefined : a + b;
+}
+
 /**
- * A URL argument as a path: string or template literal, with `${…}` replaced by ":param". A template
- * that starts with a base (`${API_URL}/orders`) keeps the part after it; absolute URLs keep their path.
+ * A URL argument as a path: a string, template literal, or concatenation, with dynamic parts as
+ * ":param". One that starts with a base (`${API_URL}/orders`) keeps the part after it; absolute URLs
+ * keep their path. A dynamic part glued to a segment ('/articles' + suffix) could be anything, so the
+ * call is left out.
  */
 export function urlPath(node: SyntaxNode | undefined): string | undefined {
-  if (!node) return undefined;
-  let text: string;
-  if (node.type === 'string') text = unquote(node.text);
-  else if (node.type === 'template_string') {
-    text = unquote(node.text).replace(/\$\{[^}]*\}/g, '\uE000');
-    // A leading substitution is the base URL; drop it.
-    text = text.replace(/^\uE000(?=\/)/, '').replace(/\uE000/g, ':param');
-  } else return undefined;
+  if (!node || !/^(string|template_string|binary_expression)$/.test(node.type)) return undefined;
+  // A leading substitution is the base URL; drop it.
+  let text = concatenated(node)?.replace(/^\uE000(?=\/)/, '');
+  if (text === undefined) return undefined;
   const absolute = /^https?:\/\/[^/]+(\/.*)?$/i.exec(text);
   if (absolute) text = absolute[1] ?? '/';
   const path = text.split(/[?#]/)[0] ?? '';
-  return path.startsWith('/') && !path.includes(':param:') ? path.replace(/\/+$/, '') || '/' : undefined;
+  if (!path.startsWith('/') || (node.type === 'binary_expression' && /[^/]\uE000/.test(path))) return undefined;
+  const named = path.replace(/\uE000/g, ':param');
+  return named.includes(':param:') ? undefined : trimTrailingSlashes(named) || '/';
 }
 
 function optionMethod(options: SyntaxNode | undefined): string | undefined {
@@ -119,6 +138,24 @@ export function pathMatch(client: string, route: string): number {
   // A suffix match needs at least one literal segment, or every "/:id" would match everything.
   if (offset > 0 && r.every(isParam)) return 0;
   return offset === 0 ? 2 : 1;
+}
+
+/**
+ * How specific a matching route is for a client path; higher wins. A route literal that a run-time value
+ * happens to fit (/users/:param against /users/profile) ranks below a route parameter.
+ */
+export function specificity(client: string, route: string): number {
+  const c = segments(client);
+  const r = segments(route);
+  const offset = c.length - r.length;
+  let literal = 0;
+  let guessed = 0;
+  r.forEach((seg, i) => {
+    if (isParam(seg)) return;
+    if (isParam(c[i + offset] ?? '')) guessed++;
+    else literal++;
+  });
+  return pathMatch(client, route) * 10_000 - guessed * 100 + literal;
 }
 
 /** Route methods can be ANY or a list (Flask: GET|POST). */

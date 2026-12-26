@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_SETTINGS } from '../settings-schema';
 import { providerStatus, settings } from '../state';
-import { checkProvider, ensureDefaultModel } from './providers';
+import { checkProvider, ensureDefaultModel, saveEndpoint } from './providers';
 
 const companion = vi.fn(async (..._args: unknown[]) => [{ name: 'model-a' }]);
 vi.mock('../api', () => ({ companion: (...args: unknown[]) => companion(...args), toErrorPayload: (e: unknown) => ({ code: 'INTERNAL', message: String(e) }) }));
@@ -12,7 +12,8 @@ vi.mock('./settings', async () => {
     updateSettings: (f: (s: typeof state.settings.value) => typeof state.settings.value) => { state.settings.value = f(state.settings.value); },
   };
 });
-vi.mock('./vault', () => ({ addToken: vi.fn(), removeToken: vi.fn() }));
+const removeToken = vi.fn(async (_id: string) => undefined);
+vi.mock('./vault', () => ({ addToken: vi.fn(), removeToken: (id: string) => removeToken(id) }));
 
 beforeEach(() => {
   companion.mockClear();
@@ -34,5 +35,25 @@ describe('local-only mode', () => {
     providerStatus.value = { anthropic: { state: 'off', reason: 'local-only' }, ollama: { state: 'ready', models: [{ name: 'qwen2.5-coder:latest' }] } };
     ensureDefaultModel();
     expect(settings.value.defaultModel).toEqual({ provider: 'ollama', model: 'qwen2.5-coder:latest' });
+  });
+});
+
+describe('cloud models and endpoints', () => {
+  it('hides Ollama cloud models in local-only mode', async () => {
+    companion.mockResolvedValueOnce([{ name: 'gpt-oss:120b-cloud' }, { name: 'qwen:7b' }]);
+    settings.value = { ...settings.value, localOnly: true };
+    await checkProvider('ollama');
+    expect(providerStatus.value.ollama).toEqual({ state: 'ready', models: [{ name: 'qwen:7b' }] });
+  });
+
+  it('forgets the saved key when the endpoint moves to another host, but not for a new path', async () => {
+    const withKey = (baseUrl: string) => ({ ...settings.value, providers: { ...settings.value.providers, compatible: { baseUrl, credentialId: 'k2', manualModels: [] } } });
+    settings.value = withKey('https://api.good.example/v1');
+    await saveEndpoint('compatible', 'https://api.good.example/v2');
+    expect(settings.value.providers.compatible.credentialId).toBe('k2');
+    await saveEndpoint('compatible', 'https://evil.example/v1');
+    expect(settings.value.providers.compatible.credentialId).toBeUndefined();
+    expect(removeToken).toHaveBeenCalledWith('k2');
+    expect(companion.mock.lastCall?.[3]).toEqual({ apiKeyId: undefined });
   });
 });

@@ -3,6 +3,7 @@ import { dispatch, type Emitter } from './host/dispatch';
 import { FrameDecoder, encodeFrame, splitEnvelope } from './host/framing';
 import { handlers } from './handlers';
 import { log } from './log';
+import { securePrivateDirs } from './paths';
 import { ensureAskpass } from './repo/askpass';
 import { markInterruptedRuns, pruneAllRuns } from './store/runs';
 
@@ -23,6 +24,7 @@ function silenceConsole(): void {
 
 async function main(): Promise<void> {
   silenceConsole();
+  await securePrivateDirs().catch((err: unknown) => log('warn', 'could not restrict the data folder', err));
   await ensureAskpass();
   await markInterruptedRuns();
   await pruneAllRuns().catch((err: unknown) => log('warn', 'could not prune old runs', err));

@@ -60,3 +60,18 @@ describe('SQL migration rules', () => {
     expect(issues[0]?.excerpt).toBe('ALTER TABLE users\n  DROP COLUMN legacy;');
   });
 });
+
+describe('SQL migration rules: swaps and dialects', () => {
+  it('does not flag renaming a table or view built in the same file into place', () => {
+    const sql = 'CREATE TABLE e_new (id int);\nRENAME TABLE e TO e_old;\nRENAME TABLE e_new TO e;\n';
+    expect(checkMigration(sql).map((i) => `${i.rule}:${i.line}`)).toEqual(['sql-rename:2']);
+  });
+
+  it('reports the PostgreSQL index lock only where it applies', () => {
+    const sql = 'CREATE INDEX i ON memo (a);';
+    expect(checkMigration(sql, 'migration/postgres/1.sql')).toHaveLength(1);
+    expect(checkMigration(sql, 'migration/mysql/1.sql')).toEqual([]);
+    expect(checkMigration(sql, 'migration/sqlite/1.sql')).toEqual([]);
+    expect(checkMigration('CREATE INDEX `i` ON `memo` (`a`);', 'db/1.sql')).toEqual([]);
+  });
+});

@@ -7,11 +7,12 @@ import { fileURLToPath } from 'node:url';
 import { NATIVE_HOST } from '@tracely/shared';
 import { exists } from './fsutil';
 import { hostTargets } from './host-targets';
+import { which } from './exec-env';
 import { tracelyHome } from './paths';
 
 function regAdd(key: string, manifest: string): Promise<void> {
   return new Promise((ok, fail) => {
-    execFile('reg', ['add', key, '/ve', '/t', 'REG_SZ', '/d', manifest, '/f'], (err) => (err ? fail(err) : ok()));
+    execFile(which('reg') ?? 'reg', ['add', key, '/ve', '/t', 'REG_SZ', '/d', manifest, '/f'], (err) => (err ? fail(err) : ok()));
   });
 }
 
@@ -51,7 +52,7 @@ async function main(): Promise<void> {
   });
   if (targets.manifestPaths.length === 0) throw new Error('No Chrome or Chromium profile was found for this user.');
 
-  await mkdir(dirname(targets.launcher.path), { recursive: true });
+  await mkdir(dirname(targets.launcher.path), { recursive: true, mode: 0o700 });
   await writeFile(targets.launcher.path, targets.launcher.body, { mode: targets.launcher.mode });
   if (process.platform !== 'win32') await chmod(targets.launcher.path, targets.launcher.mode);
 

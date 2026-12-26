@@ -14,7 +14,7 @@ export function sourceNote(repo: RepoRecord): string {
 /** The context window one request fills, computed exactly as the companion does. */
 export function requestWindow(choice: ModelChoice): number {
   const reported = readyModels.value.find((r) => r.provider === choice.provider && r.model.name === choice.model)?.model.contextLength;
-  const local = isLocalProvider(providerRef(choice.provider, settings.value));
+  const local = isLocalProvider(providerRef(choice.provider, settings.value), choice.model);
   return contextWindow({ kind: choice.provider, model: choice.model, local, reported, maxRequestTokens: settings.value.analysis.maxRequestTokens });
 }
 
@@ -22,7 +22,7 @@ export const formatTokens = (n: number): string => (n >= 1_000_000 ? `${(n / 1_0
 
 export const codeBudget = (choice: ModelChoice): string => formatTokens(codeShare(requestWindow(choice)));
 
-const isRemote = (c: ModelChoice): boolean => !isLocalProvider(providerRef(c.provider, settings.value));
+const isRemote = (c: ModelChoice): boolean => !isLocalProvider(providerRef(c.provider, settings.value), c.model);
 
 /** Remote providers among the analysis model (and, with `withReview`, the second-review model) still lacking consent. */
 function unconsented(repo: RepoRecord, choice: ModelChoice, withReview: boolean): ProviderKind[] {

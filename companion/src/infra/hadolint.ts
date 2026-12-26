@@ -1,5 +1,7 @@
 import { execFile } from 'node:child_process';
 import { z } from 'zod';
+import { toolEnv, which } from '../exec-env';
+import { assertSafeRepoConfig } from '../repo/repo-config';
 import type { InfraIssue } from './types';
 
 /** Outcome of one hadolint run. `missing` means the binary is not installed (ENOENT). */
@@ -14,8 +16,16 @@ const OutputSchema = z.array(z.object({
 }));
 
 /** hadolint exits 1 when it has findings, so only ENOENT and a timeout count as "did not run". */
-export const runHadolint: HadolintRunner = (absFile, cwd) => new Promise((resolve) => {
-  execFile('hadolint', ['--format', 'json', absFile], { cwd, timeout: 30_000, maxBuffer: 10 * 1024 * 1024 }, (err, stdout) => {
+export const runHadolint: HadolintRunner = async (absFile, cwd) => {
+  // The same gate as for git: nothing else is pointed at a repository Tracely would refuse.
+  await assertSafeRepoConfig(cwd);
+  return execHadolint(absFile, cwd);
+};
+
+const execHadolint: HadolintRunner = (absFile, cwd) => new Promise((resolve) => {
+  const bin = which('hadolint');
+  if (!bin) return resolve({ status: 'missing' });
+  execFile(bin, ['--format', 'json', absFile], { cwd, env: toolEnv(), timeout: 30_000, maxBuffer: 10 * 1024 * 1024 }, (err, stdout) => {
     const code = typeof err === 'object' && err !== null && 'code' in err ? err.code : undefined;
     resolve(code === 'ENOENT' ? { status: 'missing' } : { status: 'ran', stdout: String(stdout) });
   });

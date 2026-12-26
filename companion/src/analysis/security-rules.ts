@@ -1,6 +1,7 @@
 import { endLineOf, familyOf, lineOf, walk, type SyntaxNode } from './parser';
 import { callSite, isBuiltString, isPlainLiteral, type CallSite } from './security-ast';
 import { isTestFile } from './tests';
+import { onlySqlFragments } from './sql-fragments';
 import type { SourceFile } from './files';
 import type { StaticIssue } from './rules';
 
@@ -123,7 +124,7 @@ function issueAt(n: SyntaxNode, family: Family): Issue | null {
     return right && isBuiltString(right) && SQL_TEXT.test(right.text) ? SQL : null;
   }
   if (!call) return null;
-  if (SQL_SINK.test(call.name) && call.args.some((a) => isBuiltString(a) && SQL_TEXT.test(a.text))) return SQL;
+  if (SQL_SINK.test(call.name) && call.args.some((a) => isBuiltString(a) && SQL_TEXT.test(a.text) && !onlySqlFragments(a))) return SQL;
   if (shellIssue(call, family)) return SHELL;
   if (evalIssue(call, family)) return EVAL;
   return null;

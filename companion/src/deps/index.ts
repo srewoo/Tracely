@@ -1,4 +1,3 @@
-import { readFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import type { DependencyReport, Finding } from '@tracely/shared';
 import { isCancelError } from '../cancel';
@@ -11,6 +10,7 @@ import { discoverManifests, isSkippedPath } from './manifests';
 import { defaultFetchJson, lookupOsv, packageKey, type FetchJson } from './osv-api';
 import { runOsvScanner } from './osv-scanner';
 import { defaultRunner, type ToolRunner } from './runner';
+import { readRepoText } from '../repo-read';
 
 export interface DepsRuntime {
   readonly run: ToolRunner;
@@ -31,7 +31,9 @@ async function parseAll(repoPath: string, manifests: readonly string[], errors: 
   const out: DepPackage[] = [];
   for (const manifest of manifests) {
     try {
-      out.push(...parseManifest(manifest, await readFile(join(repoPath, manifest), 'utf8')).map((p) => ({ ...p, manifest })));
+      const text = await readRepoText(repoPath, manifest);
+      if (text === null) throw new Error('not a file inside the repository');
+      out.push(...parseManifest(manifest, text).map((p) => ({ ...p, manifest })));
     } catch {
       errors.push(`Could not read ${manifest}.`);
     }

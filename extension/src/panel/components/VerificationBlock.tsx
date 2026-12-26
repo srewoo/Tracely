@@ -4,6 +4,7 @@ import { recordConsent } from '../actions/settings';
 import { draftTest, planTest, runTest } from '../actions/verify';
 import { toErrorPayload } from '../api';
 import { repoMap, settings } from '../state';
+import { ConfirmRun } from './ConfirmRun';
 import { ErrorPanel } from './ErrorPanel';
 import { Locality, needsConsent } from './Locality';
 
@@ -31,15 +32,8 @@ function TestRunner({ repo, run, finding, file }: { readonly repo: RepoRecord; r
         {!plan && <button class="btn btn-sm" disabled={busy} onClick={() => void act(async () => setPlan(await planTest(repo, file)))}>Run…</button>}
       </div>
       {plan && !result && (
-        <div class="confirm-run">
-          <p class="small" style={{ margin: 0 }}>Tracely will run this command. It executes code from the repository with your user's permissions. API keys, tokens, and cloud credentials in the environment are removed first.</p>
-          <pre class="code runtime"><code>{plan.display}</code></pre>
-          <p class="small muted mono" style={{ margin: 0 }}>in {plan.cwd}</p>
-          <div class="row">
-            <button class="btn btn-primary btn-sm" disabled={busy} onClick={() => void act(async () => setResult(await runTest(repo, file, { runId: run.runId, findingId: finding.id })))}>{busy ? 'Running…' : 'Run test'}</button>
-            <button class="btn btn-sm" disabled={busy} onClick={() => setPlan(null)}>Cancel</button>
-          </div>
-        </div>
+        <ConfirmRun plan={plan} busy={busy} onCancel={() => setPlan(null)}
+          onRun={(allowNetwork) => void act(async () => setResult(await runTest(repo, file, { runId: run.runId, findingId: finding.id }, allowNetwork)))} />
       )}
       {result && (
         <details class={`test-result status-${result.status}`} open={result.status !== 'passed'}>

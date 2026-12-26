@@ -1,11 +1,10 @@
-import { readFile } from 'node:fs/promises';
-import { join } from 'node:path';
 import { TestDraftSchema, TracelyError, type CompanionRequest, type TestDraft } from '@tracely/shared';
 import { cachedMap } from '../analysis/map';
 import { checkProvider } from '../investigate/model-pass';
 import { parseModelJson } from '../providers/types';
 import { adapterFor } from '../providers/index';
 import { redactSecretText } from '../investigate/secrets';
+import { readInsideRepo } from '../investigate/windows';
 import { getRepo } from '../repo/registry';
 import { getRun } from '../store/runs';
 
@@ -36,9 +35,9 @@ export async function draftTest(input: DraftInput): Promise<TestDraft> {
   if (!finding) throw new TracelyError('BAD_REQUEST', 'Unknown finding.');
   const repo = await getRepo(run.repoId);
   const files = [...new Set(finding.evidence.filter((e) => e.type !== 'test').map((e) => e.file))].slice(0, 3);
-  const sources = await Promise.all(files.map(async (f) => `--- ${f}\n${clip(await readFile(join(repo.path, f), 'utf8').catch(() => ''), 200)}`));
+  const sources = await Promise.all(files.map(async (f) => `--- ${f}\n${clip((await readInsideRepo(repo.path, f))?.join('\n') ?? '', 200)}`));
   const exampleTest = (await cachedMap(repo.repoId))?.tests.find((t) => t.covers.some((c) => files.includes(c)))?.test;
-  const example = exampleTest ? `--- example test ${exampleTest}\n${clip(await readFile(join(repo.path, exampleTest), 'utf8').catch(() => ''), 120)}` : '';
+  const example = exampleTest ? `--- example test ${exampleTest}\n${clip((await readInsideRepo(repo.path, exampleTest))?.join('\n') ?? '', 120)}` : '';
   const user = redactSecretText([
     `Finding: ${finding.title}`, finding.summary, `Trigger: ${finding.trigger}`, `How to verify: ${finding.verify}`,
     'Source:', ...sources, example,

@@ -4,9 +4,12 @@ import { asMap, asSeq, entry, parseYaml, pathEntry, scalarOf, type YMap, type YN
 export const WORKLOAD_KINDS = ['Deployment', 'StatefulSet', 'DaemonSet', 'Job', 'CronJob', 'Pod', 'ReplicaSet'] as const;
 const LONG_RUNNING = new Set(['Deployment', 'StatefulSet', 'DaemonSet']);
 
+// A Helm or Go template action. `{{PROJECT_ID}}` in a script or a ConfigMap is only a placeholder, not a templated manifest.
+const TEMPLATE_ACTION = /\{\{-?\s*(?:[.$/]|(?:if|else|end|range|with|include|template|define|toYaml|printf|required|default|quote|tpl|lookup)\b)/;
+
 /** True when text is a plain (non-templated) manifest of a workload kind. */
 export function isWorkloadManifest(text: string): boolean {
-  if (text.includes('{{')) return false; // Helm/Go templates are not valid YAML until rendered
+  if (TEMPLATE_ACTION.test(text)) return false; // Helm/Go templates are not valid YAML until rendered
   return /^apiVersion:/m.test(text) && new RegExp(`^kind:\\s*["']?(?:${WORKLOAD_KINDS.join('|')})["']?\\s*(?:#.*)?$`, 'm').test(text);
 }
 

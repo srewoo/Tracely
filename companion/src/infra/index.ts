@@ -1,7 +1,8 @@
-import { lstat, readFile } from 'node:fs/promises';
+import { readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Finding, InfraReport } from '@tracely/shared';
 import { log } from '../log';
+import { insideRepo } from '../repo-read';
 import { checkDockerfile } from './dockerfile';
 import { hadolintIssues, runHadolint, type HadolintRunner } from './hadolint';
 import { checkKubernetes, isWorkloadManifest } from './kubernetes';
@@ -11,6 +12,8 @@ import { toFinding, type InfraIssue, type InfraKind } from './types';
 export type { HadolintRunner } from './hadolint';
 
 const MAX_BYTES = 400 * 1024;
+// A schema.sql or data.sql outside a migrations folder builds a database from nothing; it changes no live one.
+const SNAPSHOT = /^(schema|data|structure)\.sql$/i;
 const DOWN_MIGRATION = /(?:^|[._-])(?:down|rollback|revert|undo)(?:[._-]|$)|^U\d+__/i;
 
 const base = (path: string): string => path.slice(path.lastIndexOf('/') + 1);
@@ -22,7 +25,8 @@ function isDockerfileName(path: string): boolean {
 
 function isMigrationPath(path: string): boolean {
   if (!/\.sql$/i.test(path) || DOWN_MIGRATION.test(base(path))) return false; // down scripts drop things on purpose
-  return /migrat|(?:^|\/)db\/|(?:^|\/)schema\/|flyway|liquibase/i.test(path);
+  if (/migrat|flyway|liquibase/i.test(path)) return true;
+  return !SNAPSHOT.test(base(path)) && /(?:^|\/)(db|schema)\//i.test(path);
 }
 
 /** Which kind of infrastructure file this is. Kubernetes needs the text: apiVersion plus a workload kind. */
@@ -35,9 +39,8 @@ export function isInfraFile(path: string, text?: string): InfraKind | null {
 
 async function readCandidate(repoPath: string, rel: string): Promise<string | null> {
   try {
-    const abs = join(repoPath, rel);
-    const st = await lstat(abs);
-    if (!st.isFile() || st.size > MAX_BYTES) return null; // lstat: symlinks are not files
+    const abs = await insideRepo(repoPath, rel);
+    if (!abs || (await stat(abs)).size > MAX_BYTES) return null;
     return await readFile(abs, 'utf8');
   } catch (err) {
     log('warn', `infra: cannot read ${rel}: ${err instanceof Error ? err.message : String(err)}`);
@@ -70,7 +73,7 @@ export async function checkInfra(repoPath: string, files: readonly string[], opt
     const kind = isInfraFile(file, text);
     if (!kind) continue;
     counts[kind]++;
-    const issues = kind === 'dockerfile' ? checkDockerfile(text) : kind === 'kubernetes' ? checkKubernetes(text) : checkMigration(text);
+    const issues = kind === 'dockerfile' ? checkDockerfile(text) : kind === 'kubernetes' ? checkKubernetes(text) : checkMigration(text, file);
     hits.push(...issues.map((issue) => ({ kind, file, issue })));
     if (kind === 'dockerfile' && !hadolintMissing) {
       const h = await hadolintFor(repoPath, file, text, issues, run);

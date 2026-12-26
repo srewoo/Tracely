@@ -131,7 +131,7 @@ async function analyzeClone(ctl: RunControl, repo: RepoRecord, input: RunStart):
   const sha = (await runGit(['rev-parse', 'HEAD'], { cwd: repo.path })).stdout.trim();
   const provenance = {
     repoId: repo.repoId, sha, source: repo.source, provider: input.provider.kind, model: input.model,
-    local: isLocalProvider(input.provider) && (!input.reviewModel || isLocalProvider(input.reviewModel.provider)), promptTokens, redactions, verification: check.verification,
+    local: isLocalProvider(input.provider, input.model) && (!input.reviewModel || isLocalProvider(input.reviewModel.provider, input.reviewModel.name)), promptTokens, redactions, verification: check.verification,
     ...(input.reviewModel ? { reviewModel: input.reviewModel.name } : {}), startedAt: ctl.current().startedAt, finishedAt: now(),
   };
   return { findings, provenance, ...(answer ? { answer } : {}) };

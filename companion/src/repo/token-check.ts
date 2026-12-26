@@ -34,6 +34,7 @@ async function checkBitbucket(check: GitTokenCheck): Promise<{ account: string }
     res = await fetch(`${base}/repositories?role=member&pagelen=1`, {
       headers: { authorization: `Bearer ${check.token}`, accept: 'application/json', 'user-agent': 'Tracely' },
       signal: requestSignal(15_000),
+      redirect: 'error',
     });
   } catch {
     throw new TracelyError('CLONE_NETWORK');

@@ -47,6 +47,17 @@ describe('citedCode', () => {
     expect(verdictOf({ isDefect: true, intendedOrDocumented: false, reachable: 'yes', needsUnseenCode: false })).toBe('confirmed');
   });
 
+  it('confirms only with a worked example, unless the provider sent no example field at all', () => {
+    const agreed = { isDefect: true, intendedOrDocumented: false, reachable: 'yes', needsUnseenCode: false } as const;
+    expect(verdictOf({ ...agreed, example: 'maxAge 1.5 gives "Max-Age=1.5"; it should be an integer' })).toBe('confirmed');
+    expect(verdictOf({ ...agreed, example: '  ' })).toBe('unsure');
+    expect(verdictOf(agreed)).toBe('confirmed');
+    // Rejected because a definition was not shown: held back as unsure, not thrown out.
+    expect(verdictOf({ ...agreed, isDefect: false, needsUnseenCode: true, example: '' })).toBe('unsure');
+    // A missing example never rescues a report the review rejected.
+    expect(verdictOf({ ...agreed, isDefect: false, example: '' })).toBe('rejected');
+  });
+
   it('widens a citation to its whole enclosing function', async () => {
     const body = ['def intcomma(value):', '    """Docstring', ...Array.from({ length: 40 }, (_, i) => `    line ${i}`), '    """', '    return float(value)', ''];
     const path = makeRepo({ 'num.py': body.join('\n') });

@@ -50,3 +50,12 @@ describe('gitHostFor', () => {
     expect(verificationText({ checked: 5, confirmed: 2, rejected: 3 })).toBe('A second review confirmed 2 and dropped 3 as not supported by the code.');
   });
 });
+
+describe('token host', () => {
+  it('never gives a GitHub token to a URL that only looks like GitHub', () => {
+    for (const url of ['https://evil.example#@github.com/o/r', 'https://evil.example?@github.com/o/r', 'https://github.com@evil.example/o/r']) {
+      expect(gitHostFor(url, DEFAULT_SETTINGS)).toBeNull();
+    }
+    expect(gitHostFor('https://GitHub.com/o/r', DEFAULT_SETTINGS)).toBe('github');
+  });
+});

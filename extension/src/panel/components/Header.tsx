@@ -17,7 +17,7 @@ export function sourceLabel(repo: RepoRecord, status: RepoStatus | null): string
 /** Only worth header space when code would leave this machine; "Local" is the quiet default. */
 function RemoteChip() {
   const choice = settings.value.defaultModel;
-  if (!choice || isLocalProvider(providerRef(choice.provider, settings.value))) return null;
+  if (!choice || isLocalProvider(providerRef(choice.provider, settings.value), choice.model)) return null;
   return <span class="chip chip-remote" title={`Default model ${choice.model} runs off this machine`}><CloudGlyph /> Remote</span>;
 }
 

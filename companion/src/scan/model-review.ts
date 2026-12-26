@@ -10,6 +10,7 @@ import { recencyScores } from './recency';
 import { batchedReview } from './review';
 import type { RiskRanking } from './risk';
 import type { Focus } from './units';
+import { isSecretFile } from '../investigate/secrets';
 
 type ScanStart = CompanionRequest<'scan.start'>;
 
@@ -87,7 +88,7 @@ export async function modelReview(ctl: RunControl, repo: RepoRecord, input: Scan
     repoId: repo.repoId, symptom: [RISK_PROMPT, SECURITY_PROMPT, ...(ctx.performance ? [PERFORMANCE_PROMPT] : [])].join(' '), model: input.model.name, provider: input.model.provider,
     apiKey: input.model.apiKey, allowRemote: input.model.allowRemote, maxRequestTokens: input.maxRequestTokens,
   };
-  const order = rankForModel(ctx.sources, ctx.rules, ctx.flowFiles, await recencyScores(repo.path), ctx.risk.scores).map((r) => r.file);
+  const order = rankForModel(ctx.sources, ctx.rules, ctx.flowFiles, await recencyScores(repo.path), ctx.risk.scores).map((r) => r.file).filter((f) => !isSecretFile(f));
   const reviewer = reviewerKey(input.model.name, input.reviewModel?.name);
   const reused = input.reuse && canReuse(input.scope) ? await alreadyReviewed(repo.repoId, repo.path, reviewer, order) : new Map<string, readonly Finding[]>();
   const toReview = order.filter((f) => !reused.has(f));
@@ -100,7 +101,7 @@ export async function modelReview(ctl: RunControl, repo: RepoRecord, input: Scan
   }
   const provenance: Provenance = {
     repoId: repo.repoId, sha: ctx.sha, source: repo.source, provider: input.model.provider.kind, model: input.model.name,
-    local: isLocalProvider(input.model.provider) && (!input.reviewModel || isLocalProvider(input.reviewModel.provider)),
+    local: isLocalProvider(input.model.provider, input.model.name) && (!input.reviewModel || isLocalProvider(input.reviewModel.provider, input.reviewModel.name)),
     ...(input.reviewModel ? { reviewModel: input.reviewModel.name } : {}), promptTokens: pass.promptTokens + checked.promptTokens, redactions: pass.redactions,
     coverage: pass.coverage, verification: checked.verification, startedAt: ctl.current().startedAt, finishedAt: now(),
   };

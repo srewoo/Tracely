@@ -1,5 +1,5 @@
-import { lstat, readFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { readFile, stat } from 'node:fs/promises';
+import { insideRepo } from '../repo-read';
 import { runGit } from '../repo/git';
 import { languageOf, type Lang } from './parser';
 
@@ -40,13 +40,12 @@ const HEADER_LINES = 5;
 
 export const isGeneratedSource = (text: string): boolean => text.split('\n', HEADER_LINES).some((line) => GENERATED_HEADER.test(line));
 
-/** Reads a file, skipping symlinks, very large files, and generated code. */
+/** Reads a file, skipping symlinks, paths that leave the repository, very large files, and generated code. */
 export async function readSource(repoPath: string, path: string): Promise<SourceFile | null> {
   const lang = languageOf(path);
   if (!lang) return null;
-  const full = join(repoPath, path);
-  const info = await lstat(full).catch(() => null);
-  if (!info || info.isSymbolicLink() || !info.isFile() || info.size > MAX_BYTES) return null;
+  const full = await insideRepo(repoPath, path);
+  if (!full || (await stat(full)).size > MAX_BYTES) return null;
   const text = await readFile(full, 'utf8');
   return isGeneratedSource(text) ? null : { path, lang, text };
 }

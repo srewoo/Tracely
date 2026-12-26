@@ -1,7 +1,7 @@
-import { readFile } from 'node:fs/promises';
-import { basename, extname, join } from 'node:path';
+import { basename, extname } from 'node:path';
 import { runGit } from '../repo/git';
 import { EXCLUDES } from '../investigate/rank';
+import { readRepoText } from '../repo-read';
 
 /**
  * Cheap, deterministic defect-risk signals per file, so a scan that can't review everything reads the
@@ -71,7 +71,7 @@ export async function riskRanking(repoPath: string, files: readonly string[]): P
   const { commits, perFile } = await history(repoPath);
   const partial = new Map<string, Signals>();
   for (const file of files) {
-    const text = await readFile(join(repoPath, file), 'utf8').catch(() => '');
+    const text = (await readRepoText(repoPath, file)) ?? '';
     const h = perFile.get(file);
     partial.set(file, { churn: h?.churn ?? 0, fixes: h?.fixes ?? 0, complexity: branchCount(text), fanIn: 0 });
   }

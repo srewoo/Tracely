@@ -47,7 +47,7 @@ describe('running tests', () => {
       'src/cart.test.js': 'console.log("token=\\"abcdefghsecret\\""); process.exit(1);\n',
     });
     const plan = await planTest(dir, 'src/cart.test.js');
-    const result = await execPlan(plan);
+    const result = await execPlan(plan, { repoRoot: dir });
     expect(result).toMatchObject({ status: 'failed', exitCode: 1, command: 'npm test -- src/cart.test.js' });
     expect(result.output).not.toContain('abcdefghsecret');
 

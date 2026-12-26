@@ -1,12 +1,13 @@
 import { z } from 'zod';
-import { DEFAULT_BASE_URLS, TracelyError, type ProviderModel, type ProviderRef } from '@tracely/shared';
+import { DEFAULT_BASE_URLS, TracelyError, isCloudModel, type ProviderModel, type ProviderRef } from '@tracely/shared';
 import { isCancelled, requestSignal } from '../cancel';
 import { log } from '../log';
 import type { ProviderAdapter } from './types';
 
 const LOOPBACK = new Set(['localhost', '127.0.0.1', '[::1]']);
 const TagsSchema = z.object({ models: z.array(z.object({ name: z.string(), size: z.number() })) });
-const ShowSchema = z.object({ model_info: z.record(z.string(), z.unknown()).optional() });
+// remote_host and remote_model are set for a model that runs on another server, whatever it is named.
+const ShowSchema = z.object({ model_info: z.record(z.string(), z.unknown()).optional(), remote_host: z.string().optional(), remote_model: z.string().optional() });
 const ChatSchema = z.object({ message: z.object({ content: z.string() }) });
 
 export function localBase(endpoint: string): string {
@@ -26,8 +27,8 @@ async function send(url: string, body: unknown, timeoutMs: number): Promise<Resp
   const signal = requestSignal(timeoutMs);
   try {
     return await fetch(url, body === undefined
-      ? { signal }
-      : { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal });
+      ? { signal, redirect: 'error' }
+      : { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal, redirect: 'error' });
   } catch (err) {
     if (isCancelled()) throw new TracelyError('CANCELLED');
     const timedOut = err instanceof Error && err.name === 'TimeoutError';
@@ -79,7 +80,21 @@ export interface ChatJsonRequest {
   readonly numCtx: number;
 }
 
+/**
+ * A cloud model is consented to by its name (see isCloudModel). A copy under another name would pass as
+ * local, so Ollama is asked first; if it can't answer, nothing is sent.
+ */
+async function assertRunsHere(endpoint: string, model: string): Promise<void> {
+  if (isCloudModel(model)) return;
+  const show = ShowSchema.safeParse(await request(`${localBase(endpoint)}/api/show`, { model }, 10_000));
+  if (!show.success) throw new TracelyError('OLLAMA_UNREACHABLE', 'Ollama did not say where this model runs, so nothing was sent.');
+  if (show.data.remote_host || show.data.remote_model) {
+    throw new TracelyError('REMOTE_NOT_ALLOWED', `The Ollama model "${model}" runs on another server although its name doesn't say so. Use it under its cloud name (ending -cloud or :cloud) so Tracely can ask you first, or pick a local model.`);
+  }
+}
+
 export async function chatJson(req: ChatJsonRequest): Promise<unknown> {
+  await assertRunsHere(req.endpoint, req.model);
   const body = {
     model: req.model,
     stream: false,

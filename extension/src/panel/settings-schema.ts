@@ -1,6 +1,5 @@
 import { z } from 'zod';
-import { DEFAULT_BASE_URLS, ProviderKindSchema, isLocalProvider, type GitHostKind, type ProviderKind, type ProviderRef, DEFAULT_MAX_REQUEST_TOKENS, DEFAULT_MAX_SCAN_TOKENS } from '@tracely/shared';
-import { normalizeRemote } from '../lib/git-page';
+import { DEFAULT_BASE_URLS, ProviderKindSchema, isLocalProvider, parseRemoteUrl, type GitHostKind, type ProviderKind, type ProviderRef, DEFAULT_MAX_REQUEST_TOKENS, DEFAULT_MAX_SCAN_TOKENS } from '@tracely/shared';
 
 /** Global settings, shared by every repository. Secrets are never stored here; only vault credential ids. */
 const Manual = z.array(z.string().min(1).max(200)).max(20).default([]);
@@ -111,7 +110,9 @@ export function parseChoiceKey(key: string): ModelChoice | null {
 /** Which saved Git token a remote URL should use: by host, with GitLab at its configured (possibly self-managed) host. */
 export function gitHostFor(url: string | undefined, s: Settings): GitHostKind | null {
   if (!url) return null;
-  const host = normalizeRemote(url).split('/')[0] ?? '';
+  // The companion's parser, so both agree on the host the token goes to.
+  const host = parseRemoteUrl(url)?.host;
+  if (!host) return null;
   if (host === 'github.com') return 'github';
   if (host === 'bitbucket.org') return 'bitbucket';
   if (host === s.git.gitlab.host.toLowerCase()) return 'gitlab';
@@ -144,7 +145,7 @@ export function reviewChoice(choice: ModelChoice | null, s: Settings): ModelChoi
 export function reviewPayload(review: ModelChoice | null, s: Settings): { reviewModel?: { name: string; provider: ProviderRef; allowRemote?: true }; reviewApiKeyId?: string } {
   if (!review) return {};
   const provider = providerRef(review.provider, s);
-  const remote = !isLocalProvider(provider);
+  const remote = !isLocalProvider(provider, review.model);
   const keyId = credentialFor(review.provider, s);
   return { reviewModel: { name: review.model, provider, ...(remote ? { allowRemote: true as const } : {}) }, ...(keyId ? { reviewApiKeyId: keyId } : {}) };
 }

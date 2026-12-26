@@ -1,5 +1,6 @@
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
-  test: { testTimeout: 20_000, server: { deps: { inline: [/@tracely\/shared/] } } },
+  // Many tests run dozens of real git commands: a few seconds alone, over 20 on a machine that is busy or runs antivirus.
+  test: { testTimeout: 60_000, server: { deps: { inline: [/@tracely\/shared/] } } },
 });

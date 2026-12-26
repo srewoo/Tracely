@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { ErrorPayloadSchema } from './errors';
+import { FixAppliedSchema } from './fix';
 import { ProviderKindSchema } from './providers';
 import { ChecksReportSchema, FindingCategorySchema, ScanChecksSchema, ScanScopeSchema } from './checks';
 
@@ -63,6 +64,8 @@ export const FindingSchema = z.object({
   /** The second review disagreed, for this reason. Kept (investigations only) so a wrong rejection can't hide the cause. */
   disputed: z.string().optional(),
   review: ReviewSchema.optional(),
+  /** The drafted fix the user applied to their working copy. */
+  fixApplied: FixAppliedSchema.optional(),
   /** Tests the user ran for this finding, newest first. */
   tests: z.array(z.object({
     file: z.string(),
@@ -248,7 +251,11 @@ export const ScanEstimateSchema = z.object({
 });
 export type ScanEstimate = z.infer<typeof ScanEstimateSchema>;
 
-export const TestPlanSchema = z.object({ command: z.array(z.string()), display: z.string(), cwd: z.string(), runner: z.string() });
+/** The OS sandbox around a test process. network: whether the process can use it. */
+export const SandboxSchema = z.object({ kind: z.enum(['sandbox-exec', 'bwrap', 'none']), network: z.boolean() });
+export type Sandbox = z.infer<typeof SandboxSchema>;
+
+export const TestPlanSchema = z.object({ command: z.array(z.string()), display: z.string(), cwd: z.string(), runner: z.string(), sandbox: SandboxSchema });
 export type TestPlan = z.infer<typeof TestPlanSchema>;
 
 export const TestResultSchema = z.object({
@@ -258,6 +265,7 @@ export const TestResultSchema = z.object({
   durationMs: z.number().int().nonnegative(),
   command: z.string(),
   cwd: z.string(),
+  sandbox: SandboxSchema,
 });
 export type TestResult = z.infer<typeof TestResultSchema>;
 

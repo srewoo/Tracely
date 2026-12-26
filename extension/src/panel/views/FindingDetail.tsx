@@ -1,6 +1,7 @@
 import type { ComponentChildren } from 'preact';
 import { PROVIDER_LABELS, type Finding, type Run } from '@tracely/shared';
 import { EvidenceFigure } from '../components/Excerpt';
+import { FixBlock } from '../components/FixBlock';
 import { FindingChips } from '../components/FindingChips';
 import { ReviewBlock } from '../components/ReviewBlock';
 import { ShareBlock } from '../components/ShareBlock';
@@ -80,7 +81,7 @@ export function FindingDetail({ run, finding }: { readonly run: Run; readonly fi
       )}
       <FlowBlock finding={finding} link={link} />
       <EvidenceBlock finding={finding} link={link} />
-      <VerificationBlock run={run} finding={finding} repo={repo} />
+      <div id="verify-block"><VerificationBlock run={run} finding={finding} repo={repo} /></div>
       <Block title="Assessment">
         <dl class="kv small">
           <dt>Severity</dt><dd>{capitalize(finding.severity)}: {finding.severityRationale}</dd>
@@ -90,6 +91,7 @@ export function FindingDetail({ run, finding }: { readonly run: Run; readonly fi
       {finding.fixDirection && (
         <Block title="Possible fix direction"><p>{finding.fixDirection}</p><p class="small muted">A direction to explore, not an applied change.</p></Block>
       )}
+      {repo && <FixBlock key={`${run.runId}:${finding.id}`} run={run} finding={finding} repo={repo} />}
       <ReviewBlock run={run} finding={finding} />
       <ShareBlock run={run} finding={finding} repo={repo} />
       <ProvenanceBlock run={run} clone={repo?.source === 'clone'} />

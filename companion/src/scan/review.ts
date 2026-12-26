@@ -1,10 +1,10 @@
-import { DEFAULT_MAX_SCAN_TOKENS, SCAN_BATCH_CODE_TOKENS, SCAN_MAX_FINDINGS, TracelyError, codeBudget, type Finding, type Provenance, type RepoRecord, type RunStart } from '@tracely/shared';
+import { DEFAULT_MAX_SCAN_TOKENS, SCAN_BATCH_CODE_TOKENS, SCAN_MAX_FINDINGS, TracelyError, codeBudget, isLocalProvider, type Finding, type Provenance, type RepoRecord, type RunStart } from '@tracely/shared';
 import { isCancelError, isCancelled } from '../cancel';
 import { log } from '../log';
 import type { RunControl } from '../investigate/controller';
 import { contextBudget, modelPass } from '../investigate/model-pass';
 import { systemPrompt } from '../investigate/prompt';
-import { estimateTokens } from '../investigate/windows';
+import { estimateTokens, type CoverageBatch } from '../investigate/windows';
 import { unitBatches, type Focus } from './units';
 
 // Room for the map hints and the prompt wrapper around the code, on top of the system prompt.
@@ -34,9 +34,40 @@ function withChanges(prompt: string, windows: ReadonlyArray<{ file: string; star
   return notes.length ? `${prompt}\n\nThese lines changed in the diff under review; bugs are most likely in or around them:\n${notes.join('\n')}` : prompt;
 }
 
+/** Review requests in flight at once. A local model runs one at a time; it has one GPU or CPU to itself. */
+const REMOTE_PARALLEL = 4;
+
+interface Tally {
+  findings: Finding[];
+  promptTokens: number;
+  redactions: number;
+  /** Estimated tokens of requests sent and not yet answered, so parallel requests can't overshoot the limit. */
+  pending: number;
+  taken: number;
+  batches: number;
+  reviewed: number;
+  reviewedFiles: string[];
+  failedBatches: number;
+  failedInARow: number;
+  lastError: unknown;
+  stoppedBy: 'time' | 'tokens' | 'error' | 'cancelled' | undefined;
+}
+
+/** Hands out batches one at a time: an async generator must not be advanced by two callers at once. */
+function serial<T>(source: AsyncGenerator<T>): () => Promise<T | undefined> {
+  let last: Promise<unknown> = Promise.resolve();
+  return () => {
+    const next = last.then(async () => (await source.next()).value as T | undefined);
+    last = next.catch(() => undefined);
+    return next;
+  };
+}
+
 /**
  * Sends every file in `files` (highest risk first), whole, in as many requests as it takes, until
  * everything is covered or the time or token limit is reached. Findings from every batch are kept.
+ * Remote providers get a few requests at a time: one at a time, a scan of a mid-sized repository ran
+ * into its time limit long before its token limit.
  */
 export async function batchedReview(ctl: RunControl, repo: RepoRecord, req: RunStart, files: readonly string[], opts: {
   readonly deadline: number;
@@ -47,44 +78,61 @@ export async function batchedReview(ctl: RunControl, repo: RepoRecord, req: RunS
   const budget = Math.min(SCAN_BATCH_CODE_TOKENS, codeBudget(window) - estimateTokens(systemPrompt(SCAN_MAX_FINDINGS) + req.symptom) - OVERHEAD_TOKENS);
   if (budget < 500) throw new TracelyError('CONTEXT_LIMIT');
   const maxTokens = opts.maxScanTokens ?? DEFAULT_MAX_SCAN_TOKENS;
-  const findings: Finding[] = [];
-  let promptTokens = 0;
-  let redactions = 0;
-  let batches = 0;
-  let reviewed = 0;
-  const reviewedFiles: string[] = [];
-  let failedBatches = 0;
-  let failedInARow = 0;
-  let lastError: unknown;
-  let stoppedBy: 'time' | 'tokens' | 'error' | 'cancelled' | undefined;
   const focus = opts.focus ?? new Map();
-  for await (const batch of unitBatches(repo.path, files, budget, focus)) {
-    if (isCancelled()) { stoppedBy = 'cancelled'; break; }
-    if (Date.now() > opts.deadline) { stoppedBy = 'time'; break; }
-    if (promptTokens + batch.tokens > maxTokens) { stoppedBy = 'tokens'; break; }
-    await ctl.stage('analyzing', reviewed);
+  const t: Tally = { findings: [], promptTokens: 0, redactions: 0, pending: 0, taken: 0, batches: 0, reviewed: 0, reviewedFiles: [], failedBatches: 0, failedInARow: 0, lastError: undefined, stoppedBy: undefined };
+  const take = serial(unitBatches(repo.path, files, budget, focus));
+  let fatal: unknown;
+
+  /** Releases the tokens the worker reserved for this batch. */
+  const reviewOne = async (batch: CoverageBatch, n: number): Promise<void> => {
     try {
       const pass = await modelPass({ ...req, symptom: withChanges(req.symptom, batch.windows, focus) }, repo, batch.windows, window, async () => undefined, SCAN_MAX_FINDINGS);
-      findings.push(...pass.findings.map((f) => ({ ...f, id: `m${batches + 1}-${f.id}` })));
-      promptTokens += pass.promptTokens;
-      redactions += pass.redactions;
+      t.findings.push(...pass.findings.map((f) => ({ ...f, id: `m${n}-${f.id}` })));
+      t.promptTokens += pass.promptTokens;
+      t.redactions += pass.redactions;
+      t.failedInARow = 0;
+      t.batches++;
+      t.reviewed += batch.completed.length;
+      t.reviewedFiles.push(...batch.completed);
     } catch (err) {
       // Cancelling keeps what earlier batches found.
-      if (isCancelError(err)) { stoppedBy = 'cancelled'; break; }
+      if (isCancelError(err)) { t.stoppedBy ??= 'cancelled'; return; }
       // A wrong key or model fails every batch: say so at once. A slow or flaky provider only costs this batch.
-      if (!isTransient(err)) throw err;
-      log('warn', `model review batch ${batches + failedBatches + 1} failed; continuing`, err);
-      lastError = err;
-      failedBatches++;
-      if (++failedInARow >= MAX_FAILED_IN_A_ROW) { stoppedBy = 'error'; break; }
-      continue;
+      if (!isTransient(err)) { fatal ??= err; t.stoppedBy ??= 'error'; return; }
+      log('warn', `model review batch ${n} failed; continuing`, err);
+      t.lastError = err;
+      t.failedBatches++;
+      if (++t.failedInARow >= MAX_FAILED_IN_A_ROW) t.stoppedBy ??= 'error';
+    } finally {
+      t.pending -= batch.tokens;
     }
-    failedInARow = 0;
-    batches++;
-    reviewed += batch.completed.length;
-    reviewedFiles.push(...batch.completed);
-  }
-  if (batches === 0 && lastError) throw lastError;
-  if (!isCancelled()) await ctl.stage('validating', reviewed);
-  return { findings, promptTokens, redactions, window, reviewedFiles, coverage: { files: reviewed, of: files.length, batches, ...(failedBatches ? { failedBatches } : {}), ...(stoppedBy ? { stoppedBy } : {}) } };
+  };
+
+  const worker = async (): Promise<void> => {
+    while (t.stoppedBy === undefined) {
+      if (isCancelled()) { t.stoppedBy = 'cancelled'; return; }
+      if (Date.now() > opts.deadline) { t.stoppedBy = 'time'; return; }
+      const batch = await take();
+      if (!batch || t.stoppedBy !== undefined) return;
+      if (t.promptTokens + t.pending + batch.tokens > maxTokens) { t.stoppedBy = 'tokens'; return; }
+      // Reserved before anything else is awaited, or parallel workers would all see the same room left.
+      t.pending += batch.tokens;
+      try {
+        await ctl.stage('analyzing', t.reviewed);
+      } catch (err) {
+        t.pending -= batch.tokens;
+        throw err;
+      }
+      await reviewOne(batch, ++t.taken);
+    }
+  };
+
+  await Promise.all(Array.from({ length: isLocalProvider(req.provider, req.model) ? 1 : REMOTE_PARALLEL }, worker));
+  if (fatal) throw fatal;
+  if (t.batches === 0 && t.lastError) throw t.lastError;
+  if (!isCancelled()) await ctl.stage('validating', t.reviewed);
+  // Parallel answers arrive in any order; the report is ordered by batch so two runs read the same.
+  t.findings.sort((a, b) => a.id.localeCompare(b.id, undefined, { numeric: true }));
+  const coverage = { files: t.reviewed, of: files.length, batches: t.batches, ...(t.failedBatches ? { failedBatches: t.failedBatches } : {}), ...(t.stoppedBy ? { stoppedBy: t.stoppedBy } : {}) };
+  return { findings: t.findings, promptTokens: t.promptTokens, redactions: t.redactions, window, reviewedFiles: t.reviewedFiles, coverage };
 }

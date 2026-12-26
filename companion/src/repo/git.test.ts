@@ -23,7 +23,9 @@ describe('git runner', () => {
   });
 
   it('passes the token only through the askpass environment', () => {
-    const env = gitEnv('tok_SECRET');
+    const env = gitEnv('tok_SECRET', 'github.com');
+    expect(env.TRACELY_GIT_HOST).toBe('github.com');
+    expect(gitEnv('tok_SECRET').TRACELY_GIT_TOKEN).toBeUndefined();
     expect(env.TRACELY_GIT_TOKEN).toBe('tok_SECRET');
     expect(env.GIT_TERMINAL_PROMPT).toBe('0');
     expect(env.GIT_LFS_SKIP_SMUDGE).toBe('1');

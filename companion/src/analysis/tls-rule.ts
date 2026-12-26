@@ -18,6 +18,8 @@ const TLS_OFF: readonly RegExp[] = [
   /ServerCertificate(?:Custom)?ValidationCallback\s*=.*=>\s*true\b/,
   /\bNoopHostnameVerifier\b|ALLOW_ALL_HOSTNAME_VERIFIER/,
 ];
+/** `jwt.decode(token, verify=False)` skips a signature check, which is not a TLS certificate. */
+const TOKEN_CHECK = /\bjwt\b|\bdecode\s*\(/i;
 const COMMENT = /^\s*(\/\/|#|\*|\/\*|--)/;
 /** A line that is only a regex literal, e.g. a list of these very patterns. */
 const REGEX_LITERAL = /^\s*\/.+\/[dgimsuy]*,?\s*$/;
@@ -26,7 +28,7 @@ const FIXTURE_PATH = /(^|\/)(test|tests|spec|__tests__|fixtures?|examples?|sampl
 
 export function tlsIssues(file: SourceFile): StaticIssue[] {
   if (FIXTURE_PATH.test(file.path) || GENERATED_PATH.test(file.path) || isTestFile(file.path)) return [];
-  return file.text.split('\n').flatMap((line, i) => (!COMMENT.test(line) && !REGEX_LITERAL.test(line) && line.length <= 400 && TLS_OFF.some((p) => p.test(line)) ? [{
+  return file.text.split('\n').flatMap((line, i) => (!COMMENT.test(line) && !REGEX_LITERAL.test(line) && !TOKEN_CHECK.test(line) && line.length <= 400 && TLS_OFF.some((p) => p.test(line)) ? [{
     rule: 'tls-verification-off', title: 'TLS certificate checks are turned off', severity: 'medium' as const, category: 'security' as const,
     summary: 'This connection accepts any certificate, so anyone on the network path can read or change the traffic (man-in-the-middle).',
     trigger: 'A connection over a network someone else controls, such as public Wi-Fi or a compromised proxy',

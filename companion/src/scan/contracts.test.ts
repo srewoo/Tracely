@@ -22,6 +22,13 @@ const all = [web, orders];
 const inScope = (): boolean => true;
 
 describe('checkContracts', () => {
+  it('accepts a client that adds the /api prefix through a base URL', async () => {
+    const d = depsFor(all, { web: [], orders: [route('POST', '/api/users/login'), route('GET', '/api/orders')] });
+    const { findings, report } = await checkContracts(web, [call('POST', '/users/login'), call('GET', '/orders')], inScope, d);
+    expect(findings).toEqual([]);
+    expect(report.checked).toBe(2);
+  });
+
   it('accepts a call served by exactly one other repo', async () => {
     const d = depsFor(all, { web: [], orders: [route('GET', '/api/orders/:id')] });
     const { findings, report } = await checkContracts(web, [call('GET', '/api/orders/:param')], inScope, d);

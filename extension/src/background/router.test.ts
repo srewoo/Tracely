@@ -1,17 +1,18 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
+import { VERSION } from '@tracely/shared';
 import { createRouter } from './router';
 import { memoryKeyStore } from './keystore';
 import { memoryArea } from './storage';
 import { Vault } from './vault';
 
-async function setup(companionVersion = '0.4.0') {
+async function setup(companionVersion = VERSION) {
   const vault = new Vault(memoryArea(), memoryKeyStore(), memoryArea());
   const requests: Array<{ type: string; payload: unknown }> = [];
   const port = {
     request: async (type: string, payload: unknown): Promise<unknown> => {
       requests.push({ type, payload });
-      if (type === 'hello') return { version: companionVersion, minExt: '0.4.0' };
+      if (type === 'hello') return { version: companionVersion, minExt: VERSION };
       return { ok: true };
     },
   };
@@ -20,7 +21,7 @@ async function setup(companionVersion = '0.4.0') {
 
 describe('background router', () => {
   it('reports health and detects an outdated companion', async () => {
-    expect(await (await setup()).route({ kind: 'health' })).toEqual({ ok: true, data: { version: '0.4.0' } });
+    expect(await (await setup()).route({ kind: 'health' })).toEqual({ ok: true, data: { version: VERSION } });
     expect(await (await setup('0.1.0')).route({ kind: 'health' })).toMatchObject({ ok: false, error: { code: 'VERSION_MISMATCH' } });
   });
 

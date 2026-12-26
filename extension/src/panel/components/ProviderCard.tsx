@@ -99,7 +99,7 @@ export function ProviderCard({ kind }: { readonly kind: ProviderKind }) {
   const status = providerStatus.value[kind];
   const credentialId = credentialFor(kind, settings.value);
   const credential = vault.value?.credentials.find((c) => c.id === credentialId);
-  const local = isLocalProvider(providerRef(kind, settings.value));
+  const local = isLocalProvider(providerRef(kind, settings.value), undefined);
   const keyed = needsKey(kind) || kind === 'compatible';
   return (
     <article class="card provider" aria-label={PROVIDER_LABELS[kind]}>

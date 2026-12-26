@@ -3,6 +3,7 @@ import { parse } from '../analysis/parser';
 import { definitionsIn, indexDefinitions, resolve, type Definition, type SymbolIndex } from '../analysis/symbols';
 import { estimateTokens, fileChunks, renderWindow, type CoverageBatch, type FileWindow } from '../investigate/windows';
 import { indexedCallSites } from '../investigate/callers';
+import { isSecretFile } from '../investigate/secrets';
 
 export type Focus = ReadonlyMap<string, ReadonlyArray<readonly [number, number]>>;
 
@@ -24,7 +25,8 @@ interface Unit {
  */
 export async function repoIndex(repoPath: string): Promise<{ byFile: Map<string, Definition[]>; index: SymbolIndex; callersOf: Map<string, Definition[]> }> {
   const byFile = new Map<string, Definition[]>();
-  const { files } = await listSourceFiles(repoPath);
+  // Secret files are never quoted to a model, as callee, caller or code under review.
+  const files = (await listSourceFiles(repoPath)).files.filter((f) => !isSecretFile(f));
   for (const path of files) {
     const source = await readSource(repoPath, path).catch(() => null);
     const tree = source ? await parse(source.lang, source.text).catch(() => null) : null;

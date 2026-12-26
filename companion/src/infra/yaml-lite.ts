@@ -28,6 +28,9 @@ function unquote(v: string): string {
 
 const KEY = /^("[^"]*"|'[^']*'|[^\s:#"'-][^:]*?|-[^\s:][^:]*?):(?:\s+(.*))?$/;
 
+/** `|` or `>`: the deeper lines that follow are text, not structure. */
+const BLOCK = /^[|>][+-]?\d*$/;
+
 class Reader {
   private i = 0;
   constructor(private readonly lines: Line[]) {}
@@ -56,6 +59,11 @@ class Reader {
         items.push(next && next.indent > indent ? this.node(next.indent) : { kind: 'scalar', value: '', line: cur.no });
         continue;
       }
+      if (BLOCK.test(rest)) {
+        this.i++;
+        items.push(this.inline(rest, indent, cur.no));
+        continue;
+      }
       // Re-read the item's content as if it started on its own line at its real column.
       this.lines[this.i] = { indent: indent + (cur.text.length - rest.length), text: rest, no: cur.no };
       items.push(this.node((this.lines[this.i] as Line).indent));
@@ -78,7 +86,7 @@ class Reader {
   }
 
   private inline(rest: string, indent: number, no: number): YNode {
-    if (/^[|>][+-]?\d*$/.test(rest)) {
+    if (BLOCK.test(rest)) {
       while (this.lines[this.i] && (this.lines[this.i] as Line).indent > indent) this.i++;
       return { kind: 'scalar', value: '', line: no };
     }

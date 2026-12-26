@@ -48,9 +48,13 @@ export const codeBudget = (window: number): number => Math.floor(window * CODE_S
 /**
  * Most code one scan request carries, however large the context. In real-repo scans, a request packed
  * with dozens of functions came back with a few findings and missed the rest; smaller batches get each
- * function a closer read for about the same total tokens.
+ * function a closer read for about the same total tokens. 4k was tried and measured no better than 12k
+ * on the diff benchmark (repeated runs), at a third more tokens for the repeated instructions.
  */
 export const SCAN_BATCH_CODE_TOKENS = 12_000;
+
+/** Instructions and map hints sent with every scan request, on top of its code. Used to estimate a scan's cost. */
+export const SCAN_REQUEST_OVERHEAD_TOKENS = 1_500;
 
 /** Findings one scan request may return; an investigation asks for its 5 likeliest causes. */
 export const SCAN_MAX_FINDINGS = 10;

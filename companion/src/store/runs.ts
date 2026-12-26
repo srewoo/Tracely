@@ -1,6 +1,7 @@
 import { readFile, readdir, rm, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { ReviewSchema, RunSchema, TracelyError, type Review, type Run } from '@tracely/shared';
+import { removeRunDrafts } from '../fix/store';
 import { isNotFound, writeJsonAtomic } from '../fsutil';
 import { log } from '../log';
 import { paths, tracelyHome } from '../paths';
@@ -149,7 +150,10 @@ export async function pruneRuns(repoId: string, keep = KEEP_RUNS, now = Date.now
   const pinned = await mapStaticRunId(repoId);
   const cutoff = now - MAX_AGE_DAYS * 86_400_000;
   const doomed = runs.filter((r, i) => r.status !== 'running' && r.runId !== pinned && (i >= keep || Date.parse(r.startedAt) < cutoff));
-  for (const r of doomed) await rm(runPath(r.runId), { force: true });
+  for (const r of doomed) {
+    await rm(runPath(r.runId), { force: true });
+    await removeRunDrafts(repoId, r.runId);
+  }
   return doomed.length;
 }
 

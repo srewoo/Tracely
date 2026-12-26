@@ -5,6 +5,7 @@ import { exists } from '../fsutil';
 import { log } from '../log';
 import { deleteRepo, isPinned, refreshClone } from './connect';
 import { remoteHead, runGit } from './git';
+import { auth } from './url';
 import { isRepoBusy } from './lock';
 import { loadRepos, upsertRepo } from './registry';
 
@@ -40,7 +41,7 @@ export async function deepen(rec: RepoRecord, token?: string): Promise<number> {
   if (rec.source !== 'clone') throw new TracelyError('BAD_REQUEST', 'Only managed clones have limited history.');
   const depth = await cloneDepth(rec);
   if (depth >= MAX_DEPTH) return depth;
-  await runGit(['fetch', `--deepen=${Math.min(DEEPEN_BY, MAX_DEPTH - depth)}`, 'origin'], { cwd: rec.path, token, timeoutMs: 600_000 });
+  await runGit(['fetch', `--deepen=${Math.min(DEEPEN_BY, MAX_DEPTH - depth)}`, 'origin'], { cwd: rec.path, ...auth(rec.url ?? '', token), timeoutMs: 600_000 });
   return cloneDepth(rec);
 }
 

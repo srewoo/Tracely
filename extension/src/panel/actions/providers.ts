@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { PROVIDER_LABELS, ProviderModelSchema, isLocalProvider, type ProviderKind, type ProviderModel } from '@tracely/shared';
+import { PROVIDER_LABELS, ProviderModelSchema, isCloudModel, isLocalProvider, type ProviderKind, type ProviderModel } from '@tracely/shared';
 import { companion, toErrorPayload } from '../api';
 import { PROVIDER_HOSTS, PROVIDER_ORDER, credentialFor, providerRef } from '../settings-schema';
 import { providerStatus, readyModels, settings, type ProviderStatus } from '../state';
@@ -15,6 +15,12 @@ function withManual(kind: ProviderKind, listed: readonly ProviderModel[]): Provi
   return [...listed, ...settings.value.providers[kind].manualModels.filter((n) => !names.has(n)).map((name) => ({ name }))];
 }
 
+/** Local-only mode also hides models that a local server would forward elsewhere (Ollama cloud). */
+function usable(kind: ProviderKind, models: ProviderModel[]): ProviderModel[] {
+  if (!settings.value.localOnly) return models;
+  return models.filter((m) => isLocalProvider(providerRef(kind, settings.value), m.name));
+}
+
 function isConfigured(kind: ProviderKind): boolean {
   if (kind === 'ollama') return true;
   if (kind === 'compatible') return settings.value.providers.compatible.baseUrl !== '';
@@ -25,17 +31,17 @@ function isConfigured(kind: ProviderKind): boolean {
 export async function checkProvider(kind: ProviderKind): Promise<void> {
   const allowed = settings.value.allowedProviders;
   if (allowed && !allowed.includes(kind)) return setStatus(kind, { state: 'off', reason: 'not-allowed' });
-  if (settings.value.localOnly && !isLocalProvider(providerRef(kind, settings.value))) return setStatus(kind, { state: 'off', reason: 'local-only' });
+  if (settings.value.localOnly && !isLocalProvider(providerRef(kind, settings.value), undefined)) return setStatus(kind, { state: 'off', reason: 'local-only' });
   if (!isConfigured(kind)) return setStatus(kind, { state: 'unset' });
   const apiKeyId = credentialFor(kind, settings.value);
   setStatus(kind, { state: 'checking' });
   try {
     const models = await companion('provider.models', { provider: providerRef(kind, settings.value) }, z.array(ProviderModelSchema), { apiKeyId });
-    setStatus(kind, { state: 'ready', models: withManual(kind, models) });
+    setStatus(kind, { state: 'ready', models: usable(kind, withManual(kind, models)) });
   } catch (err) {
     const error = toErrorPayload(err);
     // Some servers can't list models; typed-in model IDs still work unless the key itself was rejected.
-    const manual = withManual(kind, []);
+    const manual = usable(kind, withManual(kind, []));
     setStatus(kind, manual.length > 0 && error.code !== 'PROVIDER_AUTH' ? { state: 'ready', models: manual } : { state: 'error', error });
   }
 }
@@ -45,7 +51,7 @@ export function ensureDefaultModel(): void {
   const ready = readyModels.value;
   const current = settings.value.defaultModel;
   if (current && ready.some((r) => r.provider === current.provider && r.model.name === current.model)) return;
-  const pick = ready.find((r) => r.provider === 'ollama') ?? ready[0];
+  const pick = ready.find((r) => r.provider === 'ollama' && !isCloudModel(r.model.name)) ?? ready[0];
   setDefaultModel(pick ? { provider: pick.provider, model: pick.model.name } : null);
 }
 
@@ -72,7 +78,20 @@ export async function removeProviderKey(kind: ProviderKind): Promise<void> {
   ensureDefaultModel();
 }
 
+const originOf = (url: string): string => {
+  try { return new URL(url).origin; } catch { return url; }
+};
+
+/** A saved key belongs to the server it was entered for, so a different host needs the key again. */
+async function forgetKeyIfMoved(url: string): Promise<void> {
+  const { baseUrl, credentialId } = settings.value.providers.compatible;
+  if (!credentialId || baseUrl === '' || originOf(baseUrl) === originOf(url)) return;
+  updateSettings((s) => ({ ...s, providers: { ...s.providers, compatible: { ...s.providers.compatible, credentialId: undefined } } }));
+  await removeToken(credentialId);
+}
+
 export async function saveEndpoint(kind: 'ollama' | 'compatible', url: string): Promise<void> {
+  if (kind === 'compatible') await forgetKeyIfMoved(url);
   updateSettings((s) => ({
     ...s,
     providers: kind === 'ollama'

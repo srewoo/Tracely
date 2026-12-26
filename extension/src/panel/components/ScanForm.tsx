@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
-import { SCAN_BATCH_CODE_TOKENS, TOKENS_PER_LINE, checksWithDefaults, codeBudget, type ErrorPayload, type RepoRecord, type ScanEstimate, type ScanScope } from '@tracely/shared';
+import { SCAN_BATCH_CODE_TOKENS, SCAN_REQUEST_OVERHEAD_TOKENS, TOKENS_PER_LINE, checksWithDefaults, codeBudget, type ErrorPayload, type RepoRecord, type ScanEstimate, type ScanScope } from '@tracely/shared';
 import { estimateScan, startScan } from '../actions/verify';
 import { toErrorPayload } from '../api';
 import { choiceKey, type ModelChoice } from '../settings-schema';
@@ -86,14 +86,17 @@ function EstimateLine({ estimate, error, over, confirm, setConfirm }: {
 
 /** What the batched model review will cost, and how much of the scope the token limit lets it cover. */
 function ModelEstimate({ estimate, choice }: { readonly estimate: ScanEstimate; readonly choice: ModelChoice }) {
-  const tokens = estimate.lines * TOKENS_PER_LINE;
+  const code = estimate.lines * TOKENS_PER_LINE;
   const perRequest = Math.max(1000, Math.min(SCAN_BATCH_CODE_TOKENS, codeBudget(requestWindow(choice)) - 2000));
+  // Every request also carries the instructions, so many small requests cost more than the code alone.
+  const tokens = code + Math.ceil(code / perRequest) * SCAN_REQUEST_OVERHEAD_TOKENS;
   const cap = settings.value.analysis.maxScanTokens;
   const sent = Math.min(tokens, cap);
   const share = tokens > 0 ? Math.floor((sent / tokens) * 100) : 100;
+  const requests = Math.max(1, Math.ceil(sent / (perRequest + SCAN_REQUEST_OVERHEAD_TOKENS)));
   return (
     <p class="small muted" style={{ margin: 0 }}>
-      Model review: about {formatTokens(sent)} tokens in ~{Math.max(1, Math.ceil(sent / perRequest))} requests.
+      Model review: about {formatTokens(sent)} tokens in ~{requests} requests.
       {tokens > cap
         ? <> Your {formatTokens(cap)}-token limit covers about {share}% of the code, highest-risk files first. <button type="button" class="btn-link" onClick={() => { settingsPage.value = 'analysis'; }}>Change limits</button></>
         : ' Every file in scope is reviewed.'}

@@ -61,10 +61,17 @@ export async function parse(lang: Lang, source: string): Promise<{ root: SyntaxN
   return { root: tree.rootNode, delete: () => tree.delete() };
 }
 
-/** Depth-first walk over named nodes. */
+/** Depth-first walk over named nodes, in source order. A stack of its own: source can nest thousands deep. */
 export function walk(node: SyntaxNode, visit: (n: SyntaxNode) => void): void {
-  visit(node);
-  for (const child of node.namedChildren) if (child) walk(child, visit);
+  const stack: SyntaxNode[] = [node];
+  for (let next = stack.pop(); next !== undefined; next = stack.pop()) {
+    visit(next);
+    const children = next.namedChildren;
+    for (let i = children.length - 1; i >= 0; i--) {
+      const child = children[i];
+      if (child) stack.push(child);
+    }
+  }
 }
 
 export const lineOf = (n: SyntaxNode): number => n.startPosition.row + 1;

@@ -41,8 +41,15 @@ export function isLoopbackUrl(url: string | undefined): boolean {
   }
 }
 
-/** Local means inference runs on this machine, so code never leaves it. */
-export function isLocalProvider(ref: ProviderRef): boolean {
+/** Ollama's cloud models ("gpt-oss:120b-cloud", "glm-4.6:cloud") run on Ollama's servers, not here. */
+export const isCloudModel = (model: string): boolean => /[-:]cloud$/i.test(model.trim());
+
+/**
+ * Local means inference runs on this machine, so code never leaves it. It depends on the model too:
+ * pass the model, or undefined only when asking about the endpoint itself (listing its models).
+ */
+export function isLocalProvider(ref: ProviderRef, model: string | undefined): boolean {
+  if (model !== undefined && isCloudModel(model)) return false;
   if (ref.kind === 'ollama') return true;
   if (ref.kind === 'compatible') return isLoopbackUrl(ref.baseUrl);
   return false;

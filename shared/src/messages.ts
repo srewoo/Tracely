@@ -100,6 +100,8 @@ export const CompanionRequests = {
     testFile: z.string().min(1).max(1024),
     /** The user saw the command and working directory and chose to run it. */
     confirmed: z.literal(true),
+    /** The user's per-run choice to let a sandboxed test use the network. */
+    allowNetwork: z.boolean().optional(),
     runId: z.string().regex(/^[\w-]{1,64}$/).optional(),
     findingId: z.string().min(1).max(64).optional(),
   }),
@@ -111,6 +113,22 @@ export const CompanionRequests = {
     apiKey: z.string().min(1).max(4096).optional(),
     allowRemote: z.boolean().optional(),
   }),
+  'fix.draft': z.object({
+    runId: z.string().regex(/^[\w-]{1,64}$/),
+    findingId: z.string().min(1).max(64),
+    model: z.string().min(1).max(200),
+    provider: ProviderRefSchema,
+    apiKey: z.string().min(1).max(4096).optional(),
+    allowRemote: z.boolean().optional(),
+  }).strict(),
+  /** Applies the companion's own stored draft. It takes no patch text. */
+  'fix.apply': z.object({
+    runId: z.string().regex(/^[\w-]{1,64}$/),
+    findingId: z.string().min(1).max(64),
+    draftId: z.string().regex(/^[a-f0-9]{64}$/),
+    /** The user saw the target folder and files and chose to apply. */
+    confirmed: z.literal(true),
+  }).strict(),
   'git.check': z.object({
     kind: z.enum(['github', 'gitlab', 'bitbucket']),
     host: z.string().regex(/^[a-z0-9.-]+(:\d+)?$/i).max(255),

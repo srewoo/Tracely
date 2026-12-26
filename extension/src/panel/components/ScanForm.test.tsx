@@ -42,9 +42,9 @@ describe('ScanForm', () => {
     fireEvent.click(screen.getByRole('radio', { name: 'Whole repo' }));
     await waitFor(() => expect(screen.getByText(/900 files/)).toBeTruthy(), { timeout: 2000 });
     fireEvent.click(screen.getByRole('checkbox', { name: /Also ask a model/ }));
-    // 400k lines ≈ 4M tokens; the 500k default limit, in scan batches of at most 12k tokens of code.
-    expect(await screen.findByText(/about 500k tokens in ~42 requests/, {}, { timeout: 2000 })).toBeTruthy();
-    expect(screen.getByText(/covers about 12% of the code/)).toBeTruthy();
+    // 400k lines ≈ 4M tokens; the 500k default limit, in requests of at most 12k tokens of code plus 1.5k of instructions.
+    expect(await screen.findByText(/about 500k tokens in ~38 requests/, {}, { timeout: 2000 })).toBeTruthy();
+    expect(screen.getByText(/covers about 11% of the code/)).toBeTruthy();
     expect(screen.getByText(/up to ~60k tokens per request/)).toBeTruthy();
   });
 

@@ -1,9 +1,10 @@
-import { lstat, readFile } from 'node:fs/promises';
+import { lstat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { z } from 'zod';
 import type { Finding } from '@tracely/shared';
 import { isNotFound } from '../fsutil';
 import { log } from '../log';
+import { readRepoText } from '../repo-read';
 
 /**
  * `.tracely/config.json`, committed by the team that owns the repository: which paths scans skip, and
@@ -52,7 +53,9 @@ export async function loadRepoConfig(repoPath: string): Promise<LoadedConfig> {
     const info = await lstat(path);
     if (info.isSymbolicLink() || !info.isFile()) return { config: EMPTY, status: 'invalid', error: `${CONFIG_PATH} must be a regular file.` };
     if (info.size > MAX_BYTES) return { config: EMPTY, status: 'invalid', error: `${CONFIG_PATH} is larger than 64 KB.` };
-    const parsed = ConfigSchema.safeParse(JSON.parse(await readFile(path, 'utf8')));
+    const text = await readRepoText(repoPath, CONFIG_PATH);
+    if (text === null) return { config: EMPTY, status: 'invalid', error: `${CONFIG_PATH} must be inside the repository.` };
+    const parsed = ConfigSchema.safeParse(JSON.parse(text));
     if (!parsed.success) {
       const error = parsed.error.issues.slice(0, 3).map((i) => `${i.path.join('.') || 'file'}: ${i.message}`).join('; ');
       log('warn', `ignoring ${CONFIG_PATH}: ${error}`);

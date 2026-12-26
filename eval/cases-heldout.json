@@ -1,0 +1,662 @@
+{
+  "model": {
+    "provider": "openai",
+    "name": "gpt-5.6-luna"
+  },
+  "limits": {
+    "maxRequestTokens": 100000,
+    "maxScanTokens": 200000,
+    "maxMinutes": 10
+  },
+  "repos": [
+    {
+      "name": "bottle",
+      "url": "https://github.com/bottlepy/bottle.git",
+      "ref": "2a743a302a71460bfe4c0b8b7cb99a306b0328c6",
+      "bug": {
+        "fixCommit": "b73bd1db5b7a915cf6a78656955c4059f58195ae",
+        "fix": "fix: If-Modified-Since should be ignored if If-None-Match is present."
+      },
+      "investigate": {
+        "symptom": "Updated files are sometimes not re-downloaded. The client sends the old ETag in If-None-Match together with an If-Modified-Since date; the file's content and ETag have changed but its modification time is not newer than that date (for example after restoring an older copy), and static_file still answers 304 Not Modified.",
+        "expect": "finding",
+        "files": [
+          "bottle.py"
+        ],
+        "lines": [
+          2825,
+          2830
+        ]
+      },
+      "scan": {
+        "scope": {
+          "kind": "full"
+        }
+      },
+      "labels": {
+        "real": [
+          {
+            "file": "bottle.py",
+            "lines": [
+              2825,
+              2830
+            ],
+            "note": "fixed upstream in b73bd1d: fix: If-Modified-Since should be ignored if If-None-Match is present.",
+            "function": [
+              2742,
+              2849
+            ],
+            "keywords": [
+              [
+                "if-modified-since",
+                "modified-since",
+                "last-modified",
+                "modification time",
+                "mtime",
+                "date-based"
+              ],
+              [
+                "if-none-match",
+                "etag"
+              ]
+            ]
+          }
+        ],
+        "wrong": [],
+        "extra": []
+      },
+      "routes": {}
+    },
+    {
+      "name": "starlette",
+      "url": "https://github.com/encode/starlette.git",
+      "ref": "ef773fe9fe86d452ea014a39c6ede1029b341e73",
+      "bug": {
+        "fixCommit": "014f0e2efaca4e34a0f4b4b1a28a70296035e09d",
+        "fix": "Clamp oversized suffix ranges in `FileResponse` (#3307)"
+      },
+      "investigate": {
+        "symptom": "Asking FileResponse for the last 500 bytes of a 100-byte file (Range: bytes=-500) returns 416 Range Not Satisfiable. I expected to get the whole file.",
+        "expect": "finding",
+        "files": [
+          "starlette/responses.py"
+        ],
+        "lines": [
+          516,
+          516
+        ]
+      },
+      "scan": {
+        "scope": {
+          "kind": "directory",
+          "path": "starlette"
+        }
+      },
+      "labels": {
+        "real": [
+          {
+            "file": "starlette/responses.py",
+            "lines": [
+              516,
+              516
+            ],
+            "note": "fixed upstream in 014f0e2: Clamp oversized suffix ranges in `FileResponse` (#3307)",
+            "function": [
+              497,
+              523
+            ],
+            "keywords": [
+              [
+                "suffix",
+                "bytes=-",
+                "last n",
+                "last-n",
+                "end_str"
+              ],
+              [
+                "negative",
+                "larger",
+                "exceed",
+                "greater",
+                "longer",
+                "clamp",
+                "bigger",
+                "oversiz",
+                "than the file",
+                "than file",
+                "than the size",
+                "below zero"
+              ]
+            ]
+          }
+        ],
+        "wrong": [],
+        "extra": []
+      },
+      "routes": {}
+    },
+    {
+      "name": "koa",
+      "url": "https://github.com/koajs/koa.git",
+      "ref": "d8751c71593f6900dad7cbf4c80adca6e908e26f",
+      "bug": {
+        "fixCommit": "34896fd9661cfca1046ad8081e272b9611601ff0",
+        "fix": "fix: preserve numeric zero when appending response headers (#2087)"
+      },
+      "investigate": {
+        "symptom": "ctx.set('X-Offsets', 0) followed by ctx.append('X-Offsets', '10') sends only '10'. I expected both 0 and 10 in the header.",
+        "expect": "finding",
+        "files": [
+          "lib/response.js"
+        ],
+        "lines": [
+          583,
+          587
+        ]
+      },
+      "scan": {
+        "scope": {
+          "kind": "directory",
+          "path": "lib"
+        }
+      },
+      "labels": {
+        "real": [
+          {
+            "file": "lib/response.js",
+            "lines": [
+              583,
+              587
+            ],
+            "note": "fixed upstream in 34896fd: fix: preserve numeric zero when appending response headers (#2087)",
+            "function": [
+              580,
+              590
+            ],
+            "keywords": [
+              [
+                "append"
+              ],
+              [
+                "zero",
+                "falsy",
+                "truthiness",
+                "truthy",
+                " 0 ",
+                "value 0",
+                "value of 0",
+                "`0`",
+                "'0'",
+                "is 0",
+                "numeric 0"
+              ]
+            ]
+          }
+        ],
+        "wrong": [],
+        "extra": []
+      },
+      "routes": {}
+    },
+    {
+      "name": "multer",
+      "url": "https://github.com/expressjs/multer.git",
+      "ref": "6b43484af49921fa3526c8d6bb18d3422890945a",
+      "bug": {
+        "fixCommit": "81cbee82db11461b31e06a6df5a71d80773bdff8",
+        "fix": "fix: do not consume maxCount for files skipped by fileFilter (#1426)"
+      },
+      "investigate": {
+        "symptom": "With upload.array('docs', 1) and a fileFilter that skips some files with cb(null, false), sending one file that gets skipped and then one that should be accepted fails with LIMIT_UNEXPECTED_FILE, although nothing was stored.",
+        "expect": "finding",
+        "files": [
+          "index.js"
+        ],
+        "lines": [
+          49,
+          50
+        ]
+      },
+      "scan": {
+        "scope": {
+          "kind": "full"
+        }
+      },
+      "labels": {
+        "real": [
+          {
+            "file": "index.js",
+            "lines": [
+              49,
+              50
+            ],
+            "note": "fixed upstream in 81cbee8: fix: do not consume maxCount for files skipped by fileFilter (#1426)",
+            "function": [
+              44,
+              51
+            ],
+            "keywords": [
+              [
+                "filter"
+              ],
+              [
+                "maxcount",
+                "count",
+                "filesleft",
+                "slot",
+                "limit_unexpected",
+                "unexpected",
+                "quota"
+              ],
+              [
+                "reject",
+                "skip",
+                "false",
+                "not accept",
+                "declin",
+                "exclud",
+                "not stored",
+                "discard",
+                "before",
+                "filtered out"
+              ]
+            ]
+          }
+        ],
+        "wrong": [],
+        "extra": []
+      },
+      "routes": {}
+    },
+    {
+      "name": "hono",
+      "url": "https://github.com/honojs/hono.git",
+      "ref": "990fd654bdb09d7b5928a9102bf67f7facebdbe8",
+      "bug": {
+        "fixCommit": "7b23ea055eae567d6bbf1069c0e367c67aff86fa",
+        "fix": "fix(method-override): do not override HEAD and OPTIONS requests (#5797)"
+      },
+      "investigate": {
+        "symptom": "With methodOverride configured to read the method from a query parameter, a CORS preflight (OPTIONS /posts?_method=DELETE) runs the DELETE handler and the post is deleted.",
+        "expect": "finding",
+        "files": [
+          "src/middleware/method-override/index.ts"
+        ],
+        "lines": [
+          71,
+          71
+        ]
+      },
+      "scan": {
+        "scope": {
+          "kind": "directory",
+          "path": "src/middleware"
+        }
+      },
+      "labels": {
+        "real": [
+          {
+            "file": "src/middleware/method-override/index.ts",
+            "lines": [
+              71,
+              71
+            ],
+            "note": "fixed upstream in 7b23ea0: fix(method-override): do not override HEAD and OPTIONS requests (#5797)",
+            "function": [
+              70,
+              161
+            ],
+            "keywords": [
+              [
+                "options",
+                "preflight",
+                "head request",
+                "head and",
+                "safe method",
+                "safe request",
+                "only get",
+                "only skips get",
+                "non-post",
+                "post requests",
+                "other than get"
+              ],
+              [
+                "overrid",
+                "rewrit"
+              ]
+            ]
+          }
+        ],
+        "wrong": [],
+        "extra": []
+      },
+      "routes": {}
+    },
+    {
+      "name": "h3",
+      "url": "https://github.com/h3js/h3.git",
+      "ref": "b69f8e05fe01717634e7625009828196ada44a7b",
+      "bug": {
+        "fixCommit": "927fe98fc477720e91cdb7f96b239956d55b10c6",
+        "fix": "fix(sse): preserve empty event ids (#1590)"
+      },
+      "investigate": {
+        "symptom": "In a server-sent events stream, pushing { id: '', data: 'reset' } is meant to reset the browser's last event ID, but the message goes out without any id line, so the client reconnects with the previous Last-Event-ID.",
+        "expect": "finding",
+        "files": [
+          "src/utils/internal/event-stream.ts"
+        ],
+        "lines": [
+          15,
+          17
+        ]
+      },
+      "scan": {
+        "scope": {
+          "kind": "directory",
+          "path": "src/utils"
+        }
+      },
+      "labels": {
+        "real": [
+          {
+            "file": "src/utils/internal/event-stream.ts",
+            "lines": [
+              15,
+              17
+            ],
+            "note": "fixed upstream in 927fe98: fix(sse): preserve empty event ids (#1590)",
+            "function": [
+              13,
+              30
+            ],
+            "keywords": [
+              [
+                " id",
+                "`id",
+                "message.id",
+                "last-event-id"
+              ],
+              [
+                "empty",
+                "\"\"",
+                "''",
+                "blank",
+                "falsy",
+                "zero-length",
+                "truthiness",
+                "truthy"
+              ]
+            ]
+          }
+        ],
+        "wrong": [],
+        "extra": []
+      },
+      "routes": {}
+    },
+    {
+      "name": "echo",
+      "url": "https://github.com/labstack/echo.git",
+      "ref": "572462048ac5926a254ce7f9993fe0953626c6f3",
+      "bug": {
+        "fixCommit": "e75df7c93abee68527abacc9b1f1c088a98596a6",
+        "fix": "fix(router): list HEAD in Allow when AutoHandleHEAD serves it (#3271)"
+      },
+      "investigate": {
+        "symptom": "With AutoHandleHEAD enabled, HEAD /users works for a GET route, but the Allow header on OPTIONS /users and on 405 responses does not list HEAD.",
+        "expect": "finding",
+        "files": [
+          "router.go"
+        ],
+        "lines": [
+          331,
+          331
+        ]
+      },
+      "scan": {
+        "scope": {
+          "kind": "full"
+        }
+      },
+      "labels": {
+        "real": [
+          {
+            "file": "router.go",
+            "lines": [
+              331,
+              331
+            ],
+            "note": "fixed upstream in e75df7c: fix(router): list HEAD in Allow when AutoHandleHEAD serves it (#3271)",
+            "function": [
+              314,
+              365
+            ],
+            "keywords": [
+              [
+                "allow"
+              ],
+              [
+                "autohandlehead",
+                "auto head",
+                "auto-head",
+                "automatic head",
+                "wrappedheadhandler",
+                "omits head",
+                "omit head",
+                "head is missing",
+                "head is not",
+                "head method",
+                "include head",
+                "includes head",
+                "list head",
+                "lists head",
+                " head ",
+                "`head`"
+              ]
+            ]
+          }
+        ],
+        "wrong": [],
+        "extra": []
+      },
+      "routes": {}
+    },
+    {
+      "name": "gin",
+      "url": "https://github.com/gin-gonic/gin.git",
+      "ref": "4e5ed1830a9f66edf4313d1f1547b5e7716b363f",
+      "bug": {
+        "fixCommit": "66ab5aaabc5fcf839316dd4369d193b25e0f5e68",
+        "fix": "fix(render): correctly escape non-BMP Unicode in AsciiJSON (#4693)"
+      },
+      "investigate": {
+        "symptom": "c.AsciiJSON with a string containing an emoji produces output that decodes to the wrong characters: U+1F600 comes out as \\u1f600, which a JSON parser reads as U+1F60 followed by the digit 0.",
+        "expect": "finding",
+        "files": [
+          "render/json.go"
+        ],
+        "lines": [
+          163,
+          168
+        ]
+      },
+      "scan": {
+        "scope": {
+          "kind": "directory",
+          "path": "render"
+        }
+      },
+      "labels": {
+        "real": [
+          {
+            "file": "render/json.go",
+            "lines": [
+              163,
+              168
+            ],
+            "note": "fixed upstream in 66ab5aa: fix(render): correctly escape non-BMP Unicode in AsciiJSON (#4693)",
+            "function": [
+              155,
+              176
+            ],
+            "keywords": [
+              [
+                "ascii",
+                "unicode",
+                "escape",
+                "\\u"
+              ],
+              [
+                "surrogate",
+                "bmp",
+                "0xffff",
+                "u+ffff",
+                "emoji",
+                "supplementary",
+                "four hex",
+                "4 hex",
+                "4-digit",
+                "four-digit",
+                "five",
+                "above ffff"
+              ]
+            ]
+          }
+        ],
+        "wrong": [],
+        "extra": []
+      },
+      "routes": {}
+    },
+    {
+      "name": "commons-cli",
+      "url": "https://github.com/apache/commons-cli.git",
+      "ref": "105ca3fb1ef861ee8cde870f3fb551895caaa892",
+      "bug": {
+        "fixCommit": "0f561e5979d1f10b93ae98ef1fcd908ec33c048e",
+        "fix": "[CLI-354] Fix HelpFormatter wrapped description indent (#439)"
+      },
+      "investigate": {
+        "symptom": "In help output, a wrapped description line that needs indenting loses its indent when the text plus the indent exactly fills the column width. With max width 10 and indent 4, padding 'abcdef' gives 'abcdef    ' instead of '    abcdef'.",
+        "expect": "finding",
+        "files": [
+          "src/main/java/org/apache/commons/cli/help/TextStyle.java"
+        ],
+        "lines": [
+          372,
+          372
+        ]
+      },
+      "scan": {
+        "scope": {
+          "kind": "directory",
+          "path": "src/main"
+        }
+      },
+      "labels": {
+        "real": [
+          {
+            "file": "src/main/java/org/apache/commons/cli/help/TextStyle.java",
+            "lines": [
+              372,
+              372
+            ],
+            "note": "fixed upstream in 0f561e5: [CLI-354] Fix HelpFormatter wrapped description indent (#439)",
+            "function": [
+              344,
+              389
+            ],
+            "keywords": [
+              [
+                "indent"
+              ],
+              [
+                "equal",
+                "exact",
+                ">=",
+                "off-by-one",
+                "off by one",
+                "boundary",
+                "same as",
+                "fills",
+                "strictly"
+              ]
+            ]
+          }
+        ],
+        "wrong": [],
+        "extra": []
+      },
+      "routes": {}
+    },
+    {
+      "name": "slim",
+      "url": "https://github.com/slimphp/Slim.git",
+      "ref": "9c4d4e0d2a8ccb2183dbec834d5b30f41abf711d",
+      "bug": {
+        "fixCommit": "7b020de7d22e511414fe69c7c3af913c049f6075",
+        "fix": "Fix OutputBufferingMiddleware dropping output of \"0\""
+      },
+      "investigate": {
+        "symptom": "With OutputBufferingMiddleware, a route that does echo \"0\"; returns a response without that output. Echoing any other text works.",
+        "expect": "finding",
+        "files": [
+          "Slim/Middleware/OutputBufferingMiddleware.php"
+        ],
+        "lines": [
+          63,
+          63
+        ]
+      },
+      "scan": {
+        "scope": {
+          "kind": "directory",
+          "path": "Slim/Middleware"
+        }
+      },
+      "labels": {
+        "real": [
+          {
+            "file": "Slim/Middleware/OutputBufferingMiddleware.php",
+            "lines": [
+              63,
+              63
+            ],
+            "note": "fixed upstream in 7b020de: Fix OutputBufferingMiddleware dropping output of \"0\"",
+            "function": [
+              52,
+              74
+            ],
+            "keywords": [
+              [
+                "\"0\"",
+                "'0'",
+                "`0`",
+                "string 0",
+                "zero",
+                "empty(",
+                "falsy",
+                " 0 "
+              ],
+              [
+                "output",
+                "buffer",
+                "echo",
+                "content"
+              ]
+            ]
+          }
+        ],
+        "wrong": [],
+        "extra": []
+      },
+      "routes": {}
+    }
+  ],
+  "prices": {
+    "gpt-5.6-luna": { "input": 0.2, "cached": 0.02, "cacheWrite": 0.25, "output": 1.2 },
+    "gpt-4.1-mini": { "input": 0.4, "cached": 0.1, "output": 1.6 },
+    "gpt-4.1": { "input": 2, "cached": 0.5, "output": 8 }
+  }
+}

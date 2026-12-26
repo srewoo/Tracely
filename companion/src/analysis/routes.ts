@@ -1,123 +1,37 @@
 import { familyOf, lineOf, unquote, walk, type Lang, type SyntaxNode } from './parser';
 import { callsIn } from './symbols';
-import { CLIENT_OBJECTS } from './client-calls';
+import { args, firstString, isPath, withSlash, type ExtractedRoute, type Mount } from './route-helpers';
+import { expressMounts, expressRoute, nextRoutes } from './routes-js';
+import { pythonPrefixes, pythonRoutes } from './routes-python';
+import { goMounts, goRoute } from './routes-go';
+import { railsRoutes } from './routes-rails';
 
-export interface ExtractedRoute {
-  readonly method: string;
-  readonly path: string;
-  readonly framework: string;
-  readonly file: string;
-  readonly line: number;
-  readonly handler?: string;
-  /** Calls made by an inline handler, when the handler isn't a named function. */
-  readonly inlineCalls?: readonly string[];
-}
+export type { ExtractedRoute, Mount } from './route-helpers';
 
-const JS_VERBS = new Set(['get', 'post', 'put', 'patch', 'delete', 'all']);
-const GO_VERBS: Readonly<Record<string, string>> = { HandleFunc: 'ANY', Handle: 'ANY', GET: 'GET', POST: 'POST', PUT: 'PUT', PATCH: 'PATCH', DELETE: 'DELETE' };
-const PY_VERBS = new Set(['get', 'post', 'put', 'patch', 'delete', 'route', 'api_route']);
 const JAVA_MAPPINGS: Readonly<Record<string, string>> = { GetMapping: 'GET', PostMapping: 'POST', PutMapping: 'PUT', PatchMapping: 'PATCH', DeleteMapping: 'DELETE', RequestMapping: 'ANY' };
-const RUBY_VERBS = new Set(['get', 'post', 'put', 'patch', 'delete']);
 const CS_ATTRS: Readonly<Record<string, string>> = { HttpGet: 'GET', HttpPost: 'POST', HttpPut: 'PUT', HttpPatch: 'PATCH', HttpDelete: 'DELETE' };
 const CS_MAPS: Readonly<Record<string, string>> = { MapGet: 'GET', MapPost: 'POST', MapPut: 'PUT', MapPatch: 'PATCH', MapDelete: 'DELETE', MapMethods: 'ANY' };
 const PHP_VERBS = new Set(['get', 'post', 'put', 'patch', 'delete', 'any', 'match']);
 const RUST_VERBS = new Set(['get', 'post', 'put', 'patch', 'delete']);
 
-const isPath = (s: string | undefined): s is string => typeof s === 'string' && s.startsWith('/');
-const args = (n: SyntaxNode | null): SyntaxNode[] => n?.namedChildren.filter((c): c is SyntaxNode => c !== null) ?? [];
-const withSlash = (p: string): string => (p.startsWith('/') ? p : `/${p}`);
-
-/** Text of the first string literal inside a node (C#, PHP, and Rust wrap it in *_content nodes). */
-function firstString(node: SyntaxNode | null | undefined): string | undefined {
-  let found: string | undefined;
-  if (node) walk(node, (n) => { if (found === undefined && /^string(_literal)?_content$/.test(n.type)) found = n.text; });
-  return found;
+/** `@GetMapping`, `@GetMapping("/a")`, `value = "/a"`, and `{ "/a", "/b" }`. */
+function javaPaths(annotation: SyntaxNode): string[] {
+  const first = args(annotation.childForFieldName('arguments')).find((x) => /^["{]/.test(x.text) || /^(value|path)\s*=/.test(x.text));
+  const raw = first?.text.replace(/^(value|path)\s*=\s*/, '') ?? '""';
+  return raw.startsWith('{') ? [...raw.matchAll(/"[^"]*"/g)].map((m) => unquote(m[0])) : [unquote(raw)];
 }
 
-function jsRoute(n: SyntaxNode, file: string, lang: Lang): ExtractedRoute | null {
-  if (n.type !== 'call_expression') return null;
-  const fn = n.childForFieldName('function');
-  const verb = fn?.type === 'member_expression' ? fn.childForFieldName('property')?.text : undefined;
-  if (!verb || !JS_VERBS.has(verb)) return null;
-  // axios.get('/api/x') and this.http.get('/api/x') request a route; they don't declare one.
-  const object = fn?.childForFieldName('object');
-  const objectName = object?.type === 'member_expression' ? object.childForFieldName('property')?.text : object?.text;
-  if (objectName && CLIENT_OBJECTS.test(objectName)) return null;
-  const list = args(n.childForFieldName('arguments'));
-  const path = list[0] && /string|template_string/.test(list[0].type) ? unquote(list[0].text) : undefined;
-  if (!isPath(path)) return null;
-  const handler = list[list.length - 1];
-  const base = { method: verb === 'all' ? 'ANY' : verb.toUpperCase(), path, framework: 'express', file, line: lineOf(n) };
-  if (handler?.type === 'identifier') return { ...base, handler: handler.text };
-  if (handler && /function|arrow_function/.test(handler.type)) return { ...base, inlineCalls: callsIn(handler, lang) };
-  return base;
-}
-
-function pythonRoute(n: SyntaxNode, file: string): ExtractedRoute | null {
-  if (n.type !== 'decorated_definition') return null;
-  const def = n.childForFieldName('definition');
-  for (const dec of n.namedChildren) {
-    const call = dec?.type === 'decorator' ? dec.namedChildren[0] : null;
-    if (call?.type !== 'call') continue;
-    const verb = call.childForFieldName('function')?.childForFieldName('attribute')?.text;
-    const path = unquote(args(call.childForFieldName('arguments'))[0]?.text ?? '');
-    if (verb && PY_VERBS.has(verb) && isPath(path)) {
-      // Flask and FastAPI: @app.route('/x', methods=['POST']).
-      const listed = args(call.childForFieldName('arguments'))
-        .find((a) => a.type === 'keyword_argument' && a.childForFieldName('name')?.text === 'methods')?.childForFieldName('value');
-      const methods = args(listed ?? null).map((m) => unquote(m.text).toUpperCase()).filter(Boolean);
-      const method = verb !== 'route' && verb !== 'api_route' ? verb.toUpperCase() : methods.length ? methods.join('|') : 'ANY';
-      const handler = def?.childForFieldName('name')?.text;
-      return { method, path, framework: 'python', file, line: lineOf(n), ...(handler ? { handler } : {}) };
-    }
-  }
-  return null;
-}
-
-function javaRoute(n: SyntaxNode, file: string, prefix: string): ExtractedRoute | null {
-  if (n.type !== 'method_declaration') return null;
+function javaRoutes(n: SyntaxNode, file: string, prefix: string): ExtractedRoute[] {
+  if (n.type !== 'method_declaration') return [];
   const modifiers = n.namedChildren.find((c) => c?.type === 'modifiers');
   for (const a of modifiers?.namedChildren ?? []) {
     const name = a?.childForFieldName('name')?.text;
     const method = name ? JAVA_MAPPINGS[name] : undefined;
     if (!a || !method) continue;
-    const raw = args(a.childForFieldName('arguments')).map((x) => x.text).find((t) => /^"/.test(t) || /value\s*=/.test(t)) ?? '""';
-    const path = `${prefix}${unquote(raw.replace(/^value\s*=\s*/, ''))}` || '/';
     const handler = n.childForFieldName('name')?.text;
-    return { method, path: path.startsWith('/') ? path : `/${path}`, framework: 'spring', file, line: lineOf(n), ...(handler ? { handler } : {}) };
+    return javaPaths(a).map((sub) => ({ method, path: withSlash(`${prefix}${sub}` || '/'), framework: 'spring', file, line: lineOf(n), ...(handler ? { handler } : {}) }));
   }
-  return null;
-}
-
-/** gorilla/mux: r.HandleFunc("/x", h).Methods("GET", "POST"). */
-function chainedGoMethods(call: SyntaxNode): string | undefined {
-  const sel = call.parent;
-  if (sel?.type !== 'selector_expression' || sel.childForFieldName('field')?.text !== 'Methods') return undefined;
-  const methods = args(sel.parent?.childForFieldName('arguments') ?? null).map((a) => unquote(a.text).toUpperCase()).filter(Boolean);
-  return methods.length ? methods.join('|') : undefined;
-}
-
-function goRoute(n: SyntaxNode, file: string): ExtractedRoute | null {
-  if (n.type !== 'call_expression') return null;
-  const fn = n.childForFieldName('function');
-  const verb = fn?.type === 'selector_expression' ? fn.childForFieldName('field')?.text : undefined;
-  const method = verb ? GO_VERBS[verb] : undefined;
-  const list = args(n.childForFieldName('arguments'));
-  const path = unquote(list[0]?.text ?? '');
-  if (!method || !isPath(path)) return null;
-  const handler = list[1]?.type === 'identifier' ? list[1].text : list[1]?.childForFieldName('field')?.text;
-  return { method: method === 'ANY' ? chainedGoMethods(n) ?? method : method, path, framework: 'go', file, line: lineOf(n), ...(handler ? { handler } : {}) };
-}
-
-function rubyRoute(n: SyntaxNode, file: string): ExtractedRoute | null {
-  if (n.type !== 'call' || !/(^|\/)config\/routes\.rb$/.test(file)) return null;
-  const verb = n.childForFieldName('method')?.text;
-  if (!verb || !RUBY_VERBS.has(verb)) return null;
-  const list = args(n.childForFieldName('arguments'));
-  const path = unquote(list[0]?.text ?? '');
-  if (!path) return null;
-  const to = list.find((a) => a.type === 'pair' && /^to\b/.test(a.text))?.text.match(/#(\w+)/)?.[1];
-  return { method: verb.toUpperCase(), path: path.startsWith('/') ? path : `/${path}`, framework: 'rails', file, line: lineOf(n), ...(to ? { handler: to } : {}) };
+  return [];
 }
 
 const csAttributes = (n: SyntaxNode): SyntaxNode[] =>
@@ -209,31 +123,40 @@ function javaPrefix(root: SyntaxNode): string {
   return prefix;
 }
 
-/** Next.js file-system routes: pages/api/** and app/**\/route.ts. */
-function nextRoute(file: string): ExtractedRoute | null {
-  const pages = /(?:^|\/)pages\/(api\/.+?)(?:\/index)?\.(?:t|j)sx?$/.exec(file);
-  const app = /(?:^|\/)app\/(.+)\/route\.(?:t|j)s$/.exec(file);
-  const path = pages?.[1] ?? app?.[1];
-  return path ? { method: 'ANY', path: `/${path.replace(/\[(\w+)\]/g, ':$1')}`, framework: 'next', file, line: 1 } : null;
+type Walker = (n: SyntaxNode) => readonly (ExtractedRoute | null)[];
+
+/** The per-node extractor for one language; file-level context (prefixes) is read once. */
+function walkerFor(root: SyntaxNode, file: string, lang: Lang): Walker {
+  const family = familyOf(lang);
+  if (family === 'js') return (n) => [expressRoute(n, file, lang)];
+  if (family === 'go') return (n) => [goRoute(n, file)];
+  if (family === 'c-sharp') return (n) => [csharpAttributeRoute(n, file) ?? csharpMinimalRoute(n, file, lang)];
+  if (family === 'php') return (n) => [phpRoute(n, file, lang)];
+  if (family === 'rust') return (n) => [rustRoute(n, file)];
+  if (family === 'java') {
+    const prefix = javaPrefix(root);
+    return (n) => javaRoutes(n, file, prefix);
+  }
+  if (family === 'python') {
+    const prefixes = pythonPrefixes(root);
+    return (n) => pythonRoutes(n, file, prefixes);
+  }
+  return () => [];
 }
 
 export function routesIn(root: SyntaxNode, file: string, lang: Lang): ExtractedRoute[] {
   const family = familyOf(lang);
-  const routes: ExtractedRoute[] = [];
-  const next = family === 'js' ? nextRoute(file) : null;
-  if (next) routes.push(next);
-  const prefix = family === 'java' ? javaPrefix(root) : '';
+  if (family === 'ruby') return railsRoutes(root, file);
+  const routes: ExtractedRoute[] = family === 'js' ? nextRoutes(root, file, lang) : [];
+  const walker = walkerFor(root, file, lang);
   walk(root, (n) => {
-    const route = family === 'js' ? jsRoute(n, file, lang)
-      : family === 'python' ? pythonRoute(n, file)
-      : family === 'java' ? javaRoute(n, file, prefix)
-      : family === 'go' ? goRoute(n, file)
-      : family === 'ruby' ? rubyRoute(n, file)
-      : family === 'c-sharp' ? csharpAttributeRoute(n, file) ?? csharpMinimalRoute(n, file, lang)
-      : family === 'php' ? phpRoute(n, file, lang)
-      : family === 'rust' ? rustRoute(n, file)
-      : null;
-    if (route) routes.push(route);
+    for (const route of walker(n)) if (route) routes.push(route);
   });
   return routes;
+}
+
+/** Routers this file serves under a prefix, for routes declared somewhere else. */
+export function mountsIn(root: SyntaxNode, file: string, lang: Lang): Mount[] {
+  const family = familyOf(lang);
+  return family === 'js' ? expressMounts(root, file) : family === 'go' ? goMounts(root) : [];
 }

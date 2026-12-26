@@ -1,12 +1,13 @@
-import { readFile } from 'node:fs/promises';
-import { join, normalize } from 'node:path';
+import { normalize } from 'node:path';
 import { TracelyError, type RepoRecord, type ScanEstimate, type ScanScope } from '@tracely/shared';
 import { isSkippedPath, listSourceFiles } from '../analysis/files';
 import { currentSignal } from '../cancel';
 import { runGit } from '../repo/git';
+import { auth } from '../repo/url';
 import { loadRepoConfig, scopeFilter } from '../repo/config';
 import { isTestFile } from '../analysis/tests';
 import { alreadyReviewed, reviewerKey } from './ledger';
+import { readRepoText } from '../repo-read';
 
 const SAFE_REF = /^(?!-)[\w./-]{1,255}$/;
 const lines = (text: string): string[] => text.split('\n').map((l) => l.trim()).filter(Boolean);
@@ -34,7 +35,7 @@ export async function changedRanges(repo: RepoRecord, base: string | undefined, 
   const diff = (args: string[]): Promise<string> => runGit(['diff', '-U0', '--no-color', '--no-ext-diff', ...args], { cwd }).then((r) => r.stdout);
   if (repo.source === 'clone') {
     if (!base) throw new TracelyError('BAD_REQUEST', 'Pick a base branch to compare this clone against.');
-    await runGit(['fetch', '--depth', '1', 'origin', base], { cwd, token, timeoutMs: 300_000, signal: currentSignal() });
+    await runGit(['fetch', '--depth', '1', 'origin', base], { cwd, ...auth(repo.url ?? '', token), timeoutMs: 300_000, signal: currentSignal() });
     return parseHunks(await diff(['FETCH_HEAD', 'HEAD']));
   }
   const ranges = parseHunks(await diff(['HEAD']));
@@ -82,7 +83,7 @@ export async function scopeFiles(repo: RepoRecord, scope: ScanScope, token?: str
 export async function estimateScope(repo: RepoRecord, scope: ScanScope, token?: string, reviewedBy?: { model: string; reviewModel?: string | undefined }): Promise<ScanEstimate> {
   const paths = await scopeFiles(repo, scope, token);
   let total = 0;
-  for (const p of paths) total += (await readFile(join(repo.path, p), 'utf8').catch(() => '')).split('\n').length;
+  for (const p of paths) total += ((await readRepoText(repo.path, p)) ?? '').split('\n').length;
   const reviewed = reviewedBy && scope.kind !== 'changed'
     ? (await alreadyReviewed(repo.repoId, repo.path, reviewerKey(reviewedBy.model, reviewedBy.reviewModel), paths.filter((p) => !isTestFile(p)))).size
     : undefined;

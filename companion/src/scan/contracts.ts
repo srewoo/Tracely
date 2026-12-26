@@ -1,10 +1,9 @@
-import { readFile } from 'node:fs/promises';
-import { resolve, sep } from 'node:path';
 import type { ContractReport, Finding, RepoMap, RepoRecord, Route } from '@tracely/shared';
 import { cachedMap } from '../analysis/map';
 import { methodMatch, pathMatch } from '../analysis/client-calls';
 import { loadRepos } from '../repo/registry';
 import { judgeCall, routeKey, type Verdict } from './contracts-match';
+import { readRepoText } from '../repo-read';
 
 export interface ContractCall { readonly method: string; readonly path: string; readonly file: string; readonly line: number }
 
@@ -21,14 +20,7 @@ const keysOf = (routes: readonly Route[]): Set<string> => new Set(routes.map((r)
 
 /** Best effort: the call's source line, or '' when the file is missing or outside the repository. */
 async function excerptAt(repo: RepoRecord, file: string, line: number): Promise<string> {
-  const root = resolve(repo.path);
-  const full = resolve(root, file);
-  if (!full.startsWith(root + sep)) return '';
-  try {
-    return ((await readFile(full, 'utf8')).split('\n')[line - 1] ?? '').trim().slice(0, 240);
-  } catch {
-    return '';
-  }
+  return ((await readRepoText(repo.path, file))?.split('\n')[line - 1] ?? '').trim().slice(0, 240);
 }
 
 const routeAt = (r: Route): string => `${r.method} ${r.path} (${r.file}:${r.line})`;

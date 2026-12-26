@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import type { MappedFlow, TestLink } from '@tracely/shared';
 import type { ExtractedRoute } from './routes';
-import { methodMatch, pathMatch, type ClientCall } from './client-calls';
+import { methodMatch, pathMatch, specificity, type ClientCall } from './client-calls';
 import { languageOf } from './parser';
 import { isTestFile } from './tests';
 import { resolve, type Definition, type SymbolIndex } from './symbols';
@@ -80,11 +80,17 @@ const MAX_CALLERS = 2;
 const callerLabel = (call: ClientCall, caller: Definition | undefined): string =>
   `UI: ${caller ? `${caller.name}()` : call.file.split('/').pop() ?? call.file} calls ${call.method} ${call.path}`;
 
-/** Client calls that hit this route, best match only: exact paths beat prefix-mounted ones. */
-function callersOf(route: ExtractedRoute, calls: readonly ClientCall[]): ClientCall[] {
-  const scored = calls.map((c) => ({ c, score: methodMatch(c.method, route.method) ? pathMatch(c.path, route.path) : 0 })).filter((x) => x.score > 0);
-  const best = Math.max(0, ...scored.map((x) => x.score));
-  return scored.filter((x) => x.score === best).map((x) => x.c);
+/** The routes each client call most likely hits: the most specific path, never every route that fits. */
+function callsByRoute(routes: readonly ExtractedRoute[], calls: readonly ClientCall[]): Map<ExtractedRoute, ClientCall[]> {
+  const byRoute = new Map<ExtractedRoute, ClientCall[]>();
+  for (const call of calls) {
+    const fits = routes
+      .filter((r) => methodMatch(call.method, r.method) && pathMatch(call.path, r.path) > 0)
+      .map((route) => ({ route, rank: specificity(call.path, route.path) }));
+    const best = Math.max(...fits.map((f) => f.rank));
+    for (const { route } of fits.filter((f) => f.rank === best)) byRoute.set(route, [...(byRoute.get(route) ?? []), call]);
+  }
+  return byRoute;
 }
 
 /**
@@ -95,8 +101,9 @@ export function buildFlows(
   routes: readonly ExtractedRoute[], index: SymbolIndex, tests: readonly TestLink[],
   calls: readonly ClientCall[] = [], defs: readonly Definition[] = [],
 ): MappedFlow[] {
+  const callers = callsByRoute(routes, calls);
   return routes.map((route) => {
-    const ui = callersOf(route, calls).slice(0, MAX_CALLERS).map((c) => ({ label: callerLabel(c, callerOf(defs, c.file, c.line)), file: c.file, line: c.line }));
+    const ui = (callers.get(route) ?? []).slice(0, MAX_CALLERS).map((c) => ({ label: callerLabel(c, callerOf(defs, c.file, c.line)), file: c.file, line: c.line }));
     const handler = route.handler ? resolve(index, route.handler, route.file) : undefined;
     const entryStep = { label: `${route.method} ${route.path}${route.handler ? ` → ${route.handler}` : ''}`, file: route.file, line: route.line };
     const handlerStep = handler && handler.file !== route.file ? [{ label: `Handler ${handler.name}()`, file: handler.file, line: handler.line }] : [];

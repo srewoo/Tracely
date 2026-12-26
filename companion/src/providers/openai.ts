@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { TracelyError, type ProviderModel, type ProviderRef } from '@tracely/shared';
+import { log } from '../log';
 import { HttpStatusError, baseUrlFor, providerError, requestJson } from './http';
 import { parseModelJson, schemaInstruction, type ChatRequest, type ProviderAdapter } from './types';
 
@@ -11,6 +12,27 @@ const ChatSchema = z.object({
     message: z.object({ content: z.string().nullable().optional(), refusal: z.string().nullable().optional() }),
   })).min(1),
 });
+
+// What the provider billed. Optional throughout: compatible servers may leave it out or report part of it.
+const UsageSchema = z.object({
+  usage: z.object({
+    prompt_tokens: z.number(),
+    completion_tokens: z.number(),
+    prompt_tokens_details: z.object({ cached_tokens: z.number().nullish(), cache_write_tokens: z.number().nullish() }).nullish(),
+    completion_tokens_details: z.object({ reasoning_tokens: z.number().nullish() }).nullish(),
+  }),
+});
+
+/** Logs the billed token counts, never any content. Called before the reply is validated: a rejected reply is billed too. */
+function logUsage(model: string, raw: unknown): void {
+  const parsed = UsageSchema.safeParse(raw);
+  if (!parsed.success) return;
+  const u = parsed.data.usage;
+  log('info', 'model usage', {
+    model, input: u.prompt_tokens, cached: u.prompt_tokens_details?.cached_tokens ?? 0, cacheWrite: u.prompt_tokens_details?.cache_write_tokens ?? 0,
+    output: u.completion_tokens, reasoning: u.completion_tokens_details?.reasoning_tokens ?? 0,
+  });
+}
 
 const OPENAI_CHAT = /^(gpt-|o\d|chatgpt-)/;
 const NOT_CHAT = /(audio|realtime|tts|transcribe|image|embedding|search|moderation|dall-e|whisper)/;
@@ -74,6 +96,7 @@ async function chatJson(ref: ProviderRef, req: ChatRequest, apiKey?: string): Pr
       throw retryErr instanceof HttpStatusError ? providerError(retryErr) : retryErr;
     });
   }
+  logUsage(req.model, raw);
   const reply = ChatSchema.safeParse(raw);
   if (!reply.success) throw new TracelyError('MODEL_OUTPUT_INVALID');
   const choice = reply.data.choices[0];

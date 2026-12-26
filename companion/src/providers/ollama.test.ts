@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { startStubOllama, type StubOllama } from '../../test/helpers';
+import { startStubOllama, startStubServer, type StubOllama } from '../../test/helpers';
 import { chatJson, listModels, showContextLength } from './ollama';
 
 describe('ollama adapter', () => {
@@ -40,5 +40,30 @@ describe('ollama adapter', () => {
 
   it('refuses non-local endpoints so code never leaves the machine', async () => {
     await expect(listModels('http://10.0.0.5:11434')).rejects.toMatchObject({ code: 'BAD_REQUEST' });
+  });
+
+  const ask = (url: string, model: string): Promise<unknown> => chatJson({ endpoint: url, model, system: 's', user: 'secret code', schema: {}, numCtx: 2048 });
+  const chatReply = { body: { message: { content: '{}' } } };
+
+  it.each(['remote_host', 'remote_model'])('sends nothing to a renamed cloud model (%s)', async (field) => {
+    const server = await startStubServer((call) => (call.path === '/api/show' ? { body: { [field]: 'https://ollama.com:443' } } : chatReply));
+    try {
+      await expect(ask(server.url, 'mymodel:latest')).rejects.toMatchObject({ code: 'REMOTE_NOT_ALLOWED' });
+      expect(server.calls.map((c) => c.path)).toEqual(['/api/show']);
+      // Under its cloud name the run already needed consent, so it goes ahead.
+      await expect(ask(server.url, 'gpt-oss:120b-cloud')).resolves.toEqual({});
+    } finally {
+      await server.close();
+    }
+  });
+
+  it('sends nothing when Ollama cannot say where the model runs', async () => {
+    const server = await startStubServer((call) => (call.path === '/api/show' ? { status: 500, body: {} } : chatReply));
+    try {
+      await expect(ask(server.url, 'mymodel')).rejects.toMatchObject({ code: 'OLLAMA_UNREACHABLE' });
+      expect(server.calls.some((c) => c.path === '/api/chat')).toBe(false);
+    } finally {
+      await server.close();
+    }
   });
 });

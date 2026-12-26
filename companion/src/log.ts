@@ -1,14 +1,10 @@
 import { appendFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { TOKEN_PATTERNS } from './investigate/secrets';
 import { paths } from './paths';
 
-const PATTERNS: readonly RegExp[] = [
-  /gh[pousr]_[A-Za-z0-9]{20,}/g,
-  /github_pat_[A-Za-z0-9_]{20,}/g,
-  /glpat-[A-Za-z0-9_-]{20,}/g,
-  /Bearer\s+[A-Za-z0-9._~+/=-]+/gi,
-  /\/\/[^/@\s:]+:[^/@\s]+@/g,
-];
+// Logs are stricter than model requests: any bearer value and any URL password goes.
+const PATTERNS: readonly RegExp[] = [...TOKEN_PATTERNS, /Bearer\s+[A-Za-z0-9._~+/=-]+/gi, /\/\/[^/@\s:]+:[^/\s]+@/g];
 
 export function redact(text: string, secrets: readonly string[] = []): string {
   let out = text;
@@ -24,7 +20,7 @@ function describe(detail: unknown): string {
 
 export function log(level: 'info' | 'warn' | 'error', message: string, detail?: unknown): void {
   try {
-    mkdirSync(paths.logs(), { recursive: true });
+    mkdirSync(paths.logs(), { recursive: true, mode: 0o700 });
     const line = JSON.stringify({
       t: new Date().toISOString(),
       level,

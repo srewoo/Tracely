@@ -1,12 +1,17 @@
-import { readFile } from 'node:fs/promises';
 import { basename, dirname, join, relative } from 'node:path';
 import { TracelyError, type TestPlan } from '@tracely/shared';
 import { isTestFile } from '../analysis/tests';
 import { exists, isNotFound } from '../fsutil';
+import { describeSandbox, findSandbox } from './sandbox';
+import { insideRepo, readRepoText } from '../repo-read';
 
-async function readJson(path: string): Promise<Record<string, unknown> | null> {
+type RunnerPlan = Omit<TestPlan, 'sandbox'>;
+
+async function readJson(repo: string, path: string): Promise<Record<string, unknown> | null> {
   try {
-    const value: unknown = JSON.parse(await readFile(path, 'utf8'));
+    const text = await readRepoText(repo, path);
+    if (text === null) return null;
+    const value: unknown = JSON.parse(text);
     return typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : null;
   } catch (err) {
     if (isNotFound(err)) return null;
@@ -28,9 +33,9 @@ const deps = (pkg: Record<string, unknown>): Record<string, unknown> => ({
   ...(typeof pkg.devDependencies === 'object' ? pkg.devDependencies as Record<string, unknown> : {}),
 });
 
-async function jsPlan(repo: string, file: string): Promise<TestPlan> {
+async function jsPlan(repo: string, file: string): Promise<RunnerPlan> {
   const dir = (await nearest(repo, dirname(join(repo, file)), 'package.json')) ?? repo;
-  const pkg = (await readJson(join(dir, 'package.json'))) ?? {};
+  const pkg = (await readJson(repo, relative(repo, join(dir, 'package.json')))) ?? {};
   const rel = relative(dir, join(repo, file));
   const d = deps(pkg);
   const command = 'vitest' in d ? ['npx', 'vitest', 'run', rel]
@@ -40,7 +45,7 @@ async function jsPlan(repo: string, file: string): Promise<TestPlan> {
   return { command, cwd: dir, runner: command[1] === 'test' ? 'npm test' : command[1] ?? 'npm', display: command.join(' ') };
 }
 
-async function javaPlan(repo: string, file: string): Promise<TestPlan> {
+async function javaPlan(repo: string, file: string): Promise<RunnerPlan> {
   const cls = basename(file, '.java');
   if (await exists(join(repo, 'pom.xml'))) return { command: ['mvn', '-q', `-Dtest=${cls}`, 'test'], cwd: repo, runner: 'maven', display: `mvn -q -Dtest=${cls} test` };
   const wrapper = process.platform === 'win32' ? 'gradlew.bat' : 'gradlew';
@@ -49,7 +54,7 @@ async function javaPlan(repo: string, file: string): Promise<TestPlan> {
 }
 
 /** Integration tests in <crate>/tests/foo.rs run as `cargo test --test foo`; anything else runs the crate's tests. */
-async function rustPlan(repo: string, file: string): Promise<TestPlan> {
+async function rustPlan(repo: string, file: string): Promise<RunnerPlan> {
   const dir = (await nearest(repo, dirname(join(repo, file)), 'Cargo.toml')) ?? repo;
   const rel = relative(dir, join(repo, file));
   const command = /^tests\/[^/]+\.rs$/.test(rel) ? ['cargo', 'test', '--test', basename(rel, '.rs')] : ['cargo', 'test'];
@@ -58,8 +63,12 @@ async function rustPlan(repo: string, file: string): Promise<TestPlan> {
 
 /** How to run one test file, decided from the project's own configuration. Nothing runs here. */
 export async function planTest(repoPath: string, file: string): Promise<TestPlan> {
+  return { ...(await runnerPlan(repoPath, file)), sandbox: describeSandbox(findSandbox(), false) };
+}
+
+async function runnerPlan(repoPath: string, file: string): Promise<RunnerPlan> {
   if (file.includes('..') || file.startsWith('/') || !isTestFile(file)) throw new TracelyError('BAD_REQUEST', 'Only test files inside the repository can be run.');
-  if (!(await exists(join(repoPath, file)))) throw new TracelyError('BAD_REQUEST', 'That test file does not exist in this checkout.');
+  if (!(await insideRepo(repoPath, file))) throw new TracelyError('BAD_REQUEST', 'That test file does not exist in this checkout.');
   if (/\.[cm]?[jt]sx?$/.test(file)) return jsPlan(repoPath, file);
   if (file.endsWith('.py')) {
     // Windows installs python.exe (and the py launcher), not python3.

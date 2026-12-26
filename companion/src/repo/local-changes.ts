@@ -1,7 +1,8 @@
-import { copyFile, mkdir, rm, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, realpath, rm, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve, sep } from 'node:path';
 import { TracelyError, type RepoRecord } from '@tracely/shared';
 import { log } from '../log';
+import { insideRepo } from '../repo-read';
 import { tracelyHome } from '../paths';
 import { runGit } from './git';
 
@@ -15,14 +16,24 @@ async function sameCommit(rec: RepoRecord, localPath: string): Promise<void> {
   }
 }
 
+/** Whether the nearest folder of `dir` that exists is really inside `root`. */
+async function staysInside(root: string, dir: string): Promise<boolean> {
+  const real = await realpath(dir).catch(() => null);
+  if (real === null) return staysInside(root, dirname(dir));
+  const top = await realpath(root);
+  return real === top || real.startsWith(top + sep);
+}
+
 async function copyUntracked(localPath: string, clonePath: string): Promise<void> {
   const files = (await runGit(['ls-files', '--others', '--exclude-standard'], { cwd: localPath })).stdout.split('\n').filter(Boolean);
   const root = resolve(clonePath);
   for (const file of files.slice(0, 500)) {
     const target = resolve(clonePath, file);
-    if (!target.startsWith(root + sep)) continue;
+    // A symlink, or a symlinked folder on either side, would read or write outside the repository.
+    const source = await insideRepo(localPath, file);
+    if (!source || !target.startsWith(root + sep) || !(await staysInside(root, dirname(target)))) continue;
     await mkdir(dirname(target), { recursive: true });
-    await copyFile(join(localPath, file), target);
+    await copyFile(source, target);
   }
 }
 

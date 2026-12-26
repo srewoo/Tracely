@@ -60,6 +60,6 @@ export function parseGitPage(url: string, gitlabHost?: string): GitPage | null {
 /** host/path, lower-cased and without .git, so https and scp-style remotes compare equal. */
 export function normalizeRemote(remote: string): string {
   const scp = /^[\w.-]+@([\w.-]+):(.+)$/.exec(remote.trim());
-  const hostPath = scp ? `${scp[1]}/${scp[2]}` : remote.trim().replace(/^[a-z+]+:\/\/(?:[^@/]+@)?/i, '');
+  const hostPath = scp ? `${scp[1]}/${scp[2]}` : remote.trim().replace(/^[a-z+]+:\/\/(?:[^@/?#]+@)?/i, '');
   return hostPath.replace(/\/+$/, '').replace(/\.git$/i, '').toLowerCase();
 }

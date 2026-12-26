@@ -118,3 +118,25 @@ spec:
     expect(isWorkloadManifest(deployment(GOOD))).toBe(true);
   });
 });
+
+describe('Kubernetes rules: block scalars in lists', () => {
+  it('reads the containers that follow a `- |` script', () => {
+    const pod = `      initContainers:
+        - name: wait
+          image: busybox:1
+          args:
+            - |
+              until wget frontend; do
+                echo: waiting
+              done
+`;
+    expect(rules(deployment('        - name: api\n          image: api\n', pod))).toEqual(['k8s-no-memory-limit', 'k8s-no-readiness', 'k8s-latest-image']);
+  });
+});
+
+describe('Kubernetes rules: templates and placeholders', () => {
+  it('reads a manifest whose script holds a placeholder, and still skips Helm templates', () => {
+    expect(isWorkloadManifest('apiVersion: apps/v1\nkind: Deployment\n# sed "s/{{PROJECT_ID}}/x/"\n')).toBe(true);
+    expect(isWorkloadManifest('apiVersion: apps/v1\nkind: Deployment\nimage: {{ .Values.image }}\n')).toBe(false);
+  });
+});

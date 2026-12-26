@@ -1,4 +1,4 @@
-import { endLineOf, familyOf, lineOf, type SyntaxNode } from './parser';
+import { endLineOf, familyOf, lineOf, type SyntaxNode, walk } from './parser';
 import { CALL_TYPES, classifyCall, type Family, type IoKind } from './perf-io';
 import type { SourceFile } from './files';
 import type { StaticIssue } from './rules';
@@ -51,6 +51,8 @@ function statementLoop(n: SyntaxNode, family: Family): Loop | null {
   // Go's `for {`/`for cond {` and C-style `for (;;)` have no collection to walk.
   if (family === 'go' && !named(n).some((c) => c.type === 'range_clause' || c.type === 'for_clause')) kind = 'cond';
   if (/^for\s*\(\s*;/.test(header)) kind = 'cond';
+  // `for i := 2; ; i++` has no end of its own: it retries until something works.
+  if (/^for\s*\(?[^;{]*;\s*;/.test(header)) kind = 'cond';
   return { node: n, body, header, iterable: iterableOf(n), kind };
 }
 
@@ -79,6 +81,13 @@ function callbackLoop(n: SyntaxNode, family: Family): Loop | null {
   return null;
 }
 
+/** One query per chunk is the fix for N+1, not the problem: `range chunks(ids)`, `i += size`. */
+function isBatched(loop: Loop): boolean {
+  const source = /^([\w.:]+)\(/.exec(loop.iterable)?.[1] ?? '';
+  const stepped = /\+=\s*(?!1\b)\w+|\brange\([^()]*(?:\([^()]*\))?[^()]*,[^()]*(?:\([^()]*\))?[^()]*,\s*\w+\s*\)/.test(loop.header);
+  return /chunk|batch|each_slice|partition/i.test(source) || (loop.kind === 'each' && stepped);
+}
+
 const calleeText = (n: SyntaxNode): string => (n.childForFieldName('function') ?? n.childForFieldName('name'))?.text.replace(/\s/g, '') ?? '';
 const isConcurrent = (n: SyntaxNode): boolean => (n.type === 'call_expression' || n.type === 'call') && CONCURRENT.test(calleeText(n));
 
@@ -100,20 +109,17 @@ function isTiny(loop: Loop): boolean {
 
 function firstIo(root: SyntaxNode, family: Family, seen: Set<number>): { call: SyntaxNode; kind: IoKind } | null {
   const calls = CALL_TYPES[family];
-  const visit = (n: SyntaxNode): { call: SyntaxNode; kind: IoKind } | null => {
-    if (n.id !== root.id && NESTED_FN.test(n.type)) return null;
-    if (isConcurrent(n)) return null;
+  // Source order, on a stack of its own: source can nest thousands deep.
+  const stack: SyntaxNode[] = [root];
+  for (let n = stack.pop(); n !== undefined; n = stack.pop()) {
+    if ((n.id !== root.id && NESTED_FN.test(n.type)) || isConcurrent(n)) continue;
     if (calls.includes(n.type) && !seen.has(n.id)) {
       const kind = classifyCall(n, family);
       if (kind) return { call: n, kind };
     }
-    for (const c of named(n)) {
-      const hit = visit(c);
-      if (hit) return hit;
-    }
-    return null;
-  };
-  return visit(root);
+    stack.push(...named(n).reverse());
+  }
+  return null;
 }
 
 const COPY = {
@@ -138,17 +144,15 @@ export function ioInLoopIssues(file: SourceFile, root: SyntaxNode): StaticIssue[
   const family = familyOf(file.lang);
   const issues: StaticIssue[] = [];
   const seen = new Set<number>();
-  const visit = (n: SyntaxNode): void => {
+  walk(root, (n) => {
     const loop = statementLoop(n, family) ?? callbackLoop(n, family);
-    if (loop && !underConcurrent(n) && !isTiny(loop) && !RETRY.test(loop.node.text) && !(loop.kind === 'cond' && (!ITERATING.test(loop.header) || PAGING.test(loop.node.text)))) {
+    if (loop && !underConcurrent(n) && !isTiny(loop) && !isBatched(loop) && !RETRY.test(loop.node.text) && !(loop.kind === 'cond' && (!ITERATING.test(loop.header) || PAGING.test(loop.node.text)))) {
       const hit = firstIo(loop.body, family, seen);
       if (hit) {
         seen.add(hit.call.id);
         issues.push(toIssue(file, loop, hit.call, hit.kind));
       }
     }
-    for (const c of named(n)) visit(c);
-  };
-  visit(root);
+  });
   return issues;
 }

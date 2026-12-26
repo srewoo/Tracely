@@ -7,7 +7,7 @@ const MAX_OUTPUT_TOKENS = 16_000;
 
 function client(ref: ProviderRef, apiKey: string | undefined): Anthropic {
   const baseURL = process.env.TRACELY_ALLOW_BASE_OVERRIDE === '1' ? ref.baseUrl : undefined;
-  return new Anthropic({ apiKey: requireKey(apiKey, 'Anthropic'), timeout: 300_000, maxRetries: 2, ...(baseURL ? { baseURL } : {}) });
+  return new Anthropic({ apiKey: requireKey(apiKey, 'Anthropic'), timeout: 300_000, maxRetries: 2, fetchOptions: { redirect: 'error' }, ...(baseURL ? { baseURL } : {}) });
 }
 
 function toTracelyError(err: unknown): unknown {

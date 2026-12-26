@@ -1,0 +1,3808 @@
+{
+ "repos": [
+  {
+   "name": "proshop",
+   "url": "https://github.com/bradtraversy/proshop_mern.git",
+   "ref": "1d20b5b09e796e2f00779306c390360e9e573276",
+   "scope": {
+    "kind": "full"
+   },
+   "routes": [
+    {
+     "note": "backend/server.js:31-48 read: paypal config, plus GET * (production) and GET / (otherwise)",
+     "routes": [
+      "GET /api/config/paypal",
+      "GET *",
+      "GET /"
+     ]
+    },
+    {
+     "note": "backend/routes/productRoutes.js:14-21 (mounted at /api/products, server.js:26)",
+     "routes": [
+      "GET /api/products",
+      "POST /api/products",
+      "POST /api/products/:id/reviews",
+      "GET /api/products/top",
+      "GET /api/products/:id",
+      "DELETE /api/products/:id",
+      "PUT /api/products/:id"
+     ]
+    },
+    {
+     "note": "backend/routes/userRoutes.js:15-25 (mounted at /api/users)",
+     "routes": [
+      "POST /api/users",
+      "GET /api/users",
+      "POST /api/users/login",
+      "GET /api/users/profile",
+      "PUT /api/users/profile",
+      "DELETE /api/users/:id",
+      "GET /api/users/:id",
+      "PUT /api/users/:id"
+     ]
+    },
+    {
+     "note": "backend/routes/orderRoutes.js:13-17 (mounted at /api/orders)",
+     "routes": [
+      "POST /api/orders",
+      "GET /api/orders",
+      "GET /api/orders/myorders",
+      "GET /api/orders/:id",
+      "PUT /api/orders/:id/pay",
+      "PUT /api/orders/:id/deliver"
+     ]
+    },
+    {
+     "note": "backend/routes/uploadRoutes.js:37 (mounted at /api/upload)",
+     "routes": [
+      "POST /api/upload"
+     ]
+    }
+   ],
+   "links": [
+    {
+     "at": "frontend/src/screens/OrderScreen.js:55",
+     "route": "GET /api/config/paypal",
+     "note": "read the axios call and matched it to the server route by hand"
+    },
+    {
+     "at": "frontend/src/screens/ProductEditScreen.js:68",
+     "route": "POST /api/upload",
+     "note": "read the axios call and matched it to the server route by hand"
+    },
+    {
+     "at": "frontend/src/actions/userActions.js:42",
+     "route": "POST /api/users/login",
+     "note": "read the axios call and matched it to the server route by hand"
+    },
+    {
+     "at": "frontend/src/actions/userActions.js:89",
+     "route": "POST /api/users",
+     "note": "read the axios call and matched it to the server route by hand"
+    },
+    {
+     "at": "frontend/src/actions/userActions.js:133",
+     "route": "GET /api/users/:id",
+     "note": "read the axios call and matched it to the server route by hand"
+    },
+    {
+     "at": "frontend/src/actions/userActions.js:171",
+     "route": "PUT /api/users/profile",
+     "note": "read the axios call and matched it to the server route by hand"
+    },
+    {
+     "at": "frontend/src/actions/userActions.js:213",
+     "route": "GET /api/users",
+     "note": "read the axios call and matched it to the server route by hand"
+    },
+    {
+     "at": "frontend/src/actions/userActions.js:250",
+     "route": "DELETE /api/users/:id",
+     "note": "read the axios call and matched it to the server route by hand"
+    },
+    {
+     "at": "frontend/src/actions/userActions.js:285",
+     "route": "PUT /api/users/:id",
+     "note": "read the axios call and matched it to the server route by hand"
+    },
+    {
+     "at": "frontend/src/actions/productActions.js:33",
+     "route": "GET /api/products",
+     "note": "read the axios call and matched it to the server route by hand"
+    },
+    {
+     "at": "frontend/src/actions/productActions.js:56",
+     "route": "GET /api/products/:id",
+     "note": "read the axios call and matched it to the server route by hand"
+    },
+    {
+     "at": "frontend/src/actions/productActions.js:89",
+     "route": "DELETE /api/products/:id",
+     "note": "read the axios call and matched it to the server route by hand"
+    },
+    {
+     "at": "frontend/src/actions/productActions.js:125",
+     "route": "POST /api/products",
+     "note": "read the axios call and matched it to the server route by hand"
+    },
+    {
+     "at": "frontend/src/actions/productActions.js:163",
+     "route": "PUT /api/products/:id",
+     "note": "read the axios call and matched it to the server route by hand"
+    },
+    {
+     "at": "frontend/src/actions/productActions.js:209",
+     "route": "POST /api/products/:id/reviews",
+     "note": "read the axios call and matched it to the server route by hand"
+    },
+    {
+     "at": "frontend/src/actions/productActions.js:233",
+     "route": "GET /api/products/top",
+     "note": "read the axios call and matched it to the server route by hand"
+    },
+    {
+     "at": "frontend/src/actions/cartActions.js:10",
+     "route": "GET /api/products/:id",
+     "note": "read the axios call and matched it to the server route by hand"
+    },
+    {
+     "at": "frontend/src/actions/orderActions.js:42",
+     "route": "POST /api/orders",
+     "note": "read the axios call and matched it to the server route by hand"
+    },
+    {
+     "at": "frontend/src/actions/orderActions.js:84",
+     "route": "GET /api/orders/:id",
+     "note": "read the axios call and matched it to the server route by hand"
+    },
+    {
+     "at": "frontend/src/actions/orderActions.js:125",
+     "route": "PUT /api/orders/:id/pay",
+     "note": "read the axios call and matched it to the server route by hand"
+    },
+    {
+     "at": "frontend/src/actions/orderActions.js:166",
+     "route": "PUT /api/orders/:id/deliver",
+     "note": "read the axios call and matched it to the server route by hand"
+    },
+    {
+     "at": "frontend/src/actions/orderActions.js:207",
+     "route": "GET /api/orders/myorders",
+     "note": "read the axios call and matched it to the server route by hand"
+    },
+    {
+     "at": "frontend/src/actions/orderActions.js:244",
+     "route": "GET /api/orders",
+     "note": "read the axios call and matched it to the server route by hand"
+    }
+   ],
+   "lockfiles": [
+    {
+     "file": "package-lock.json",
+     "count": 272,
+     "sha256": "65f350dc0abdd50e1dc877d0c52b32fba184da20fd0cea311c7a88d68713a941",
+     "includes": [
+      "@sindresorhus/is@0.14.0",
+      "yargs@13.3.2"
+     ],
+     "note": "v1 lockfile; expected set computed with Ruby JSON (scratch oracle), not the parser under test"
+    },
+    {
+     "file": "frontend/package-lock.json",
+     "count": 1438,
+     "sha256": "333053c76eba42fe6c1e931d1ab3c0358d816ffdc6172302f46f26cd78625517",
+     "includes": [
+      "@babel/code-frame@7.10.4",
+      "@babel/code-frame@7.8.3"
+     ],
+     "note": "v1 lockfile with nested versions; Ruby JSON"
+    }
+   ]
+  },
+  {
+   "name": "fastapi-react",
+   "url": "https://github.com/testdrivenio/fastapi-react.git",
+   "ref": "e01168769ad3713454e35a1e2b560d185dc805de",
+   "scope": {
+    "kind": "full"
+   },
+   "routes": [
+    {
+     "note": "backend/app/api.py read in full (5 decorators)",
+     "routes": [
+      "GET /",
+      "GET /todo",
+      "POST /todo",
+      "PUT /todo/{id}",
+      "DELETE /todo/{id}"
+     ]
+    }
+   ],
+   "links": [
+    {
+     "at": "frontend/src/components/Todos.tsx:62",
+     "route": "POST /todo",
+     "note": "fetch(\"http://localhost:8000/todo...\") read in Todos.tsx"
+    },
+    {
+     "at": "frontend/src/components/Todos.tsx:85",
+     "route": "PUT /todo/{id}",
+     "note": "fetch(\"http://localhost:8000/todo...\") read in Todos.tsx"
+    },
+    {
+     "at": "frontend/src/components/Todos.tsx:139",
+     "route": "DELETE /todo/{id}",
+     "note": "fetch(\"http://localhost:8000/todo...\") read in Todos.tsx"
+    },
+    {
+     "at": "frontend/src/components/Todos.tsx:171",
+     "route": "GET /todo",
+     "note": "fetch(\"http://localhost:8000/todo...\") read in Todos.tsx"
+    }
+   ]
+  },
+  {
+   "name": "promptopia",
+   "url": "https://github.com/adrianhajdin/project_next_14_ai_prompt_sharing.git",
+   "ref": "29d79a799e012d842a5881b68e8239ac63696173",
+   "scope": {
+    "kind": "full"
+   },
+   "routes": [
+    {
+     "note": "app/api/**/route.js exports read one by one",
+     "routes": [
+      "GET /api/prompt",
+      "POST /api/prompt/new",
+      "GET /api/prompt/:id",
+      "PATCH /api/prompt/:id",
+      "DELETE /api/prompt/:id",
+      "GET /api/users/:id/posts",
+      "GET /api/auth/:nextauth",
+      "POST /api/auth/:nextauth"
+     ]
+    }
+   ],
+   "links": [
+    {
+     "at": "app/create-prompt/page.jsx:21",
+     "route": "POST /api/prompt/new",
+     "note": "read the fetch call"
+    },
+    {
+     "at": "app/update-prompt/page.jsx:18",
+     "route": "GET /api/prompt/:id",
+     "note": "read the fetch call"
+    },
+    {
+     "at": "app/update-prompt/page.jsx:37",
+     "route": "PATCH /api/prompt/:id",
+     "note": "read the fetch call"
+    },
+    {
+     "at": "app/profile/page.jsx:17",
+     "route": "GET /api/users/:id/posts",
+     "note": "read the fetch call"
+    },
+    {
+     "at": "app/profile/page.jsx:37",
+     "route": "DELETE /api/prompt/:id",
+     "note": "read the fetch call"
+    },
+    {
+     "at": "app/profile/[id]/page.jsx:16",
+     "route": "GET /api/users/:id/posts",
+     "note": "read the fetch call"
+    },
+    {
+     "at": "components/Feed.jsx:30",
+     "route": "GET /api/prompt",
+     "note": "read the fetch call"
+    }
+   ]
+  },
+  {
+   "name": "petclinic",
+   "url": "https://github.com/spring-projects/spring-petclinic.git",
+   "ref": "3be767b4d6ebde5e331302c546d31a3e6884737c",
+   "scope": {
+    "kind": "full"
+   },
+   "routes": [
+    {
+     "note": "src/main/java/org/springframework/samples/petclinic/vet/VetController.java:45,72",
+     "routes": [
+      "GET /vets.html",
+      "GET /vets"
+     ]
+    },
+    {
+     "note": "src/main/java/org/springframework/samples/petclinic/owner/VisitController.java:90,97",
+     "routes": [
+      "GET /owners/{ownerId}/pets/{petId}/visits/new",
+      "POST /owners/{ownerId}/pets/{petId}/visits/new"
+     ]
+    },
+    {
+     "note": "src/main/java/org/springframework/samples/petclinic/owner/OwnerController.java:72-179",
+     "routes": [
+      "GET /owners/new",
+      "POST /owners/new",
+      "GET /owners/find",
+      "GET /owners",
+      "GET /owners/{ownerId}/edit",
+      "POST /owners/{ownerId}/edit",
+      "GET /owners/{ownerId}"
+     ]
+    },
+    {
+     "note": "src/main/java/org/springframework/samples/petclinic/owner/PetController.java:48,100-144 (class prefix /owners/{ownerId})",
+     "routes": [
+      "GET /owners/{ownerId}/pets/new",
+      "POST /owners/{ownerId}/pets/new",
+      "GET /owners/{ownerId}/pets/{petId}/edit",
+      "POST /owners/{ownerId}/pets/{petId}/edit"
+     ]
+    },
+    {
+     "note": "src/main/java/org/springframework/samples/petclinic/system/WelcomeController.java:25, CrashController.java:31",
+     "routes": [
+      "GET /",
+      "GET /oups"
+     ]
+    }
+   ],
+   "labels": [
+    {
+     "rule": "k8s-no-memory-limit",
+     "file": "k8s/db.yml",
+     "line": 44,
+     "verdict": "real",
+     "note": "db.yml read in full: no resources block"
+    },
+    {
+     "rule": "k8s-no-memory-limit",
+     "file": "k8s/petclinic.yml",
+     "line": 32,
+     "verdict": "real",
+     "note": "petclinic.yml read in full: no resources block"
+    },
+    {
+     "rule": "k8s-latest-image",
+     "file": "k8s/petclinic.yml",
+     "line": 33,
+     "verdict": "real",
+     "note": "image: dsyer/petclinic has no tag"
+    },
+    {
+     "rule": "docker-root-user",
+     "file": ".devcontainer/Dockerfile",
+     "line": 3,
+     "verdict": "optional",
+     "note": "devcontainer image, no USER line; development container, a judgement call"
+    },
+    {
+     "rule": "sql-drop",
+     "file": "src/main/resources/db/h2/schema.sql",
+     "line": 1,
+     "verdict": "wrong",
+     "note": "h2 schema.sql is the init script for an empty in-memory database (drop-if-exists then create), not a migration"
+    },
+    {
+     "rule": "sql-drop",
+     "file": "src/main/resources/db/h2/schema.sql",
+     "line": 2,
+     "verdict": "wrong",
+     "note": "h2 schema.sql is the init script for an empty in-memory database (drop-if-exists then create), not a migration"
+    },
+    {
+     "rule": "sql-drop",
+     "file": "src/main/resources/db/h2/schema.sql",
+     "line": 3,
+     "verdict": "wrong",
+     "note": "h2 schema.sql is the init script for an empty in-memory database (drop-if-exists then create), not a migration"
+    },
+    {
+     "rule": "sql-drop",
+     "file": "src/main/resources/db/h2/schema.sql",
+     "line": 4,
+     "verdict": "wrong",
+     "note": "h2 schema.sql is the init script for an empty in-memory database (drop-if-exists then create), not a migration"
+    },
+    {
+     "rule": "sql-drop",
+     "file": "src/main/resources/db/h2/schema.sql",
+     "line": 5,
+     "verdict": "wrong",
+     "note": "h2 schema.sql is the init script for an empty in-memory database (drop-if-exists then create), not a migration"
+    },
+    {
+     "rule": "sql-drop",
+     "file": "src/main/resources/db/h2/schema.sql",
+     "line": 6,
+     "verdict": "wrong",
+     "note": "h2 schema.sql is the init script for an empty in-memory database (drop-if-exists then create), not a migration"
+    },
+    {
+     "rule": "sql-drop",
+     "file": "src/main/resources/db/h2/schema.sql",
+     "line": 7,
+     "verdict": "wrong",
+     "note": "h2 schema.sql is the init script for an empty in-memory database (drop-if-exists then create), not a migration"
+    }
+   ]
+  },
+  {
+   "name": "gin-realworld",
+   "url": "https://github.com/gothinkster/golang-gin-realworld-example-app.git",
+   "ref": "de2be2ab883217c609a22b3872f200d9fad9cfb9",
+   "scope": {
+    "kind": "full"
+   },
+   "routes": [
+    {
+     "note": "hello.go:42-75 groups + users/routers.go:14-40",
+     "routes": [
+      "POST /api/users",
+      "POST /api/users/login",
+      "GET /api/user",
+      "PUT /api/user",
+      "GET /api/profiles/:username",
+      "POST /api/profiles/:username/follow",
+      "DELETE /api/profiles/:username/follow"
+     ]
+    },
+    {
+     "note": "articles/routers.go:14-37 registered on /api/articles and /api/tags (hello.go)",
+     "routes": [
+      "GET /api/articles",
+      "GET /api/articles/:slug",
+      "GET /api/articles/:slug/comments",
+      "GET /api/tags",
+      "GET /api/articles/feed",
+      "POST /api/articles",
+      "PUT /api/articles/:slug",
+      "DELETE /api/articles/:slug",
+      "POST /api/articles/:slug/favorite",
+      "DELETE /api/articles/:slug/favorite",
+      "POST /api/articles/:slug/comments",
+      "DELETE /api/articles/:slug/comments/:id"
+     ]
+    },
+    {
+     "note": "hello.go testAuth group /api/ping",
+     "routes": [
+      "GET /api/ping"
+     ]
+    }
+   ],
+   "labels": [
+    {
+     "rule": "io-in-loop",
+     "file": "articles/models.go",
+     "line": 361,
+     "verdict": "real",
+     "note": "buildTagModels: one db.Create (and on failure one First) per tag in the loop at 355-372",
+     "end": 372
+    },
+    {
+     "rule": "io-in-loop",
+     "file": "articles/serializers.go",
+     "line": 189,
+     "verdict": "outOfScope",
+     "note": "N+1 through calls: serializer.Response() -> ProfileSerializer -> isFollowing() queries per comment (users/models.go:115-123); the rule only reads the loop body",
+     "end": 193
+    },
+    {
+     "rule": "io-in-loop",
+     "file": "articles/models.go",
+     "line": 302,
+     "verdict": "wrong",
+     "note": "makeUniqueSlug retry loop (suffix++ until free), not per item",
+     "end": 309
+    },
+    {
+     "rule": "io-in-loop",
+     "file": "articles/serializers.go",
+     "line": 148,
+     "verdict": "wrong",
+     "note": "favorites are batch-fetched before this loop",
+     "end": 153
+    }
+   ],
+   "lockfiles": [
+    {
+     "file": "go.mod",
+     "count": 38,
+     "sha256": "f19fb917f64ec52022e79885dde4d16a54fec66453266759705dd8dee4f35e4a",
+     "includes": [
+      "github.com/bytedance/sonic@1.11.6",
+      "gorm.io/gorm@1.25.12"
+     ],
+     "note": "require lines read; expected set computed with Ruby"
+    }
+   ]
+  },
+  {
+   "name": "rails-realworld",
+   "url": "https://github.com/gothinkster/rails-realworld-example-app.git",
+   "ref": "a2ae4fff78b3337683cea988c023281dcb5551b9",
+   "scope": {
+    "kind": "full"
+   },
+   "routes": [
+    {
+     "note": "config/routes.rb: resource :user, only show/update (Rails maps update to PATCH and PUT)",
+     "routes": [
+      "GET /api/user",
+      "PATCH /api/user",
+      "PUT /api/user"
+     ]
+    },
+    {
+     "note": "config/routes.rb: resources :profiles param :username + resource :follow",
+     "routes": [
+      "GET /api/profiles/:username",
+      "POST /api/profiles/:profile_username/follow",
+      "DELETE /api/profiles/:profile_username/follow"
+     ]
+    },
+    {
+     "note": "config/routes.rb: resources :articles param :slug except edit/new + get :feed on collection",
+     "routes": [
+      "GET /api/articles",
+      "POST /api/articles",
+      "GET /api/articles/feed",
+      "GET /api/articles/:slug",
+      "PATCH /api/articles/:slug",
+      "PUT /api/articles/:slug",
+      "DELETE /api/articles/:slug"
+     ]
+    },
+    {
+     "note": "config/routes.rb: nested favorite and comments",
+     "routes": [
+      "POST /api/articles/:article_slug/favorite",
+      "DELETE /api/articles/:article_slug/favorite",
+      "GET /api/articles/:article_slug/comments",
+      "POST /api/articles/:article_slug/comments",
+      "DELETE /api/articles/:article_slug/comments/:id"
+     ]
+    },
+    {
+     "note": "config/routes.rb: resources :tags only index",
+     "routes": [
+      "GET /api/tags"
+     ]
+    }
+   ],
+   "optionalRoutes": {
+    "note": "devise_for :users generates these inside the gem; neither counted nor penalised",
+    "routes": [
+     "POST /api/users",
+     "POST /api/users/login",
+     "DELETE /api/users/sign_out",
+     "PATCH /api/users",
+     "PUT /api/users",
+     "DELETE /api/users"
+    ]
+   },
+   "lockfiles": [
+    {
+     "file": "Gemfile.lock",
+     "count": 66,
+     "sha256": "9ad00f0d5a4e32f5d6d8b478757adb72a5814bab2479423b4093763132a3a870",
+     "includes": [
+      "actionmailer@4.2.6",
+      "web-console@2.3.0"
+     ],
+     "note": "expected set from Bundler::LockfileParser"
+    }
+   ]
+  },
+  {
+   "name": "axum-realworld",
+   "url": "https://github.com/launchbadge/realworld-axum-sqlx.git",
+   "ref": "f1b25654773228297e35c292f357d33b7121a101",
+   "scope": {
+    "kind": "full"
+   },
+   "routes": [
+    {
+     "note": "src/http/users.rs:16-18",
+     "routes": [
+      "POST /api/users",
+      "POST /api/users/login",
+      "GET /api/user",
+      "PUT /api/user"
+     ]
+    },
+    {
+     "note": "src/http/profiles.rs:14-18",
+     "routes": [
+      "GET /api/profiles/:username",
+      "POST /api/profiles/:username/follow",
+      "DELETE /api/profiles/:username/follow"
+     ]
+    },
+    {
+     "note": "src/http/articles/mod.rs:20-38",
+     "routes": [
+      "POST /api/articles",
+      "GET /api/articles",
+      "GET /api/articles/feed",
+      "GET /api/articles/:slug",
+      "PUT /api/articles/:slug",
+      "DELETE /api/articles/:slug",
+      "POST /api/articles/:slug/favorite",
+      "DELETE /api/articles/:slug/favorite",
+      "GET /api/tags"
+     ]
+    },
+    {
+     "note": "src/http/articles/comments.rs:15-22",
+     "routes": [
+      "GET /api/articles/:slug/comments",
+      "POST /api/articles/:slug/comments",
+      "DELETE /api/articles/:slug/comments/:comment_id"
+     ]
+    }
+   ],
+   "lockfiles": [
+    {
+     "file": "Cargo.lock",
+     "count": 205,
+     "sha256": "eef180a3730c9a94ec8c9650bd2368319c2d5be35d0b42fba3ddb4a82d8587fa",
+     "includes": [
+      "ahash@0.7.6",
+      "winapi@0.3.9"
+     ],
+     "note": "[[package]] tables with a source; computed with Ruby"
+    }
+   ]
+  },
+  {
+   "name": "flask-examples",
+   "url": "https://github.com/pallets/flask.git",
+   "ref": "49943b5a94413a530761350f04e896f76e8d620e",
+   "scope": {
+    "kind": "full"
+   },
+   "routes": [
+    {
+     "note": "examples/tutorial/flaskr/__init__.py:26, auth.py:16,46-112 (url_prefix /auth), blog.py:16-113",
+     "routes": [
+      "GET /hello",
+      "GET /auth/register",
+      "POST /auth/register",
+      "GET /auth/login",
+      "POST /auth/login",
+      "GET /auth/logout",
+      "GET /",
+      "GET /create",
+      "POST /create",
+      "GET /<int:id>/update",
+      "POST /<int:id>/update",
+      "POST /<int:id>/delete"
+     ]
+    },
+    {
+     "note": "examples/javascript/js_example/views.py:8-15",
+     "routes": [
+      "GET /<any(xhr, jquery, fetch):js>",
+      "POST /add"
+     ]
+    },
+    {
+     "note": "examples/celery/src/task_app/__init__.py and views.py:7-36 (url_prefix /tasks)",
+     "routes": [
+      "GET /tasks/result/<id>",
+      "POST /tasks/add",
+      "POST /tasks/block",
+      "POST /tasks/process"
+     ]
+    }
+   ],
+   "lockfiles": [
+    {
+     "file": "examples/celery/requirements.txt",
+     "count": 21,
+     "sha256": "80da4c8f7e8b1dab9463439839d539e4593abb60540d0aba6d5cb88d0d8f16bd",
+     "includes": [
+      "amqp@5.1.1",
+      "werkzeug@2.3.3"
+     ],
+     "note": "pip-compile output read in full"
+    }
+   ],
+   "labels": [
+    {
+     "rule": "eval-of-dynamic-code",
+     "file": "src/flask/cli.py",
+     "line": 1022,
+     "verdict": "optional",
+     "note": "flask shell runs the PYTHONSTARTUP file on purpose"
+    },
+    {
+     "rule": "eval-of-dynamic-code",
+     "file": "src/flask/config.py",
+     "line": 209,
+     "verdict": "optional",
+     "note": "Config.from_pyfile runs the config file on purpose"
+    }
+   ]
+  },
+  {
+   "name": "voting-app",
+   "url": "https://github.com/dockersamples/example-voting-app.git",
+   "ref": "63e9150ca17af4ed05880d4245e486481f73fcb4",
+   "scope": {
+    "kind": "full"
+   },
+   "labels": [
+    {
+     "rule": "docker-root-user",
+     "file": "result/Dockerfile",
+     "line": 1,
+     "verdict": "real",
+     "note": "voting: Dockerfile read: final stage has no USER"
+    },
+    {
+     "rule": "docker-root-user",
+     "file": "result/tests/Dockerfile",
+     "line": 1,
+     "verdict": "real",
+     "note": "voting: Dockerfile read: final stage has no USER"
+    },
+    {
+     "rule": "docker-root-user",
+     "file": "seed-data/Dockerfile",
+     "line": 1,
+     "verdict": "real",
+     "note": "voting: Dockerfile read: final stage has no USER"
+    },
+    {
+     "rule": "docker-root-user",
+     "file": "vote/Dockerfile",
+     "line": 23,
+     "verdict": "real",
+     "note": "voting: Dockerfile read: final stage has no USER"
+    },
+    {
+     "rule": "docker-root-user",
+     "file": "worker/Dockerfile",
+     "line": 25,
+     "verdict": "real",
+     "note": "voting: Dockerfile read: final stage has no USER"
+    },
+    {
+     "rule": "k8s-no-memory-limit",
+     "file": "k8s-specifications/db-deployment.yaml",
+     "line": 18,
+     "verdict": "real",
+     "note": "manifest read: no resources and no readinessProbe"
+    },
+    {
+     "rule": "k8s-no-readiness",
+     "file": "k8s-specifications/db-deployment.yaml",
+     "line": 18,
+     "verdict": "real",
+     "note": "manifest read: no resources and no readinessProbe"
+    },
+    {
+     "rule": "k8s-no-memory-limit",
+     "file": "k8s-specifications/redis-deployment.yaml",
+     "line": 18,
+     "verdict": "real",
+     "note": "manifest read: no resources and no readinessProbe"
+    },
+    {
+     "rule": "k8s-no-readiness",
+     "file": "k8s-specifications/redis-deployment.yaml",
+     "line": 18,
+     "verdict": "real",
+     "note": "manifest read: no resources and no readinessProbe"
+    },
+    {
+     "rule": "k8s-no-memory-limit",
+     "file": "k8s-specifications/result-deployment.yaml",
+     "line": 18,
+     "verdict": "real",
+     "note": "manifest read: no resources and no readinessProbe"
+    },
+    {
+     "rule": "k8s-no-readiness",
+     "file": "k8s-specifications/result-deployment.yaml",
+     "line": 18,
+     "verdict": "real",
+     "note": "manifest read: no resources and no readinessProbe"
+    },
+    {
+     "rule": "k8s-no-memory-limit",
+     "file": "k8s-specifications/vote-deployment.yaml",
+     "line": 18,
+     "verdict": "real",
+     "note": "manifest read: no resources and no readinessProbe"
+    },
+    {
+     "rule": "k8s-no-readiness",
+     "file": "k8s-specifications/vote-deployment.yaml",
+     "line": 18,
+     "verdict": "real",
+     "note": "manifest read: no resources and no readinessProbe"
+    },
+    {
+     "rule": "k8s-no-memory-limit",
+     "file": "k8s-specifications/worker-deployment.yaml",
+     "line": 18,
+     "verdict": "real",
+     "note": "manifest read: no resources and no readinessProbe"
+    },
+    {
+     "rule": "k8s-no-readiness",
+     "file": "k8s-specifications/worker-deployment.yaml",
+     "line": 18,
+     "verdict": "real",
+     "note": "manifest read: no resources and no readinessProbe"
+    },
+    {
+     "rule": "k8s-latest-image",
+     "file": "k8s-specifications/result-deployment.yaml",
+     "line": 18,
+     "verdict": "real",
+     "note": "image has no tag"
+    },
+    {
+     "rule": "k8s-latest-image",
+     "file": "k8s-specifications/vote-deployment.yaml",
+     "line": 18,
+     "verdict": "real",
+     "note": "image has no tag"
+    },
+    {
+     "rule": "k8s-latest-image",
+     "file": "k8s-specifications/worker-deployment.yaml",
+     "line": 18,
+     "verdict": "real",
+     "note": "image has no tag"
+    }
+   ],
+   "lockfiles": []
+  },
+  {
+   "name": "microservices-demo",
+   "url": "https://github.com/GoogleCloudPlatform/microservices-demo.git",
+   "ref": "097f332bca595d1fa12c1550cf993467bbf5dab3",
+   "scope": {
+    "kind": "full"
+   },
+   "labels": [
+    {
+     "rule": "docker-root-user",
+     "file": "src/adservice/Dockerfile",
+     "line": 31,
+     "verdict": "real",
+     "note": "Dockerfile read: no USER anywhere (only cartservice/src/Dockerfile:45 has one)"
+    },
+    {
+     "rule": "docker-root-user",
+     "file": "src/cartservice/src/Dockerfile.debug",
+     "line": 25,
+     "verdict": "real",
+     "note": "Dockerfile read: no USER anywhere (only cartservice/src/Dockerfile:45 has one)"
+    },
+    {
+     "rule": "docker-root-user",
+     "file": "src/checkoutservice/Dockerfile",
+     "line": 33,
+     "verdict": "real",
+     "note": "Dockerfile read: no USER anywhere (only cartservice/src/Dockerfile:45 has one)"
+    },
+    {
+     "rule": "docker-root-user",
+     "file": "src/currencyservice/Dockerfile",
+     "line": 30,
+     "verdict": "real",
+     "note": "Dockerfile read: no USER anywhere (only cartservice/src/Dockerfile:45 has one)"
+    },
+    {
+     "rule": "docker-root-user",
+     "file": "src/emailservice/Dockerfile",
+     "line": 30,
+     "verdict": "real",
+     "note": "Dockerfile read: no USER anywhere (only cartservice/src/Dockerfile:45 has one)"
+    },
+    {
+     "rule": "docker-root-user",
+     "file": "src/frontend/Dockerfile",
+     "line": 32,
+     "verdict": "real",
+     "note": "Dockerfile read: no USER anywhere (only cartservice/src/Dockerfile:45 has one)"
+    },
+    {
+     "rule": "docker-root-user",
+     "file": "src/loadgenerator/Dockerfile",
+     "line": 30,
+     "verdict": "real",
+     "note": "Dockerfile read: no USER anywhere (only cartservice/src/Dockerfile:45 has one)"
+    },
+    {
+     "rule": "docker-root-user",
+     "file": "src/paymentservice/Dockerfile",
+     "line": 30,
+     "verdict": "real",
+     "note": "Dockerfile read: no USER anywhere (only cartservice/src/Dockerfile:45 has one)"
+    },
+    {
+     "rule": "docker-root-user",
+     "file": "src/productcatalogservice/Dockerfile",
+     "line": 32,
+     "verdict": "real",
+     "note": "Dockerfile read: no USER anywhere (only cartservice/src/Dockerfile:45 has one)"
+    },
+    {
+     "rule": "docker-root-user",
+     "file": "src/recommendationservice/Dockerfile",
+     "line": 30,
+     "verdict": "real",
+     "note": "Dockerfile read: no USER anywhere (only cartservice/src/Dockerfile:45 has one)"
+    },
+    {
+     "rule": "docker-root-user",
+     "file": "src/shippingservice/Dockerfile",
+     "line": 32,
+     "verdict": "real",
+     "note": "Dockerfile read: no USER anywhere (only cartservice/src/Dockerfile:45 has one)"
+    },
+    {
+     "rule": "docker-root-user",
+     "file": "src/shoppingassistantservice/Dockerfile",
+     "line": 27,
+     "verdict": "real",
+     "note": "Dockerfile read: no USER anywhere (only cartservice/src/Dockerfile:45 has one)"
+    },
+    {
+     "rule": "docker-latest-tag",
+     "file": "src/checkoutservice/Dockerfile",
+     "line": 33,
+     "verdict": "real",
+     "note": "FROM gcr.io/distroless/static: no tag, no digest"
+    },
+    {
+     "rule": "docker-latest-tag",
+     "file": "src/frontend/Dockerfile",
+     "line": 32,
+     "verdict": "real",
+     "note": "FROM gcr.io/distroless/static: no tag, no digest"
+    },
+    {
+     "rule": "docker-latest-tag",
+     "file": "src/productcatalogservice/Dockerfile",
+     "line": 32,
+     "verdict": "real",
+     "note": "FROM gcr.io/distroless/static: no tag, no digest"
+    },
+    {
+     "rule": "docker-latest-tag",
+     "file": "src/shippingservice/Dockerfile",
+     "line": 32,
+     "verdict": "real",
+     "note": "FROM gcr.io/distroless/static: no tag, no digest"
+    },
+    {
+     "rule": "k8s-latest-image",
+     "file": "kubernetes-manifests/adservice.yaml",
+     "line": 46,
+     "verdict": "real",
+     "note": "manifest walked with Ruby YAML and spot-read: image has no tag (Skaffold substitutes it at deploy)"
+    },
+    {
+     "rule": "k8s-latest-image",
+     "file": "kubernetes-manifests/cartservice.yaml",
+     "line": 46,
+     "verdict": "real",
+     "note": "manifest walked with Ruby YAML and spot-read: image has no tag (Skaffold substitutes it at deploy)"
+    },
+    {
+     "rule": "k8s-latest-image",
+     "file": "kubernetes-manifests/checkoutservice.yaml",
+     "line": 45,
+     "verdict": "real",
+     "note": "manifest walked with Ruby YAML and spot-read: image has no tag (Skaffold substitutes it at deploy)"
+    },
+    {
+     "rule": "k8s-latest-image",
+     "file": "kubernetes-manifests/currencyservice.yaml",
+     "line": 46,
+     "verdict": "real",
+     "note": "manifest walked with Ruby YAML and spot-read: image has no tag (Skaffold substitutes it at deploy)"
+    },
+    {
+     "rule": "k8s-latest-image",
+     "file": "kubernetes-manifests/emailservice.yaml",
+     "line": 46,
+     "verdict": "real",
+     "note": "manifest walked with Ruby YAML and spot-read: image has no tag (Skaffold substitutes it at deploy)"
+    },
+    {
+     "rule": "k8s-latest-image",
+     "file": "kubernetes-manifests/frontend.yaml",
+     "line": 47,
+     "verdict": "real",
+     "note": "manifest walked with Ruby YAML and spot-read: image has no tag (Skaffold substitutes it at deploy)"
+    },
+    {
+     "rule": "k8s-latest-image",
+     "file": "kubernetes-manifests/loadgenerator.yaml",
+     "line": 87,
+     "verdict": "real",
+     "note": "manifest walked with Ruby YAML and spot-read: image has no tag (Skaffold substitutes it at deploy)"
+    },
+    {
+     "rule": "k8s-latest-image",
+     "file": "kubernetes-manifests/paymentservice.yaml",
+     "line": 46,
+     "verdict": "real",
+     "note": "manifest walked with Ruby YAML and spot-read: image has no tag (Skaffold substitutes it at deploy)"
+    },
+    {
+     "rule": "k8s-latest-image",
+     "file": "kubernetes-manifests/productcatalogservice.yaml",
+     "line": 46,
+     "verdict": "real",
+     "note": "manifest walked with Ruby YAML and spot-read: image has no tag (Skaffold substitutes it at deploy)"
+    },
+    {
+     "rule": "k8s-latest-image",
+     "file": "kubernetes-manifests/recommendationservice.yaml",
+     "line": 46,
+     "verdict": "real",
+     "note": "manifest walked with Ruby YAML and spot-read: image has no tag (Skaffold substitutes it at deploy)"
+    },
+    {
+     "rule": "k8s-latest-image",
+     "file": "kubernetes-manifests/shippingservice.yaml",
+     "line": 45,
+     "verdict": "real",
+     "note": "manifest walked with Ruby YAML and spot-read: image has no tag (Skaffold substitutes it at deploy)"
+    },
+    {
+     "rule": "k8s-no-readiness",
+     "file": "kubernetes-manifests/loadgenerator.yaml",
+     "line": 79,
+     "verdict": "real",
+     "note": "manifest walked with Ruby YAML and spot-read: Deployment container without readinessProbe"
+    },
+    {
+     "rule": "k8s-no-readiness",
+     "file": "kustomize/base/loadgenerator.yaml",
+     "line": 79,
+     "verdict": "real",
+     "note": "manifest walked with Ruby YAML and spot-read: Deployment container without readinessProbe"
+    },
+    {
+     "rule": "k8s-no-readiness",
+     "file": "release/kubernetes-manifests.yaml",
+     "line": 663,
+     "verdict": "real",
+     "note": "manifest walked with Ruby YAML and spot-read: Deployment container without readinessProbe"
+    },
+    {
+     "rule": "k8s-no-memory-limit",
+     "file": "kustomize/components/google-cloud-operations/otel-collector.yaml",
+     "line": 68,
+     "verdict": "real",
+     "note": "manifest walked with Ruby YAML and spot-read: no resources.limits.memory"
+    },
+    {
+     "rule": "k8s-no-readiness",
+     "file": "kustomize/components/google-cloud-operations/otel-collector.yaml",
+     "line": 68,
+     "verdict": "real",
+     "note": "manifest walked with Ruby YAML and spot-read: no readinessProbe"
+    },
+    {
+     "rule": "k8s-no-readiness",
+     "file": "kustomize/components/shopping-assistant/shoppingassistantservice.yaml",
+     "line": 38,
+     "verdict": "real",
+     "note": "manifest walked with Ruby YAML and spot-read: no readinessProbe"
+    },
+    {
+     "rule": "k8s-latest-image",
+     "file": "kustomize/components/shopping-assistant/shoppingassistantservice.yaml",
+     "line": 46,
+     "verdict": "real",
+     "note": "manifest walked with Ruby YAML and spot-read: image has no tag"
+    }
+   ],
+   "lockfiles": [
+    {
+     "file": "src/emailservice/requirements.txt",
+     "count": 35,
+     "sha256": "a84556a649738b35a612fb3e237c8537b7c3ef1e20b8dcaa41cf183ece2cf976",
+     "includes": [
+      "certifi@2026.11.20",
+      "wrapt@2.5.2"
+     ],
+     "note": "pip-compile output; computed with Ruby"
+    }
+   ]
+  },
+  {
+   "name": "umami",
+   "url": "https://github.com/umami-software/umami.git",
+   "ref": "71b7be542490e6b7b342e4cf6873af592fbc1833",
+   "scope": {
+    "kind": "full"
+   },
+   "labels": [
+    {
+     "rule": "sql-rename",
+     "file": "db/clickhouse/migrations/01_edit_keys.sql",
+     "line": 2,
+     "verdict": "real",
+     "note": "RENAME COLUMN on an existing table"
+    },
+    {
+     "rule": "sql-rename",
+     "file": "db/clickhouse/migrations/01_edit_keys.sql",
+     "line": 3,
+     "verdict": "real",
+     "note": "RENAME COLUMN on an existing table"
+    },
+    {
+     "rule": "sql-rename",
+     "file": "db/clickhouse/migrations/01_edit_keys.sql",
+     "line": 4,
+     "verdict": "real",
+     "note": "RENAME COLUMN on an existing table"
+    },
+    {
+     "rule": "sql-rename",
+     "file": "db/clickhouse/migrations/01_edit_keys.sql",
+     "line": 5,
+     "verdict": "real",
+     "note": "RENAME COLUMN on an existing table"
+    },
+    {
+     "rule": "sql-rename",
+     "file": "db/clickhouse/migrations/02_add_visit_id.sql",
+     "line": 82,
+     "verdict": "real",
+     "note": "renames the live website_event table away"
+    },
+    {
+     "rule": "sql-rename",
+     "file": "db/clickhouse/migrations/02_add_visit_id.sql",
+     "line": 83,
+     "verdict": "wrong",
+     "note": "renames website_event_new, created in this file, into place"
+    },
+    {
+     "rule": "sql-rename",
+     "file": "db/clickhouse/migrations/03_session_data.sql",
+     "line": 51,
+     "verdict": "real",
+     "note": "renames the live event_data table away"
+    },
+    {
+     "rule": "sql-rename",
+     "file": "db/clickhouse/migrations/03_session_data.sql",
+     "line": 52,
+     "verdict": "wrong",
+     "note": "renames event_data_new, created in this file, into place"
+    },
+    {
+     "rule": "sql-rename",
+     "file": "db/clickhouse/migrations/05_add_utm_clid.sql",
+     "line": 229,
+     "verdict": "real",
+     "note": "renames an existing table or view away"
+    },
+    {
+     "rule": "sql-rename",
+     "file": "db/clickhouse/migrations/05_add_utm_clid.sql",
+     "line": 232,
+     "verdict": "real",
+     "note": "renames an existing table or view away"
+    },
+    {
+     "rule": "sql-rename",
+     "file": "db/clickhouse/migrations/05_add_utm_clid.sql",
+     "line": 235,
+     "verdict": "real",
+     "note": "renames an existing table or view away"
+    },
+    {
+     "rule": "sql-rename",
+     "file": "db/clickhouse/migrations/05_add_utm_clid.sql",
+     "line": 230,
+     "verdict": "wrong",
+     "note": "renames an object created in this file into place"
+    },
+    {
+     "rule": "sql-rename",
+     "file": "db/clickhouse/migrations/05_add_utm_clid.sql",
+     "line": 233,
+     "verdict": "wrong",
+     "note": "renames an object created in this file into place"
+    },
+    {
+     "rule": "sql-rename",
+     "file": "db/clickhouse/migrations/05_add_utm_clid.sql",
+     "line": 236,
+     "verdict": "wrong",
+     "note": "renames an object created in this file into place"
+    },
+    {
+     "rule": "sql-rename",
+     "file": "db/clickhouse/migrations/08_update_hostname_view.sql",
+     "line": 151,
+     "verdict": "real",
+     "note": "renames the live stats table away"
+    },
+    {
+     "rule": "sql-rename",
+     "file": "db/clickhouse/migrations/08_update_hostname_view.sql",
+     "line": 152,
+     "verdict": "wrong",
+     "note": "renames a table created in this file into place"
+    },
+    {
+     "rule": "sql-drop",
+     "file": "db/clickhouse/migrations/04_add_tag.sql",
+     "line": 6,
+     "verdict": "optional",
+     "note": "drops a ClickHouse materialized view that is rebuilt or retired: a judgement call"
+    },
+    {
+     "rule": "sql-drop",
+     "file": "db/clickhouse/migrations/05_add_utm_clid.sql",
+     "line": 239,
+     "verdict": "optional",
+     "note": "drops a ClickHouse materialized view that is rebuilt or retired: a judgement call"
+    },
+    {
+     "rule": "sql-drop",
+     "file": "db/clickhouse/migrations/06_update_subdivision.sql",
+     "line": 6,
+     "verdict": "optional",
+     "note": "drops a ClickHouse materialized view that is rebuilt or retired: a judgement call"
+    },
+    {
+     "rule": "sql-drop",
+     "file": "db/clickhouse/migrations/07_add_distinct_id.sql",
+     "line": 7,
+     "verdict": "optional",
+     "note": "drops a ClickHouse materialized view that is rebuilt or retired: a judgement call"
+    },
+    {
+     "rule": "sql-drop",
+     "file": "db/clickhouse/migrations/08_update_hostname_view.sql",
+     "line": 155,
+     "verdict": "optional",
+     "note": "drops a ClickHouse materialized view that is rebuilt or retired: a judgement call"
+    },
+    {
+     "rule": "sql-drop",
+     "file": "db/clickhouse/migrations/08_update_hostname_view.sql",
+     "line": 156,
+     "verdict": "optional",
+     "note": "drops a ClickHouse materialized view that is rebuilt or retired: a judgement call"
+    },
+    {
+     "rule": "sql-drop",
+     "file": "db/clickhouse/migrations/09_add_performance.sql",
+     "line": 9,
+     "verdict": "optional",
+     "note": "drops a ClickHouse materialized view that is rebuilt or retired: a judgement call"
+    },
+    {
+     "rule": "sql-drop",
+     "file": "db/clickhouse/migrations/17_drop_revenue_view.sql",
+     "line": 3,
+     "verdict": "optional",
+     "note": "drops a ClickHouse materialized view that is rebuilt or retired: a judgement call"
+    },
+    {
+     "rule": "sql-rename",
+     "file": "db/clickhouse/migrations/06_update_subdivision.sql",
+     "line": 9,
+     "verdict": "real",
+     "note": "RENAME COLUMN on an existing table"
+    },
+    {
+     "rule": "sql-rename",
+     "file": "db/clickhouse/migrations/06_update_subdivision.sql",
+     "line": 10,
+     "verdict": "real",
+     "note": "RENAME COLUMN on an existing table"
+    },
+    {
+     "rule": "sql-drop",
+     "file": "db/clickhouse/migrations/06_update_subdivision.sql",
+     "line": 13,
+     "verdict": "real",
+     "note": "DROP COLUMN subdivision2 on an existing table"
+    },
+    {
+     "rule": "sql-rename",
+     "file": "prisma/migrations/02_report_schema_session_data/migration.sql",
+     "line": 2,
+     "verdict": "real",
+     "note": "RENAME COLUMN on event_data"
+    },
+    {
+     "rule": "sql-rename",
+     "file": "prisma/migrations/02_report_schema_session_data/migration.sql",
+     "line": 3,
+     "verdict": "real",
+     "note": "RENAME COLUMN on event_data"
+    },
+    {
+     "rule": "sql-rename",
+     "file": "prisma/migrations/02_report_schema_session_data/migration.sql",
+     "line": 4,
+     "verdict": "real",
+     "note": "RENAME COLUMN on event_data"
+    },
+    {
+     "rule": "sql-rename",
+     "file": "prisma/migrations/02_report_schema_session_data/migration.sql",
+     "line": 5,
+     "verdict": "real",
+     "note": "RENAME COLUMN on event_data"
+    },
+    {
+     "rule": "sql-rename",
+     "file": "prisma/migrations/02_report_schema_session_data/migration.sql",
+     "line": 6,
+     "verdict": "real",
+     "note": "RENAME COLUMN on event_data"
+    },
+    {
+     "rule": "sql-index-lock",
+     "file": "prisma/migrations/03_metric_performance_index/migration.sql",
+     "line": 2,
+     "verdict": "real",
+     "note": "CREATE INDEX on a table from 01_init, no CONCURRENTLY"
+    },
+    {
+     "rule": "sql-index-lock",
+     "file": "prisma/migrations/03_metric_performance_index/migration.sql",
+     "line": 5,
+     "verdict": "real",
+     "note": "CREATE INDEX on a table from 01_init, no CONCURRENTLY"
+    },
+    {
+     "rule": "sql-index-lock",
+     "file": "prisma/migrations/03_metric_performance_index/migration.sql",
+     "line": 8,
+     "verdict": "real",
+     "note": "CREATE INDEX on a table from 01_init, no CONCURRENTLY"
+    },
+    {
+     "rule": "sql-index-lock",
+     "file": "prisma/migrations/03_metric_performance_index/migration.sql",
+     "line": 11,
+     "verdict": "real",
+     "note": "CREATE INDEX on a table from 01_init, no CONCURRENTLY"
+    },
+    {
+     "rule": "sql-index-lock",
+     "file": "prisma/migrations/03_metric_performance_index/migration.sql",
+     "line": 14,
+     "verdict": "real",
+     "note": "CREATE INDEX on a table from 01_init, no CONCURRENTLY"
+    },
+    {
+     "rule": "sql-index-lock",
+     "file": "prisma/migrations/03_metric_performance_index/migration.sql",
+     "line": 17,
+     "verdict": "real",
+     "note": "CREATE INDEX on a table from 01_init, no CONCURRENTLY"
+    },
+    {
+     "rule": "sql-index-lock",
+     "file": "prisma/migrations/03_metric_performance_index/migration.sql",
+     "line": 20,
+     "verdict": "real",
+     "note": "CREATE INDEX on a table from 01_init, no CONCURRENTLY"
+    },
+    {
+     "rule": "sql-index-lock",
+     "file": "prisma/migrations/03_metric_performance_index/migration.sql",
+     "line": 23,
+     "verdict": "real",
+     "note": "CREATE INDEX on a table from 01_init, no CONCURRENTLY"
+    },
+    {
+     "rule": "sql-index-lock",
+     "file": "prisma/migrations/03_metric_performance_index/migration.sql",
+     "line": 26,
+     "verdict": "real",
+     "note": "CREATE INDEX on a table from 01_init, no CONCURRENTLY"
+    },
+    {
+     "rule": "sql-index-lock",
+     "file": "prisma/migrations/03_metric_performance_index/migration.sql",
+     "line": 29,
+     "verdict": "real",
+     "note": "CREATE INDEX on a table from 01_init, no CONCURRENTLY"
+    },
+    {
+     "rule": "sql-index-lock",
+     "file": "prisma/migrations/03_metric_performance_index/migration.sql",
+     "line": 32,
+     "verdict": "real",
+     "note": "CREATE INDEX on a table from 01_init, no CONCURRENTLY"
+    },
+    {
+     "rule": "sql-index-lock",
+     "file": "prisma/migrations/03_metric_performance_index/migration.sql",
+     "line": 35,
+     "verdict": "real",
+     "note": "CREATE INDEX on a table from 01_init, no CONCURRENTLY"
+    },
+    {
+     "rule": "sql-index-lock",
+     "file": "prisma/migrations/03_metric_performance_index/migration.sql",
+     "line": 38,
+     "verdict": "real",
+     "note": "CREATE INDEX on a table from 01_init, no CONCURRENTLY"
+    },
+    {
+     "rule": "sql-index-lock",
+     "file": "prisma/migrations/03_metric_performance_index/migration.sql",
+     "line": 41,
+     "verdict": "real",
+     "note": "CREATE INDEX on a table from 01_init, no CONCURRENTLY"
+    },
+    {
+     "rule": "sql-index-lock",
+     "file": "prisma/migrations/03_metric_performance_index/migration.sql",
+     "line": 44,
+     "verdict": "real",
+     "note": "CREATE INDEX on a table from 01_init, no CONCURRENTLY"
+    },
+    {
+     "rule": "sql-index-lock",
+     "file": "prisma/migrations/03_metric_performance_index/migration.sql",
+     "line": 47,
+     "verdict": "real",
+     "note": "CREATE INDEX on a table from 01_init, no CONCURRENTLY"
+    },
+    {
+     "rule": "sql-index-lock",
+     "file": "prisma/migrations/03_metric_performance_index/migration.sql",
+     "line": 50,
+     "verdict": "real",
+     "note": "CREATE INDEX on a table from 01_init, no CONCURRENTLY"
+    },
+    {
+     "rule": "sql-drop",
+     "file": "prisma/migrations/04_team_redesign/migration.sql",
+     "line": 23,
+     "verdict": "real",
+     "note": "DROP TABLE team_website"
+    },
+    {
+     "rule": "sql-index-lock",
+     "file": "prisma/migrations/04_team_redesign/migration.sql",
+     "line": 26,
+     "verdict": "real",
+     "note": "index on existing table website"
+    },
+    {
+     "rule": "sql-index-lock",
+     "file": "prisma/migrations/04_team_redesign/migration.sql",
+     "line": 29,
+     "verdict": "real",
+     "note": "index on existing table website"
+    },
+    {
+     "rule": "sql-index-lock",
+     "file": "prisma/migrations/05_add_visit_id/migration.sql",
+     "line": 19,
+     "verdict": "real",
+     "note": "index on existing table website_event"
+    },
+    {
+     "rule": "sql-index-lock",
+     "file": "prisma/migrations/05_add_visit_id/migration.sql",
+     "line": 22,
+     "verdict": "real",
+     "note": "index on existing table website_event"
+    },
+    {
+     "rule": "sql-rename",
+     "file": "prisma/migrations/06_session_data/migration.sql",
+     "line": 5,
+     "verdict": "real",
+     "note": "RENAME COLUMN"
+    },
+    {
+     "rule": "sql-rename",
+     "file": "prisma/migrations/06_session_data/migration.sql",
+     "line": 9,
+     "verdict": "real",
+     "note": "RENAME COLUMN"
+    },
+    {
+     "rule": "sql-drop",
+     "file": "prisma/migrations/06_session_data/migration.sql",
+     "line": 8,
+     "verdict": "real",
+     "note": "DROP COLUMN deleted_at"
+    },
+    {
+     "rule": "sql-index-lock",
+     "file": "prisma/migrations/06_session_data/migration.sql",
+     "line": 12,
+     "verdict": "real",
+     "note": "index on existing table"
+    },
+    {
+     "rule": "sql-index-lock",
+     "file": "prisma/migrations/06_session_data/migration.sql",
+     "line": 15,
+     "verdict": "real",
+     "note": "index on existing table"
+    },
+    {
+     "rule": "sql-index-lock",
+     "file": "prisma/migrations/06_session_data/migration.sql",
+     "line": 18,
+     "verdict": "real",
+     "note": "index on existing table"
+    },
+    {
+     "rule": "sql-index-lock",
+     "file": "prisma/migrations/07_add_tag/migration.sql",
+     "line": 5,
+     "verdict": "real",
+     "note": "index on existing table website_event"
+    },
+    {
+     "rule": "sql-rename",
+     "file": "prisma/migrations/09_update_hostname_region/migration.sql",
+     "line": 16,
+     "verdict": "real",
+     "note": "RENAME COLUMN"
+    },
+    {
+     "rule": "sql-drop",
+     "file": "prisma/migrations/09_update_hostname_region/migration.sql",
+     "line": 17,
+     "verdict": "real",
+     "note": "DROP COLUMN"
+    },
+    {
+     "rule": "sql-drop",
+     "file": "prisma/migrations/09_update_hostname_region/migration.sql",
+     "line": 18,
+     "verdict": "real",
+     "note": "DROP COLUMN"
+    },
+    {
+     "rule": "sql-index-lock",
+     "file": "prisma/migrations/09_update_hostname_region/migration.sql",
+     "line": 21,
+     "verdict": "real",
+     "note": "index on existing table"
+    },
+    {
+     "rule": "sql-index-lock",
+     "file": "prisma/migrations/09_update_hostname_region/migration.sql",
+     "line": 22,
+     "verdict": "real",
+     "note": "index on existing table"
+    },
+    {
+     "rule": "sql-alter-type",
+     "file": "prisma/migrations/12_update_report_parameter/migration.sql",
+     "line": 2,
+     "verdict": "real",
+     "note": "ALTER COLUMN parameters SET DATA TYPE JSONB",
+     "end": 3
+    },
+    {
+     "rule": "sql-alter-type",
+     "file": "prisma/migrations/14_add_link_and_pixel/migration.sql",
+     "line": 2,
+     "verdict": "real",
+     "note": "ALTER COLUMN ... SET DATA TYPE on an existing table"
+    },
+    {
+     "rule": "sql-alter-type",
+     "file": "prisma/migrations/14_add_link_and_pixel/migration.sql",
+     "line": 5,
+     "verdict": "real",
+     "note": "ALTER COLUMN ... SET DATA TYPE on an existing table"
+    },
+    {
+     "rule": "sql-alter-type",
+     "file": "prisma/migrations/14_add_link_and_pixel/migration.sql",
+     "line": 8,
+     "verdict": "real",
+     "note": "ALTER COLUMN ... SET DATA TYPE on an existing table"
+    },
+    {
+     "rule": "sql-drop",
+     "file": "prisma/migrations/15_add_share/migration.sql",
+     "line": 40,
+     "verdict": "real",
+     "note": "DROP COLUMN website.share_id"
+    },
+    {
+     "rule": "sql-drop",
+     "file": "prisma/migrations/19_add_session_replay/migration.sql",
+     "line": 4,
+     "verdict": "real",
+     "note": "DROP COLUMN board.slug"
+    },
+    {
+     "rule": "sql-rename",
+     "file": "prisma/migrations/20_add_heatmap/migration.sql",
+     "line": 1,
+     "verdict": "real",
+     "note": "RENAME COLUMN website.replay_enabled"
+    },
+    {
+     "rule": "sql-index-lock",
+     "file": "prisma/migrations/22_add_2fa/migration.sql",
+     "line": 73,
+     "verdict": "real",
+     "note": "index on session_replay, created by migration 19"
+    },
+    {
+     "rule": "sql-index-lock",
+     "file": "prisma/migrations/23_update_session_data/migration.sql",
+     "line": 15,
+     "verdict": "real",
+     "note": "unique index on existing table session_data",
+     "end": 17
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "src/queries/sql/breakdown/getBreakdown.ts",
+     "line": 55,
+     "verdict": "wrong",
+     "note": "interpolates only server-built clauses and constants (cohortQuery, filterQuery, allowlisted columns); request values are bound as {{name}} parameters"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "src/queries/sql/breakdown/getBreakdown.ts",
+     "line": 111,
+     "verdict": "wrong",
+     "note": "interpolates only server-built clauses and constants (cohortQuery, filterQuery, allowlisted columns); request values are bound as {{name}} parameters"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "src/queries/sql/events/getEventData.ts",
+     "line": 42,
+     "verdict": "wrong",
+     "note": "interpolates only server-built clauses and constants (cohortQuery, filterQuery, allowlisted columns); request values are bound as {{name}} parameters"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "src/queries/sql/events/getEventData.ts",
+     "line": 46,
+     "verdict": "wrong",
+     "note": "interpolates only server-built clauses and constants (cohortQuery, filterQuery, allowlisted columns); request values are bound as {{name}} parameters"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "src/queries/sql/events/getEventData.ts",
+     "line": 108,
+     "verdict": "wrong",
+     "note": "interpolates only server-built clauses and constants (cohortQuery, filterQuery, allowlisted columns); request values are bound as {{name}} parameters"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "src/queries/sql/events/getEventData.ts",
+     "line": 112,
+     "verdict": "wrong",
+     "note": "interpolates only server-built clauses and constants (cohortQuery, filterQuery, allowlisted columns); request values are bound as {{name}} parameters"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "src/queries/sql/events/getEventDataArraySeries.ts",
+     "line": 40,
+     "verdict": "wrong",
+     "note": "interpolates only server-built clauses and constants (cohortQuery, filterQuery, allowlisted columns); request values are bound as {{name}} parameters"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "src/queries/sql/events/getEventDataArraySeries.ts",
+     "line": 85,
+     "verdict": "wrong",
+     "note": "interpolates only server-built clauses and constants (cohortQuery, filterQuery, allowlisted columns); request values are bound as {{name}} parameters"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "src/queries/sql/events/getEventDataDateSeries.ts",
+     "line": 40,
+     "verdict": "wrong",
+     "note": "interpolates only server-built clauses and constants (cohortQuery, filterQuery, allowlisted columns); request values are bound as {{name}} parameters"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "src/queries/sql/events/getEventDataDateSeries.ts",
+     "line": 83,
+     "verdict": "wrong",
+     "note": "interpolates only server-built clauses and constants (cohortQuery, filterQuery, allowlisted columns); request values are bound as {{name}} parameters"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "src/queries/sql/events/getEventDataEvents.ts",
+     "line": 34,
+     "verdict": "wrong",
+     "note": "interpolates only server-built clauses and constants (cohortQuery, filterQuery, allowlisted columns); request values are bound as {{name}} parameters"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "src/queries/sql/events/getEventDataEvents.ts",
+     "line": 58,
+     "verdict": "wrong",
+     "note": "interpolates only server-built clauses and constants (cohortQuery, filterQuery, allowlisted columns); request values are bound as {{name}} parameters"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "src/queries/sql/events/getEventDataEvents.ts",
+     "line": 94,
+     "verdict": "wrong",
+     "note": "interpolates only server-built clauses and constants (cohortQuery, filterQuery, allowlisted columns); request values are bound as {{name}} parameters"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "src/queries/sql/events/getEventDataEvents.ts",
+     "line": 129,
+     "verdict": "wrong",
+     "note": "interpolates only server-built clauses and constants (cohortQuery, filterQuery, allowlisted columns); request values are bound as {{name}} parameters"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "src/queries/sql/events/getEventDataFields.ts",
+     "line": 29,
+     "verdict": "wrong",
+     "note": "interpolates only server-built clauses and constants (cohortQuery, filterQuery, allowlisted columns); request values are bound as {{name}} parameters"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "src/queries/sql/events/getEventDataFields.ts",
+     "line": 63,
+     "verdict": "wrong",
+     "note": "interpolates only server-built clauses and constants (cohortQuery, filterQuery, allowlisted columns); request values are bound as {{name}} parameters"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "src/queries/sql/events/getEventDataNumericSeries.ts",
+     "line": 47,
+     "verdict": "wrong",
+     "note": "interpolates only server-built clauses and constants (cohortQuery, filterQuery, allowlisted columns); request values are bound as {{name}} parameters"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "src/queries/sql/events/getEventDataNumericSeries.ts",
+     "line": 97,
+     "verdict": "wrong",
+     "note": "interpolates only server-built clauses and constants (cohortQuery, filterQuery, allowlisted columns); request values are bound as {{name}} parameters"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "src/queries/sql/events/getEventDataNumericStats.ts",
+     "line": 39,
+     "verdict": "wrong",
+     "note": "interpolates only server-built clauses and constants (cohortQuery, filterQuery, allowlisted columns); request values are bound as {{name}} parameters"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "src/queries/sql/events/getEventDataNumericStats.ts",
+     "line": 83,
+     "verdict": "wrong",
+     "note": "interpolates only server-built clauses and constants (cohortQuery, filterQuery, allowlisted columns); request values are bound as {{name}} parameters"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "src/queries/sql/events/getEventDataProperties.ts",
+     "line": 36,
+     "verdict": "wrong",
+     "note": "interpolates only server-built clauses and constants (cohortQuery, filterQuery, allowlisted columns); request values are bound as {{name}} parameters"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "src/queries/sql/events/getEventDataProperties.ts",
+     "line": 73,
+     "verdict": "wrong",
+     "note": "interpolates only server-built clauses and constants (cohortQuery, filterQuery, allowlisted columns); request values are bound as {{name}} parameters"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "src/queries/sql/events/getEventDataPropertySeries.ts",
+     "line": 40,
+     "verdict": "wrong",
+     "note": "interpolates only server-built clauses and constants (cohortQuery, filterQuery, allowlisted columns); request values are bound as {{name}} parameters"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "src/queries/sql/events/getEventDataPropertySeries.ts",
+     "line": 84,
+     "verdict": "wrong",
+     "note": "interpolates only server-built clauses and constants (cohortQuery, filterQuery, allowlisted columns); request values are bound as {{name}} parameters"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "src/queries/sql/events/getEventDataStats.ts",
+     "line": 28,
+     "verdict": "wrong",
+     "note": "interpolates only server-built clauses and constants (cohortQuery, filterQuery, allowlisted columns); request values are bound as {{name}} parameters"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "src/queries/sql/events/getEventDataStats.ts",
+     "line": 63,
+     "verdict": "wrong",
+     "note": "interpolates only server-built clauses and constants (cohortQuery, filterQuery, allowlisted columns); request values are bound as {{name}} parameters"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "src/queries/sql/events/getEventDataValues.ts",
+     "line": 43,
+     "verdict": "wrong",
+     "note": "interpolates only server-built clauses and constants (cohortQuery, filterQuery, allowlisted columns); request values are bound as {{name}} parameters"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "src/queries/sql/events/getEventDataValues.ts",
+     "line": 72,
+     "verdict": "wrong",
+     "note": "interpolates only server-built clauses and constants (cohortQuery, filterQuery, allowlisted columns); request values are bound as {{name}} parameters"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "src/queries/sql/events/getEventDataValues.ts",
+     "line": 116,
+     "verdict": "wrong",
+     "note": "interpolates only server-built clauses and constants (cohortQuery, filterQuery, allowlisted columns); request values are bound as {{name}} parameters"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "src/queries/sql/events/getEventDataValues.ts",
+     "line": 149,
+     "verdict": "wrong",
+     "note": "interpolates only server-built clauses and constants (cohortQuery, filterQuery, allowlisted columns); request values are bound as {{name}} parameters"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "src/queries/sql/events/getEventExpandedMetrics.ts",
+     "line": 50,
+     "verdict": "wrong",
+     "note": "interpolates only server-built clauses and constants (cohortQuery, filterQuery, allowlisted columns); request values are bound as {{name}} parameters"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "src/queries/sql/events/getEventExpandedMetrics.ts",
+     "line": 100,
+     "verdict": "wrong",
+     "note": "interpolates only server-built clauses and constants (cohortQuery, filterQuery, allowlisted columns); request values are bound as {{name}} parameters"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "src/queries/sql/events/getEventMetrics.ts",
+     "line": 47,
+     "verdict": "wrong",
+     "note": "interpolates only server-built clauses and constants (cohortQuery, filterQuery, allowlisted columns); request values are bound as {{name}} parameters"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "src/queries/sql/events/getEventMetrics.ts",
+     "line": 81,
+     "verdict": "wrong",
+     "note": "interpolates only server-built clauses and constants (cohortQuery, filterQuery, allowlisted columns); request values are bound as {{name}} parameters"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "src/queries/sql/events/getEventStats.ts",
+     "line": 53,
+     "verdict": "wrong",
+     "note": "interpolates only server-built clauses and constants (cohortQuery, filterQuery, allowlisted columns); request values are bound as {{name}} parameters"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "src/queries/sql/events/getWebsiteEventStats.ts",
+     "line": 34,
+     "verdict": "wrong",
+     "note": "interpolates only server-built clauses and constants (cohortQuery, filterQuery, allowlisted columns); request values are bound as {{name}} parameters"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "src/queries/sql/events/getWebsiteEvents.ts",
+     "line": 68,
+     "verdict": "wrong",
+     "note": "interpolates only server-built clauses and constants (cohortQuery, filterQuery, allowlisted columns); request values are bound as {{name}} parameters"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "src/queries/sql/events/getWebsiteEvents.ts",
+     "line": 169,
+     "verdict": "wrong",
+     "note": "interpolates only server-built clauses and constants (cohortQuery, filterQuery, allowlisted columns); request values are bound as {{name}} parameters"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "src/queries/sql/funnels/getFunnel.ts",
+     "line": 633,
+     "verdict": "wrong",
+     "note": "interpolates only server-built clauses and constants (cohortQuery, filterQuery, allowlisted columns); request values are bound as {{name}} parameters"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "src/queries/sql/getChannelExpandedMetrics.ts",
+     "line": 56,
+     "verdict": "wrong",
+     "note": "interpolates only server-built clauses and constants (cohortQuery, filterQuery, allowlisted columns); request values are bound as {{name}} parameters"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "src/queries/sql/getChannelExpandedMetrics.ts",
+     "line": 168,
+     "verdict": "wrong",
+     "note": "interpolates only server-built clauses and constants (cohortQuery, filterQuery, allowlisted columns); request values are bound as {{name}} parameters"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "src/queries/sql/getChannelMetrics.ts",
+     "line": 32,
+     "verdict": "wrong",
+     "note": "interpolates only server-built clauses and constants (cohortQuery, filterQuery, allowlisted columns); request values are bound as {{name}} parameters"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "src/queries/sql/getRealtimeActivity.ts",
+     "line": 25,
+     "verdict": "wrong",
+     "note": "interpolates only server-built clauses and constants (cohortQuery, filterQuery, allowlisted columns); request values are bound as {{name}} parameters"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "src/queries/sql/getRealtimeActivity.ts",
+     "line": 65,
+     "verdict": "wrong",
+     "note": "interpolates only server-built clauses and constants (cohortQuery, filterQuery, allowlisted columns); request values are bound as {{name}} parameters"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "src/queries/sql/getValues.ts",
+     "line": 55,
+     "verdict": "wrong",
+     "note": "interpolates only server-built clauses and constants (cohortQuery, filterQuery, allowlisted columns); request values are bound as {{name}} parameters"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "src/queries/sql/getValues.ts",
+     "line": 71,
+     "verdict": "wrong",
+     "note": "interpolates only server-built clauses and constants (cohortQuery, filterQuery, allowlisted columns); request values are bound as {{name}} parameters"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "src/queries/sql/getValues.ts",
+     "line": 118,
+     "verdict": "wrong",
+     "note": "interpolates only server-built clauses and constants (cohortQuery, filterQuery, allowlisted columns); request values are bound as {{name}} parameters"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "src/queries/sql/getWebsiteListCharts.ts",
+     "line": 84,
+     "verdict": "wrong",
+     "note": "interpolates only server-built clauses and constants (cohortQuery, filterQuery, allowlisted columns); request values are bound as {{name}} parameters"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "src/queries/sql/getWebsiteListCharts.ts",
+     "line": 131,
+     "verdict": "wrong",
+     "note": "interpolates only server-built clauses and constants (cohortQuery, filterQuery, allowlisted columns); request values are bound as {{name}} parameters"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "src/queries/sql/getWebsiteStats.ts",
+     "line": 39,
+     "verdict": "wrong",
+     "note": "interpolates only server-built clauses and constants (cohortQuery, filterQuery, allowlisted columns); request values are bound as {{name}} parameters"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "src/queries/sql/getWeeklyTraffic.ts",
+     "line": 27,
+     "verdict": "wrong",
+     "note": "interpolates only server-built clauses and constants (cohortQuery, filterQuery, allowlisted columns); request values are bound as {{name}} parameters"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "src/queries/sql/goals/getGoal.ts",
+     "line": 245,
+     "verdict": "wrong",
+     "note": "interpolates only server-built clauses and constants (cohortQuery, filterQuery, allowlisted columns); request values are bound as {{name}} parameters"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "src/queries/sql/goals/getGoal.ts",
+     "line": 300,
+     "verdict": "wrong",
+     "note": "interpolates only server-built clauses and constants (cohortQuery, filterQuery, allowlisted columns); request values are bound as {{name}} parameters"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "src/queries/sql/heatmap/getHeatmap.ts",
+     "line": 120,
+     "verdict": "wrong",
+     "note": "interpolates only server-built clauses and constants (cohortQuery, filterQuery, allowlisted columns); request values are bound as {{name}} parameters"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "src/queries/sql/heatmap/getHeatmap.ts",
+     "line": 154,
+     "verdict": "wrong",
+     "note": "interpolates only server-built clauses and constants (cohortQuery, filterQuery, allowlisted columns); request values are bound as {{name}} parameters"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "src/queries/sql/heatmap/getHeatmap.ts",
+     "line": 227,
+     "verdict": "wrong",
+     "note": "interpolates only server-built clauses and constants (cohortQuery, filterQuery, allowlisted columns); request values are bound as {{name}} parameters"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "src/queries/sql/journeys/getJourney.ts",
+     "line": 110,
+     "verdict": "wrong",
+     "note": "interpolates only server-built clauses and constants (cohortQuery, filterQuery, allowlisted columns); request values are bound as {{name}} parameters"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "src/queries/sql/journeys/getJourney.ts",
+     "line": 222,
+     "verdict": "wrong",
+     "note": "interpolates only server-built clauses and constants (cohortQuery, filterQuery, allowlisted columns); request values are bound as {{name}} parameters"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "src/queries/sql/pageviews/getPageviewExpandedMetrics.ts",
+     "line": 96,
+     "verdict": "wrong",
+     "note": "interpolates only server-built clauses and constants (cohortQuery, filterQuery, allowlisted columns); request values are bound as {{name}} parameters"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "src/queries/sql/pageviews/getPageviewExpandedMetrics.ts",
+     "line": 186,
+     "verdict": "wrong",
+     "note": "interpolates only server-built clauses and constants (cohortQuery, filterQuery, allowlisted columns); request values are bound as {{name}} parameters"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "src/queries/sql/pageviews/getPageviewMetrics.ts",
+     "line": 83,
+     "verdict": "wrong",
+     "note": "interpolates only server-built clauses and constants (cohortQuery, filterQuery, allowlisted columns); request values are bound as {{name}} parameters"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "src/queries/sql/pageviews/getPageviewStats.ts",
+     "line": 25,
+     "verdict": "wrong",
+     "note": "interpolates only server-built clauses and constants (cohortQuery, filterQuery, allowlisted columns); request values are bound as {{name}} parameters"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "src/queries/sql/performance/getPerformanceChart.ts",
+     "line": 29,
+     "verdict": "wrong",
+     "note": "interpolates only server-built clauses and constants (cohortQuery, filterQuery, allowlisted columns); request values are bound as {{name}} parameters"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "src/queries/sql/performance/getPerformanceMetrics.ts",
+     "line": 45,
+     "verdict": "wrong",
+     "note": "interpolates only server-built clauses and constants (cohortQuery, filterQuery, allowlisted columns); request values are bound as {{name}} parameters"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "src/queries/sql/performance/getPerformanceStats.ts",
+     "line": 29,
+     "verdict": "wrong",
+     "note": "interpolates only server-built clauses and constants (cohortQuery, filterQuery, allowlisted columns); request values are bound as {{name}} parameters"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "src/queries/sql/replays/getReplayChunks.ts",
+     "line": 60,
+     "verdict": "wrong",
+     "note": "interpolates only server-built clauses and constants (cohortQuery, filterQuery, allowlisted columns); request values are bound as {{name}} parameters"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "src/queries/sql/retention/getRetention.ts",
+     "line": 46,
+     "verdict": "wrong",
+     "note": "interpolates only server-built clauses and constants (cohortQuery, filterQuery, allowlisted columns); request values are bound as {{name}} parameters"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "src/queries/sql/retention/getRetention.ts",
+     "line": 120,
+     "verdict": "wrong",
+     "note": "interpolates only server-built clauses and constants (cohortQuery, filterQuery, allowlisted columns); request values are bound as {{name}} parameters"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "src/queries/sql/revenue/getRevenueChart.ts",
+     "line": 50,
+     "verdict": "wrong",
+     "note": "interpolates only server-built clauses and constants (cohortQuery, filterQuery, allowlisted columns); request values are bound as {{name}} parameters"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "src/queries/sql/revenue/getRevenueMetrics.ts",
+     "line": 82,
+     "verdict": "wrong",
+     "note": "interpolates only server-built clauses and constants (cohortQuery, filterQuery, allowlisted columns); request values are bound as {{name}} parameters"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "src/queries/sql/revenue/getRevenueMetrics.ts",
+     "line": 102,
+     "verdict": "wrong",
+     "note": "interpolates only server-built clauses and constants (cohortQuery, filterQuery, allowlisted columns); request values are bound as {{name}} parameters"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "src/queries/sql/revenue/getRevenueMetrics.ts",
+     "line": 160,
+     "verdict": "wrong",
+     "note": "interpolates only server-built clauses and constants (cohortQuery, filterQuery, allowlisted columns); request values are bound as {{name}} parameters"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "src/queries/sql/revenue/getRevenueMetrics.ts",
+     "line": 176,
+     "verdict": "wrong",
+     "note": "interpolates only server-built clauses and constants (cohortQuery, filterQuery, allowlisted columns); request values are bound as {{name}} parameters"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "src/queries/sql/revenue/getRevenueStats.ts",
+     "line": 41,
+     "verdict": "wrong",
+     "note": "interpolates only server-built clauses and constants (cohortQuery, filterQuery, allowlisted columns); request values are bound as {{name}} parameters"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "src/queries/sql/sessions/getSessionActivity.ts",
+     "line": 22,
+     "verdict": "wrong",
+     "note": "interpolates only server-built clauses and constants (cohortQuery, filterQuery, allowlisted columns); request values are bound as {{name}} parameters"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "src/queries/sql/sessions/getSessionActivity.ts",
+     "line": 56,
+     "verdict": "wrong",
+     "note": "interpolates only server-built clauses and constants (cohortQuery, filterQuery, allowlisted columns); request values are bound as {{name}} parameters"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "src/queries/sql/sessions/getSessionDataActivityStats.ts",
+     "line": 42,
+     "verdict": "wrong",
+     "note": "interpolates only server-built clauses and constants (cohortQuery, filterQuery, allowlisted columns); request values are bound as {{name}} parameters"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "src/queries/sql/sessions/getSessionDataActivityStats.ts",
+     "line": 133,
+     "verdict": "wrong",
+     "note": "interpolates only server-built clauses and constants (cohortQuery, filterQuery, allowlisted columns); request values are bound as {{name}} parameters"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "src/queries/sql/sessions/getSessionDataArraySeries.ts",
+     "line": 42,
+     "verdict": "wrong",
+     "note": "interpolates only server-built clauses and constants (cohortQuery, filterQuery, allowlisted columns); request values are bound as {{name}} parameters"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "src/queries/sql/sessions/getSessionDataArraySeries.ts",
+     "line": 89,
+     "verdict": "wrong",
+     "note": "interpolates only server-built clauses and constants (cohortQuery, filterQuery, allowlisted columns); request values are bound as {{name}} parameters"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "src/queries/sql/sessions/getSessionDataDateSeries.ts",
+     "line": 42,
+     "verdict": "wrong",
+     "note": "interpolates only server-built clauses and constants (cohortQuery, filterQuery, allowlisted columns); request values are bound as {{name}} parameters"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "src/queries/sql/sessions/getSessionDataDateSeries.ts",
+     "line": 87,
+     "verdict": "wrong",
+     "note": "interpolates only server-built clauses and constants (cohortQuery, filterQuery, allowlisted columns); request values are bound as {{name}} parameters"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "src/queries/sql/sessions/getSessionDataNumericSeries.ts",
+     "line": 50,
+     "verdict": "wrong",
+     "note": "interpolates only server-built clauses and constants (cohortQuery, filterQuery, allowlisted columns); request values are bound as {{name}} parameters"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "src/queries/sql/sessions/getSessionDataNumericSeries.ts",
+     "line": 107,
+     "verdict": "wrong",
+     "note": "interpolates only server-built clauses and constants (cohortQuery, filterQuery, allowlisted columns); request values are bound as {{name}} parameters"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "src/queries/sql/sessions/getSessionDataNumericStats.ts",
+     "line": 42,
+     "verdict": "wrong",
+     "note": "interpolates only server-built clauses and constants (cohortQuery, filterQuery, allowlisted columns); request values are bound as {{name}} parameters"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "src/queries/sql/sessions/getSessionDataNumericStats.ts",
+     "line": 93,
+     "verdict": "wrong",
+     "note": "interpolates only server-built clauses and constants (cohortQuery, filterQuery, allowlisted columns); request values are bound as {{name}} parameters"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "src/queries/sql/sessions/getSessionDataProperties.ts",
+     "line": 42,
+     "verdict": "wrong",
+     "note": "interpolates only server-built clauses and constants (cohortQuery, filterQuery, allowlisted columns); request values are bound as {{name}} parameters"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "src/queries/sql/sessions/getSessionDataProperties.ts",
+     "line": 99,
+     "verdict": "wrong",
+     "note": "interpolates only server-built clauses and constants (cohortQuery, filterQuery, allowlisted columns); request values are bound as {{name}} parameters"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "src/queries/sql/sessions/getSessionDataPropertySeries.ts",
+     "line": 42,
+     "verdict": "wrong",
+     "note": "interpolates only server-built clauses and constants (cohortQuery, filterQuery, allowlisted columns); request values are bound as {{name}} parameters"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "src/queries/sql/sessions/getSessionDataPropertySeries.ts",
+     "line": 88,
+     "verdict": "wrong",
+     "note": "interpolates only server-built clauses and constants (cohortQuery, filterQuery, allowlisted columns); request values are bound as {{name}} parameters"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "src/queries/sql/sessions/getSessionDataValues.ts",
+     "line": 30,
+     "verdict": "wrong",
+     "note": "interpolates only server-built clauses and constants (cohortQuery, filterQuery, allowlisted columns); request values are bound as {{name}} parameters"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "src/queries/sql/sessions/getSessionDataValues.ts",
+     "line": 57,
+     "verdict": "wrong",
+     "note": "interpolates only server-built clauses and constants (cohortQuery, filterQuery, allowlisted columns); request values are bound as {{name}} parameters"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "src/queries/sql/sessions/getSessionDataValues.ts",
+     "line": 96,
+     "verdict": "wrong",
+     "note": "interpolates only server-built clauses and constants (cohortQuery, filterQuery, allowlisted columns); request values are bound as {{name}} parameters"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "src/queries/sql/sessions/getSessionDataValues.ts",
+     "line": 121,
+     "verdict": "wrong",
+     "note": "interpolates only server-built clauses and constants (cohortQuery, filterQuery, allowlisted columns); request values are bound as {{name}} parameters"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "src/queries/sql/sessions/getSessionExpandedMetrics.ts",
+     "line": 65,
+     "verdict": "wrong",
+     "note": "interpolates only server-built clauses and constants (cohortQuery, filterQuery, allowlisted columns); request values are bound as {{name}} parameters"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "src/queries/sql/sessions/getSessionExpandedMetrics.ts",
+     "line": 131,
+     "verdict": "wrong",
+     "note": "interpolates only server-built clauses and constants (cohortQuery, filterQuery, allowlisted columns); request values are bound as {{name}} parameters"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "src/queries/sql/sessions/getSessionMetrics.ts",
+     "line": 48,
+     "verdict": "wrong",
+     "note": "interpolates only server-built clauses and constants (cohortQuery, filterQuery, allowlisted columns); request values are bound as {{name}} parameters"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "src/queries/sql/sessions/getSessionStats.ts",
+     "line": 25,
+     "verdict": "wrong",
+     "note": "interpolates only server-built clauses and constants (cohortQuery, filterQuery, allowlisted columns); request values are bound as {{name}} parameters"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "src/queries/sql/sessions/getWebsiteSession.ts",
+     "line": 18,
+     "verdict": "wrong",
+     "note": "interpolates only server-built clauses and constants (cohortQuery, filterQuery, allowlisted columns); request values are bound as {{name}} parameters"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "src/queries/sql/sessions/getWebsiteSession.ts",
+     "line": 80,
+     "verdict": "wrong",
+     "note": "interpolates only server-built clauses and constants (cohortQuery, filterQuery, allowlisted columns); request values are bound as {{name}} parameters"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "src/queries/sql/sessions/getWebsiteSessionStats.ts",
+     "line": 36,
+     "verdict": "wrong",
+     "note": "interpolates only server-built clauses and constants (cohortQuery, filterQuery, allowlisted columns); request values are bound as {{name}} parameters"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "src/queries/sql/utm/getUTM.ts",
+     "line": 38,
+     "verdict": "wrong",
+     "note": "interpolates only server-built clauses and constants (cohortQuery, filterQuery, allowlisted columns); request values are bound as {{name}} parameters"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "src/queries/sql/utm/getUTM.ts",
+     "line": 71,
+     "verdict": "wrong",
+     "note": "interpolates only server-built clauses and constants (cohortQuery, filterQuery, allowlisted columns); request values are bound as {{name}} parameters"
+    },
+    {
+     "rule": "command-built-from-strings",
+     "file": "scripts/bump-components.js",
+     "line": 39,
+     "verdict": "optional",
+     "note": "release script: the version comes from the package registry"
+    }
+   ],
+   "lockfiles": [
+    {
+     "file": "pnpm-lock.yaml",
+     "count": 1148,
+     "sha256": "f5fef29df28decaa9f5dc49e94ed66e11cc33f006091037862d46b73f1914bc8",
+     "includes": [
+      "@adobe/css-tools@4.5.0",
+      "zustand@5.1.0"
+     ],
+     "note": "expected set from Ruby YAML over the packages map"
+    }
+   ]
+  },
+  {
+   "name": "memos-migrations",
+   "url": "https://github.com/usememos/memos.git",
+   "ref": "21881a0fa756efc662bbc7882f74c08ba74d4096",
+   "scope": {
+    "kind": "directory",
+    "path": "store/migration"
+   },
+   "labels": [
+    {
+     "rule": "sql-index-lock",
+     "file": "store/migration/postgres/26.10/00__add_creator_indexes.sql",
+     "line": 1,
+     "verdict": "real",
+     "note": "PostgreSQL index on an existing table"
+    },
+    {
+     "rule": "sql-index-lock",
+     "file": "store/migration/postgres/26.10/00__add_creator_indexes.sql",
+     "line": 2,
+     "verdict": "real",
+     "note": "PostgreSQL index on an existing table"
+    },
+    {
+     "rule": "sql-index-lock",
+     "file": "store/migration/postgres/26.11/00__add_attachment_memo_index.sql",
+     "line": 2,
+     "verdict": "real",
+     "note": "PostgreSQL index on attachment"
+    },
+    {
+     "rule": "sql-index-lock",
+     "file": "store/migration/mysql/26.10/00__add_creator_indexes.sql",
+     "line": 1,
+     "verdict": "wrong",
+     "note": "mysql: CONCURRENTLY does not exist and the PostgreSQL write lock does not apply"
+    },
+    {
+     "rule": "sql-index-lock",
+     "file": "store/migration/mysql/26.10/00__add_creator_indexes.sql",
+     "line": 2,
+     "verdict": "wrong",
+     "note": "mysql: CONCURRENTLY does not exist and the PostgreSQL write lock does not apply"
+    },
+    {
+     "rule": "sql-index-lock",
+     "file": "store/migration/mysql/26.11/00__add_attachment_memo_index.sql",
+     "line": 1,
+     "verdict": "wrong",
+     "note": "mysql: as above"
+    },
+    {
+     "rule": "sql-index-lock",
+     "file": "store/migration/sqlite/26.10/00__add_creator_indexes.sql",
+     "line": 1,
+     "verdict": "wrong",
+     "note": "sqlite: CONCURRENTLY does not exist and the PostgreSQL write lock does not apply"
+    },
+    {
+     "rule": "sql-index-lock",
+     "file": "store/migration/sqlite/26.10/00__add_creator_indexes.sql",
+     "line": 2,
+     "verdict": "wrong",
+     "note": "sqlite: CONCURRENTLY does not exist and the PostgreSQL write lock does not apply"
+    },
+    {
+     "rule": "sql-index-lock",
+     "file": "store/migration/sqlite/26.11/00__add_attachment_memo_index.sql",
+     "line": 2,
+     "verdict": "wrong",
+     "note": "sqlite: as above"
+    }
+   ]
+  },
+  {
+   "name": "memos-docker",
+   "url": "https://github.com/usememos/memos.git",
+   "ref": "21881a0fa756efc662bbc7882f74c08ba74d4096",
+   "scope": {
+    "kind": "directory",
+    "path": "scripts"
+   },
+   "labels": [
+    {
+     "rule": "docker-root-user",
+     "file": "scripts/Dockerfile",
+     "line": 44,
+     "verdict": "wrong",
+     "note": "USER root only to chown the volume: scripts/entrypoint.sh:20 drops to uid 10001 with su-exec"
+    }
+   ],
+   "lockfiles": [
+    {
+     "file": "web/pnpm-lock.yaml",
+     "count": 335,
+     "sha256": "0a26fd06358e8f35cf1e092abd0f04780b0ecde6642452a5fdb4a6a06bfc97cf",
+     "includes": [
+      "@adobe/css-tools@4.5.0",
+      "zustand@5.1.0"
+     ],
+     "note": "Ruby YAML"
+    },
+    {
+     "file": "go.mod",
+     "count": 151,
+     "sha256": "576f6670cf1bd2ad8a8bee715b7ddd528598c370624583c5048d09e66244e7cf",
+     "includes": [
+      "cel.dev/expr@0.25.3",
+      "modernc.org/sqlite@1.63.0"
+     ],
+     "note": "Ruby"
+    }
+   ]
+  },
+  {
+   "name": "memos-api",
+   "url": "https://github.com/usememos/memos.git",
+   "ref": "21881a0fa756efc662bbc7882f74c08ba74d4096",
+   "scope": {
+    "kind": "directory",
+    "path": "server/api"
+   },
+   "labels": [
+    {
+     "rule": "io-in-loop",
+     "file": "server/api/attachment_service.go",
+     "line": 519,
+     "verdict": "real",
+     "note": "GetAttachment once per requested name (loop at 506)"
+    },
+    {
+     "rule": "io-in-loop",
+     "file": "server/api/attachment_service.go",
+     "line": 552,
+     "verdict": "real",
+     "note": "GetMemo once per distinct memo of the attachments"
+    },
+    {
+     "rule": "io-in-loop",
+     "file": "server/api/attachment_service.go",
+     "line": 604,
+     "verdict": "real",
+     "note": "ListAttachments once per creator"
+    },
+    {
+     "rule": "io-in-loop",
+     "file": "server/api/attachment_service_storage.go",
+     "line": 265,
+     "verdict": "real",
+     "note": "storage delete once per attachment"
+    },
+    {
+     "rule": "io-in-loop",
+     "file": "server/api/memo_attachment_service.go",
+     "line": 282,
+     "verdict": "real",
+     "note": "GetAttachment once per requested attachment"
+    },
+    {
+     "rule": "io-in-loop",
+     "file": "server/api/memo_relation_service.go",
+     "line": 75,
+     "verdict": "real",
+     "note": "GetMemo once per relation"
+    },
+    {
+     "rule": "io-in-loop",
+     "file": "server/api/user_service_memo_export.go",
+     "line": 97,
+     "verdict": "optional",
+     "note": "GetSpace per distinct space, cached: bounded by the number of spaces"
+    },
+    {
+     "rule": "io-in-loop",
+     "file": "server/api/user_service_memo_import.go",
+     "line": 637,
+     "verdict": "real",
+     "note": "GetAttachment then DeleteAttachments per attachment",
+     "end": 641
+    },
+    {
+     "rule": "io-in-loop",
+     "file": "server/api/user_service_memo_export.go",
+     "line": 110,
+     "verdict": "wrong",
+     "note": "slices.Chunk loop: one batched query per chunk",
+     "end": 136
+    },
+    {
+     "rule": "io-in-loop",
+     "file": "server/api/user_service_memo_export.go",
+     "line": 153,
+     "verdict": "wrong",
+     "note": "batched by chunk (IDList)"
+    },
+    {
+     "rule": "io-in-loop",
+     "file": "server/api/user_service_memo_export.go",
+     "line": 162,
+     "verdict": "wrong",
+     "note": "batched by chunk (IDList)"
+    },
+    {
+     "rule": "io-in-loop",
+     "file": "server/api/user_service_memo_import.go",
+     "line": 110,
+     "verdict": "wrong",
+     "note": "batched by chunk (UIDList)"
+    }
+   ]
+  },
+  {
+   "name": "memos-postgres",
+   "url": "https://github.com/usememos/memos.git",
+   "ref": "21881a0fa756efc662bbc7882f74c08ba74d4096",
+   "scope": {
+    "kind": "directory",
+    "path": "store/db/postgres"
+   },
+   "labels": [
+    {
+     "rule": "io-in-loop",
+     "file": "store/db/postgres/attachment.go",
+     "line": 314,
+     "verdict": "real",
+     "note": "one DELETE per id in a transaction"
+    },
+    {
+     "rule": "io-in-loop",
+     "file": "store/db/postgres/memo_attachment.go",
+     "line": 100,
+     "verdict": "real",
+     "note": "SELECT, UPDATE per binding",
+     "end": 113
+    },
+    {
+     "rule": "io-in-loop",
+     "file": "store/db/postgres/memo_attachment.go",
+     "line": 118,
+     "verdict": "real",
+     "note": "one DELETE per removed attachment"
+    },
+    {
+     "rule": "io-in-loop",
+     "file": "store/db/postgres/memo_attachment.go",
+     "line": 131,
+     "verdict": "real",
+     "note": "one SELECT per attachment id"
+    },
+    {
+     "rule": "io-in-loop",
+     "file": "store/db/postgres/attachment_delete.go",
+     "line": 42,
+     "verdict": "real",
+     "note": "one DELETE per attachment id"
+    },
+    {
+     "rule": "io-in-loop",
+     "file": "store/db/postgres/attachment_delete.go",
+     "line": 84,
+     "verdict": "real",
+     "note": "one row lock query per attachment"
+    },
+    {
+     "rule": "io-in-loop",
+     "file": "store/db/postgres/memo_delete_policy.go",
+     "line": 80,
+     "verdict": "wrong",
+     "note": "batched: WHERE ... IN per deleteUserBatches batch"
+    },
+    {
+     "rule": "io-in-loop",
+     "file": "store/db/postgres/memo_delete_policy.go",
+     "line": 117,
+     "verdict": "wrong",
+     "note": "batched IN per batch"
+    },
+    {
+     "rule": "io-in-loop",
+     "file": "store/db/postgres/memo_embedding.go",
+     "line": 96,
+     "verdict": "wrong",
+     "note": "chunked delete, 500 ids per statement"
+    },
+    {
+     "rule": "io-in-loop",
+     "file": "store/db/postgres/space_delete.go",
+     "line": 134,
+     "verdict": "wrong",
+     "note": "batched IN per batch"
+    },
+    {
+     "rule": "io-in-loop",
+     "file": "store/db/postgres/user_delete.go",
+     "line": 297,
+     "verdict": "wrong",
+     "note": "batched IN per deleteUserBatches batch"
+    },
+    {
+     "rule": "io-in-loop",
+     "file": "store/db/postgres/user_delete.go",
+     "line": 307,
+     "verdict": "wrong",
+     "note": "batched IN per deleteUserBatches batch"
+    },
+    {
+     "rule": "io-in-loop",
+     "file": "store/db/postgres/user_delete.go",
+     "line": 325,
+     "verdict": "wrong",
+     "note": "batched IN per deleteUserBatches batch"
+    },
+    {
+     "rule": "io-in-loop",
+     "file": "store/db/postgres/user_delete.go",
+     "line": 335,
+     "verdict": "wrong",
+     "note": "batched IN per deleteUserBatches batch"
+    },
+    {
+     "rule": "io-in-loop",
+     "file": "store/db/postgres/user_delete.go",
+     "line": 358,
+     "verdict": "wrong",
+     "note": "batched IN per deleteUserBatches batch"
+    },
+    {
+     "rule": "io-in-loop",
+     "file": "store/db/postgres/user_delete.go",
+     "line": 368,
+     "verdict": "wrong",
+     "note": "batched IN per deleteUserBatches batch"
+    },
+    {
+     "rule": "io-in-loop",
+     "file": "store/db/postgres/memo_attachment.go",
+     "line": 177,
+     "verdict": "real",
+     "note": "one upsert per reference relation"
+    },
+    {
+     "rule": "io-in-loop",
+     "file": "store/db/postgres/space.go",
+     "line": 597,
+     "verdict": "real",
+     "note": "one status lock query per user id"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "store/db/postgres/attachment_delete.go",
+     "line": 84,
+     "verdict": "wrong",
+     "note": "concatenates only placeholder helpers ($1, IN (...)) and fixed column assignments; values are passed as bound args"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "store/db/postgres/auth_config.go",
+     "line": 26,
+     "verdict": "wrong",
+     "note": "concatenates only placeholder helpers ($1, IN (...)) and fixed column assignments; values are passed as bound args"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "store/db/postgres/auth_config.go",
+     "line": 34,
+     "verdict": "wrong",
+     "note": "concatenates only placeholder helpers ($1, IN (...)) and fixed column assignments; values are passed as bound args"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "store/db/postgres/auth_config.go",
+     "line": 60,
+     "verdict": "wrong",
+     "note": "concatenates only placeholder helpers ($1, IN (...)) and fixed column assignments; values are passed as bound args"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "store/db/postgres/auth_config.go",
+     "line": 62,
+     "verdict": "wrong",
+     "note": "concatenates only placeholder helpers ($1, IN (...)) and fixed column assignments; values are passed as bound args"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "store/db/postgres/idp.go",
+     "line": 51,
+     "verdict": "wrong",
+     "note": "concatenates only placeholder helpers ($1, IN (...)) and fixed column assignments; values are passed as bound args"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "store/db/postgres/memo.go",
+     "line": 97,
+     "verdict": "wrong",
+     "note": "concatenates only placeholder helpers ($1, IN (...)) and fixed column assignments; values are passed as bound args"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "store/db/postgres/memo.go",
+     "line": 374,
+     "verdict": "wrong",
+     "note": "concatenates only placeholder helpers ($1, IN (...)) and fixed column assignments; values are passed as bound args"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "store/db/postgres/memo.go",
+     "line": 377,
+     "verdict": "wrong",
+     "note": "concatenates only placeholder helpers ($1, IN (...)) and fixed column assignments; values are passed as bound args"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "store/db/postgres/memo.go",
+     "line": 397,
+     "verdict": "wrong",
+     "note": "concatenates only placeholder helpers ($1, IN (...)) and fixed column assignments; values are passed as bound args"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "store/db/postgres/memo_attachment.go",
+     "line": 75,
+     "verdict": "wrong",
+     "note": "concatenates only placeholder helpers ($1, IN (...)) and fixed column assignments; values are passed as bound args"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "store/db/postgres/memo_attachment.go",
+     "line": 100,
+     "verdict": "wrong",
+     "note": "concatenates only placeholder helpers ($1, IN (...)) and fixed column assignments; values are passed as bound args"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "store/db/postgres/memo_attachment.go",
+     "line": 113,
+     "verdict": "wrong",
+     "note": "concatenates only placeholder helpers ($1, IN (...)) and fixed column assignments; values are passed as bound args"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "store/db/postgres/memo_attachment.go",
+     "line": 118,
+     "verdict": "wrong",
+     "note": "concatenates only placeholder helpers ($1, IN (...)) and fixed column assignments; values are passed as bound args"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "store/db/postgres/memo_attachment.go",
+     "line": 131,
+     "verdict": "wrong",
+     "note": "concatenates only placeholder helpers ($1, IN (...)) and fixed column assignments; values are passed as bound args"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "store/db/postgres/memo_attachment.go",
+     "line": 162,
+     "verdict": "wrong",
+     "note": "concatenates only placeholder helpers ($1, IN (...)) and fixed column assignments; values are passed as bound args"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "store/db/postgres/memo_attachment.go",
+     "line": 170,
+     "verdict": "wrong",
+     "note": "concatenates only placeholder helpers ($1, IN (...)) and fixed column assignments; values are passed as bound args"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "store/db/postgres/memo_attachment.go",
+     "line": 177,
+     "verdict": "wrong",
+     "note": "concatenates only placeholder helpers ($1, IN (...)) and fixed column assignments; values are passed as bound args"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "store/db/postgres/memo_attachment.go",
+     "line": 242,
+     "verdict": "wrong",
+     "note": "concatenates only placeholder helpers ($1, IN (...)) and fixed column assignments; values are passed as bound args"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "store/db/postgres/memo_comment.go",
+     "line": 36,
+     "verdict": "wrong",
+     "note": "concatenates only placeholder helpers ($1, IN (...)) and fixed column assignments; values are passed as bound args"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "store/db/postgres/memo_comment.go",
+     "line": 45,
+     "verdict": "wrong",
+     "note": "concatenates only placeholder helpers ($1, IN (...)) and fixed column assignments; values are passed as bound args"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "store/db/postgres/memo_delete_policy.go",
+     "line": 28,
+     "verdict": "wrong",
+     "note": "concatenates only placeholder helpers ($1, IN (...)) and fixed column assignments; values are passed as bound args"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "store/db/postgres/memo_delete_policy.go",
+     "line": 80,
+     "verdict": "wrong",
+     "note": "concatenates only placeholder helpers ($1, IN (...)) and fixed column assignments; values are passed as bound args"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "store/db/postgres/memo_delete_policy.go",
+     "line": 117,
+     "verdict": "wrong",
+     "note": "concatenates only placeholder helpers ($1, IN (...)) and fixed column assignments; values are passed as bound args"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "store/db/postgres/memo_embedding.go",
+     "line": 96,
+     "verdict": "wrong",
+     "note": "concatenates only placeholder helpers ($1, IN (...)) and fixed column assignments; values are passed as bound args"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "store/db/postgres/memo_embedding.go",
+     "line": 116,
+     "verdict": "wrong",
+     "note": "concatenates only placeholder helpers ($1, IN (...)) and fixed column assignments; values are passed as bound args"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "store/db/postgres/memo_policy.go",
+     "line": 16,
+     "verdict": "wrong",
+     "note": "concatenates only placeholder helpers ($1, IN (...)) and fixed column assignments; values are passed as bound args"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "store/db/postgres/memo_policy.go",
+     "line": 52,
+     "verdict": "wrong",
+     "note": "concatenates only placeholder helpers ($1, IN (...)) and fixed column assignments; values are passed as bound args"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "store/db/postgres/memo_policy.go",
+     "line": 73,
+     "verdict": "wrong",
+     "note": "concatenates only placeholder helpers ($1, IN (...)) and fixed column assignments; values are passed as bound args"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "store/db/postgres/memo_policy.go",
+     "line": 120,
+     "verdict": "wrong",
+     "note": "concatenates only placeholder helpers ($1, IN (...)) and fixed column assignments; values are passed as bound args"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "store/db/postgres/memo_relation_policy.go",
+     "line": 66,
+     "verdict": "wrong",
+     "note": "concatenates only placeholder helpers ($1, IN (...)) and fixed column assignments; values are passed as bound args"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "store/db/postgres/memo_share.go",
+     "line": 73,
+     "verdict": "wrong",
+     "note": "concatenates only placeholder helpers ($1, IN (...)) and fixed column assignments; values are passed as bound args"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "store/db/postgres/memo_share.go",
+     "line": 130,
+     "verdict": "wrong",
+     "note": "concatenates only placeholder helpers ($1, IN (...)) and fixed column assignments; values are passed as bound args"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "store/db/postgres/memo_share.go",
+     "line": 171,
+     "verdict": "wrong",
+     "note": "concatenates only placeholder helpers ($1, IN (...)) and fixed column assignments; values are passed as bound args"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "store/db/postgres/memo_share.go",
+     "line": 183,
+     "verdict": "wrong",
+     "note": "concatenates only placeholder helpers ($1, IN (...)) and fixed column assignments; values are passed as bound args"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "store/db/postgres/reaction.go",
+     "line": 40,
+     "verdict": "wrong",
+     "note": "concatenates only placeholder helpers ($1, IN (...)) and fixed column assignments; values are passed as bound args"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "store/db/postgres/reaction.go",
+     "line": 82,
+     "verdict": "wrong",
+     "note": "concatenates only placeholder helpers ($1, IN (...)) and fixed column assignments; values are passed as bound args"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "store/db/postgres/reaction.go",
+     "line": 149,
+     "verdict": "wrong",
+     "note": "concatenates only placeholder helpers ($1, IN (...)) and fixed column assignments; values are passed as bound args"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "store/db/postgres/space.go",
+     "line": 132,
+     "verdict": "wrong",
+     "note": "concatenates only placeholder helpers ($1, IN (...)) and fixed column assignments; values are passed as bound args"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "store/db/postgres/space.go",
+     "line": 154,
+     "verdict": "wrong",
+     "note": "concatenates only placeholder helpers ($1, IN (...)) and fixed column assignments; values are passed as bound args"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "store/db/postgres/space.go",
+     "line": 216,
+     "verdict": "wrong",
+     "note": "concatenates only placeholder helpers ($1, IN (...)) and fixed column assignments; values are passed as bound args"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "store/db/postgres/space.go",
+     "line": 244,
+     "verdict": "wrong",
+     "note": "concatenates only placeholder helpers ($1, IN (...)) and fixed column assignments; values are passed as bound args"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "store/db/postgres/space.go",
+     "line": 447,
+     "verdict": "wrong",
+     "note": "concatenates only placeholder helpers ($1, IN (...)) and fixed column assignments; values are passed as bound args"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "store/db/postgres/space.go",
+     "line": 513,
+     "verdict": "wrong",
+     "note": "concatenates only placeholder helpers ($1, IN (...)) and fixed column assignments; values are passed as bound args"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "store/db/postgres/space.go",
+     "line": 535,
+     "verdict": "wrong",
+     "note": "concatenates only placeholder helpers ($1, IN (...)) and fixed column assignments; values are passed as bound args"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "store/db/postgres/space.go",
+     "line": 551,
+     "verdict": "wrong",
+     "note": "concatenates only placeholder helpers ($1, IN (...)) and fixed column assignments; values are passed as bound args"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "store/db/postgres/space.go",
+     "line": 573,
+     "verdict": "wrong",
+     "note": "concatenates only placeholder helpers ($1, IN (...)) and fixed column assignments; values are passed as bound args"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "store/db/postgres/space.go",
+     "line": 597,
+     "verdict": "wrong",
+     "note": "concatenates only placeholder helpers ($1, IN (...)) and fixed column assignments; values are passed as bound args"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "store/db/postgres/space_delete.go",
+     "line": 52,
+     "verdict": "wrong",
+     "note": "concatenates only placeholder helpers ($1, IN (...)) and fixed column assignments; values are passed as bound args"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "store/db/postgres/space_delete.go",
+     "line": 134,
+     "verdict": "wrong",
+     "note": "concatenates only placeholder helpers ($1, IN (...)) and fixed column assignments; values are passed as bound args"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "store/db/postgres/user.go",
+     "line": 121,
+     "verdict": "wrong",
+     "note": "concatenates only placeholder helpers ($1, IN (...)) and fixed column assignments; values are passed as bound args"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "store/db/postgres/user.go",
+     "line": 156,
+     "verdict": "wrong",
+     "note": "concatenates only placeholder helpers ($1, IN (...)) and fixed column assignments; values are passed as bound args"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "store/db/postgres/user.go",
+     "line": 164,
+     "verdict": "wrong",
+     "note": "concatenates only placeholder helpers ($1, IN (...)) and fixed column assignments; values are passed as bound args"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "store/db/postgres/user_delete.go",
+     "line": 38,
+     "verdict": "wrong",
+     "note": "concatenates only placeholder helpers ($1, IN (...)) and fixed column assignments; values are passed as bound args"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "store/db/postgres/user_delete.go",
+     "line": 148,
+     "verdict": "wrong",
+     "note": "concatenates only placeholder helpers ($1, IN (...)) and fixed column assignments; values are passed as bound args"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "store/db/postgres/user_delete.go",
+     "line": 269,
+     "verdict": "wrong",
+     "note": "concatenates only placeholder helpers ($1, IN (...)) and fixed column assignments; values are passed as bound args"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "store/db/postgres/user_delete.go",
+     "line": 297,
+     "verdict": "wrong",
+     "note": "concatenates only placeholder helpers ($1, IN (...)) and fixed column assignments; values are passed as bound args"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "store/db/postgres/user_delete.go",
+     "line": 307,
+     "verdict": "wrong",
+     "note": "concatenates only placeholder helpers ($1, IN (...)) and fixed column assignments; values are passed as bound args"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "store/db/postgres/user_delete.go",
+     "line": 315,
+     "verdict": "wrong",
+     "note": "concatenates only placeholder helpers ($1, IN (...)) and fixed column assignments; values are passed as bound args"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "store/db/postgres/user_delete.go",
+     "line": 320,
+     "verdict": "wrong",
+     "note": "concatenates only placeholder helpers ($1, IN (...)) and fixed column assignments; values are passed as bound args"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "store/db/postgres/user_delete.go",
+     "line": 325,
+     "verdict": "wrong",
+     "note": "concatenates only placeholder helpers ($1, IN (...)) and fixed column assignments; values are passed as bound args"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "store/db/postgres/user_delete.go",
+     "line": 335,
+     "verdict": "wrong",
+     "note": "concatenates only placeholder helpers ($1, IN (...)) and fixed column assignments; values are passed as bound args"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "store/db/postgres/user_delete.go",
+     "line": 343,
+     "verdict": "wrong",
+     "note": "concatenates only placeholder helpers ($1, IN (...)) and fixed column assignments; values are passed as bound args"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "store/db/postgres/user_delete.go",
+     "line": 348,
+     "verdict": "wrong",
+     "note": "concatenates only placeholder helpers ($1, IN (...)) and fixed column assignments; values are passed as bound args"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "store/db/postgres/user_delete.go",
+     "line": 368,
+     "verdict": "wrong",
+     "note": "concatenates only placeholder helpers ($1, IN (...)) and fixed column assignments; values are passed as bound args"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "store/db/postgres/user_delete.go",
+     "line": 376,
+     "verdict": "wrong",
+     "note": "concatenates only placeholder helpers ($1, IN (...)) and fixed column assignments; values are passed as bound args"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "store/db/postgres/user_identity.go",
+     "line": 113,
+     "verdict": "wrong",
+     "note": "concatenates only placeholder helpers ($1, IN (...)) and fixed column assignments; values are passed as bound args"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "store/db/postgres/user_identity.go",
+     "line": 175,
+     "verdict": "wrong",
+     "note": "concatenates only placeholder helpers ($1, IN (...)) and fixed column assignments; values are passed as bound args"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "store/db/postgres/user_setting.go",
+     "line": 81,
+     "verdict": "wrong",
+     "note": "concatenates only placeholder helpers ($1, IN (...)) and fixed column assignments; values are passed as bound args"
+    }
+   ]
+  },
+  {
+   "name": "memos-s3",
+   "url": "https://github.com/usememos/memos.git",
+   "ref": "21881a0fa756efc662bbc7882f74c08ba74d4096",
+   "scope": {
+    "kind": "directory",
+    "path": "provider/storage"
+   },
+   "labels": [
+    {
+     "rule": "tls-verification-off",
+     "file": "provider/storage/s3/s3.go",
+     "line": 68,
+     "verdict": "real",
+     "note": "InsecureSkipVerify: true (opt-in for self-signed endpoints, but verification is off)"
+    }
+   ]
+  },
+  {
+   "name": "dvna",
+   "url": "https://github.com/appsecco/dvna.git",
+   "ref": "9ba473add536f66ac9007966acb2a775dd31277a",
+   "scope": {
+    "kind": "full"
+   },
+   "labels": [
+    {
+     "rule": "sql-built-from-strings",
+     "file": "core/appHandler.js",
+     "line": 11,
+     "verdict": "outOfScope",
+     "note": "SQL built at line 10, run at line 11: the rule only reports strings built at the call"
+    },
+    {
+     "rule": "command-built-from-strings",
+     "file": "core/appHandler.js",
+     "line": 39,
+     "verdict": "real",
+     "note": "exec('ping -c 2 ' + req.body.address)"
+    },
+    {
+     "rule": "eval-of-dynamic-code",
+     "file": "core/appHandler.js",
+     "line": 197,
+     "verdict": "outOfScope",
+     "note": "mathjs.eval of request input: a library evaluator, not eval/Function"
+    },
+    {
+     "rule": "io-in-loop",
+     "file": "core/appHandler.js",
+     "line": 225,
+     "verdict": "real",
+     "note": "newProduct.save() once per uploaded product (loop 219-226)"
+    },
+    {
+     "rule": "io-in-loop",
+     "file": "core/appHandler.js",
+     "line": 242,
+     "verdict": "real",
+     "note": "newProduct.save() once per uploaded product (loop 236-243)"
+    },
+    {
+     "rule": "docker-root-user",
+     "file": "Dockerfile",
+     "line": 3,
+     "verdict": "real",
+     "note": "Dockerfile read: no USER"
+    },
+    {
+     "rule": "docker-root-user",
+     "file": "Dockerfile-dev",
+     "line": 3,
+     "verdict": "optional",
+     "note": "development image"
+    }
+   ]
+  },
+  {
+   "name": "nodegoat",
+   "url": "https://github.com/OWASP/NodeGoat.git",
+   "ref": "c5cb68a7084e4ae7dcc60e6a98768720a81841e8",
+   "scope": {
+    "kind": "full"
+   },
+   "labels": [
+    {
+     "rule": "eval-of-dynamic-code",
+     "file": "app/routes/contributions.js",
+     "line": 32,
+     "verdict": "real",
+     "note": "eval(req.body.*)"
+    },
+    {
+     "rule": "eval-of-dynamic-code",
+     "file": "app/routes/contributions.js",
+     "line": 33,
+     "verdict": "real",
+     "note": "eval(req.body.*)"
+    },
+    {
+     "rule": "eval-of-dynamic-code",
+     "file": "app/routes/contributions.js",
+     "line": 34,
+     "verdict": "real",
+     "note": "eval(req.body.*)"
+    },
+    {
+     "rule": "io-in-loop",
+     "file": "app/data/allocations-dao.js",
+     "line": 94,
+     "verdict": "real",
+     "note": "userDAO.getUserById once per allocation (loop 93-105)"
+    },
+    {
+     "rule": "command-built-from-strings",
+     "file": "Gruntfile.js",
+     "line": 165,
+     "verdict": "optional",
+     "note": "build script; NODE_ENV/CLI argument concatenated into a shell command",
+     "end": 167
+    },
+    {
+     "rule": "io-in-loop",
+     "file": "artifacts/db-reset.js",
+     "line": 112,
+     "verdict": "wrong",
+     "note": "loop only pushes to an array; insertMany runs once after it",
+     "end": 122
+    }
+   ],
+   "lockfiles": [
+    {
+     "file": "package-lock.json",
+     "count": 1091,
+     "sha256": "ec1b2cef9cdde123c6ef502fd41d06269fa32d047f58b071ab751b23d0997c09",
+     "includes": [
+      "@cypress/listr-verbose-renderer@0.4.1",
+      "zaproxy@0.2.0"
+     ],
+     "note": "v2 lockfile; Ruby JSON"
+    }
+   ]
+  },
+  {
+   "name": "vulnerable-flask",
+   "url": "https://github.com/we45/Vulnerable-Flask-App.git",
+   "ref": "b6a4f97afd466e83e1f60781494252dec1c37039",
+   "scope": {
+    "kind": "full"
+   },
+   "labels": [
+    {
+     "rule": "tls-verification-off",
+     "file": "app/app.py",
+     "line": 97,
+     "verdict": "wrong",
+     "note": "jwt.decode(token, verify=False) skips a token signature check; no TLS is involved"
+    },
+    {
+     "rule": "hard-coded-secret",
+     "file": "app/app.py",
+     "line": 28,
+     "verdict": "real",
+     "note": "app.secret_key is a literal session key (contains a space)"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "app/app.py",
+     "line": 265,
+     "verdict": "outOfScope",
+     "note": "query built at 262, executed at 265"
+    },
+    {
+     "rule": "docker-root-user",
+     "file": "Dockerfile",
+     "line": 1,
+     "verdict": "real",
+     "note": "Dockerfile read: no USER"
+    }
+   ],
+   "lockfiles": [
+    {
+     "file": "app/requirements.txt",
+     "count": 28,
+     "sha256": "a7cfb30faeef2b145950e933af90be0120fd26d3ad4b7b7be52b17ca8404d66e",
+     "includes": [
+      "Faker@0.7.17",
+      "urllib3@1.21.1"
+     ],
+     "note": "all == pins, read"
+    }
+   ]
+  },
+  {
+   "name": "dsvw",
+   "url": "https://github.com/stamparm/DSVW.git",
+   "ref": "9ca3c9acf3defa0a6148d40e5f5cebeb5dcbb908",
+   "scope": {
+    "kind": "full"
+   },
+   "labels": [
+    {
+     "rule": "sql-built-from-strings",
+     "file": "dsvw.py",
+     "line": 22,
+     "verdict": "real",
+     "note": "\"... WHERE id=\" + params[\"id\"]"
+    },
+    {
+     "rule": "command-built-from-strings",
+     "file": "dsvw.py",
+     "line": 31,
+     "verdict": "real",
+     "note": "subprocess.run(\"nslookup \" + domain, shell=True)"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "dsvw.py",
+     "line": 42,
+     "verdict": "real",
+     "note": "INSERT ... '%s' % (params...)"
+    },
+    {
+     "rule": "eval-of-dynamic-code",
+     "file": "dsvw.py",
+     "line": 49,
+     "verdict": "real",
+     "note": "exec(program, envs) of fetched code"
+    },
+    {
+     "rule": "sql-built-from-strings",
+     "file": "dsvw.py",
+     "line": 61,
+     "verdict": "real",
+     "note": "login query concatenated from params"
+    }
+   ]
+  },
+  {
+   "name": "fastapi-realworld",
+   "url": "https://github.com/nsidnev/fastapi-realworld-example-app.git",
+   "ref": "029eb7781c60d5f563ee8990a0cbfb79b244538c",
+   "scope": {
+    "kind": "full"
+   },
+   "labels": [
+    {
+     "rule": "io-in-loop",
+     "file": "app/db/repositories/articles.py",
+     "line": 205,
+     "verdict": "outOfScope",
+     "note": "N+1 through a method call (_get_article_from_db_record queries per row); the rule only reads the loop body",
+     "end": 212
+    },
+    {
+     "rule": "io-in-loop",
+     "file": "app/db/repositories/articles.py",
+     "line": 228,
+     "verdict": "outOfScope",
+     "note": "same, feed query",
+     "end": 235
+    },
+    {
+     "rule": "io-in-loop",
+     "file": "app/db/repositories/comments.py",
+     "line": 53,
+     "verdict": "outOfScope",
+     "note": "same, _get_comment_from_db_record",
+     "end": 59
+    },
+    {
+     "rule": "docker-root-user",
+     "file": "Dockerfile",
+     "line": 1,
+     "verdict": "real",
+     "note": "Dockerfile read: no USER"
+    }
+   ],
+   "lockfiles": [
+    {
+     "file": "poetry.lock",
+     "count": 99,
+     "sha256": "c63850c69e6ea8d7934e6854b7298747315886bff5de8854d227af11e9bf3cec",
+     "includes": [
+      "aiosql@6.2",
+      "win32-setctime@1.1.0"
+     ],
+     "note": "[[package]] tables; Ruby"
+    }
+   ]
+  },
+  {
+   "name": "express-realworld",
+   "url": "https://github.com/gothinkster/node-express-realworld-example-app.git",
+   "ref": "30b68e1e881462b2f4164ea09ab4c4f5699c7b0b",
+   "scope": {
+    "kind": "full"
+   },
+   "labels": [
+    {
+     "rule": "docker-root-user",
+     "file": "Dockerfile",
+     "line": 7,
+     "verdict": "real",
+     "note": "Dockerfile read: no USER"
+    },
+    {
+     "rule": "sql-drop",
+     "file": "src/prisma/migrations/20211001143221_implicit_tags/migration.sql",
+     "line": 15,
+     "verdict": "real",
+     "note": "DROP TABLE \"ArticleTags\""
+    },
+    {
+     "rule": "sql-index-lock",
+     "file": "src/prisma/migrations/20211001143221_implicit_tags/migration.sql",
+     "line": 30,
+     "verdict": "real",
+     "note": "unique index on the existing \"Tag\" table"
+    }
+   ]
+  }
+ ],
+ "contracts": [
+  {
+   "name": "angular+express",
+   "frontend": {
+    "url": "https://github.com/gothinkster/angular-realworld-example-app.git",
+    "ref": "a7a19c511b0b25aab1d929a4c0fe6ba55aaeff5c"
+   },
+   "backend": {
+    "url": "https://github.com/gothinkster/node-express-realworld-example-app.git",
+    "ref": "30b68e1e881462b2f4164ea09ab4c4f5699c7b0b"
+   },
+   "calls": [
+    {
+     "at": "src/app/features/article/services/articles.service.ts:21",
+     "call": "GET /articles",
+     "verdict": "ok",
+     "note": "read the call and the backend router: the route exists with this method"
+    },
+    {
+     "at": "src/app/features/article/services/articles.service.ts:28",
+     "call": "GET /articles/:param",
+     "verdict": "ok",
+     "note": "read the call and the backend router: the route exists with this method"
+    },
+    {
+     "at": "src/app/features/article/services/articles.service.ts:32",
+     "call": "DELETE /articles/:param",
+     "verdict": "ok",
+     "note": "read the call and the backend router: the route exists with this method"
+    },
+    {
+     "at": "src/app/features/article/services/articles.service.ts:36",
+     "call": "POST /articles",
+     "verdict": "ok",
+     "note": "read the call and the backend router: the route exists with this method"
+    },
+    {
+     "at": "src/app/features/article/services/articles.service.ts:41",
+     "call": "PUT /articles/:param",
+     "verdict": "ok",
+     "note": "read the call and the backend router: the route exists with this method"
+    },
+    {
+     "at": "src/app/features/article/services/articles.service.ts:48",
+     "call": "POST /articles/:param/favorite",
+     "verdict": "ok",
+     "note": "read the call and the backend router: the route exists with this method"
+    },
+    {
+     "at": "src/app/features/article/services/articles.service.ts:52",
+     "call": "DELETE /articles/:param/favorite",
+     "verdict": "ok",
+     "note": "read the call and the backend router: the route exists with this method"
+    },
+    {
+     "at": "src/app/features/article/services/comments.service.ts:12",
+     "call": "GET /articles/:param/comments",
+     "verdict": "ok",
+     "note": "read the call and the backend router: the route exists with this method"
+    },
+    {
+     "at": "src/app/features/article/services/comments.service.ts:17",
+     "call": "POST /articles/:param/comments",
+     "verdict": "ok",
+     "note": "read the call and the backend router: the route exists with this method"
+    },
+    {
+     "at": "src/app/features/article/services/comments.service.ts:24",
+     "call": "DELETE /articles/:param/comments/:param",
+     "verdict": "ok",
+     "note": "read the call and the backend router: the route exists with this method"
+    },
+    {
+     "at": "src/app/features/article/services/tags.service.ts:11",
+     "call": "GET /tags",
+     "verdict": "ok",
+     "note": "read the call and the backend router: the route exists with this method"
+    },
+    {
+     "at": "src/app/features/profile/services/profile.service.ts:19",
+     "call": "GET /profiles/:param",
+     "verdict": "ok",
+     "note": "read the call and the backend router: the route exists with this method"
+    },
+    {
+     "at": "src/app/features/profile/services/profile.service.ts:27",
+     "call": "POST /profiles/:param/follow",
+     "verdict": "ok",
+     "note": "read the call and the backend router: the route exists with this method"
+    },
+    {
+     "at": "src/app/features/profile/services/profile.service.ts:33",
+     "call": "DELETE /profiles/:param/follow",
+     "verdict": "ok",
+     "note": "read the call and the backend router: the route exists with this method"
+    },
+    {
+     "at": "src/app/core/auth/services/user.service.ts:76",
+     "call": "POST /users/login",
+     "verdict": "ok",
+     "note": "read the call and the backend router: the route exists with this method"
+    },
+    {
+     "at": "src/app/core/auth/services/user.service.ts:81",
+     "call": "POST /users",
+     "verdict": "ok",
+     "note": "read the call and the backend router: the route exists with this method"
+    },
+    {
+     "at": "src/app/core/auth/services/user.service.ts:90",
+     "call": "GET /user",
+     "verdict": "ok",
+     "note": "read the call and the backend router: the route exists with this method"
+    },
+    {
+     "at": "src/app/core/auth/services/user.service.ts:159",
+     "call": "PUT /user",
+     "verdict": "ok",
+     "note": "read the call and the backend router: the route exists with this method"
+    }
+   ]
+  },
+  {
+   "name": "angular+gin",
+   "frontend": {
+    "url": "https://github.com/gothinkster/angular-realworld-example-app.git",
+    "ref": "a7a19c511b0b25aab1d929a4c0fe6ba55aaeff5c"
+   },
+   "backend": {
+    "url": "https://github.com/gothinkster/golang-gin-realworld-example-app.git",
+    "ref": "de2be2ab883217c609a22b3872f200d9fad9cfb9"
+   },
+   "calls": [
+    {
+     "at": "src/app/features/article/services/articles.service.ts:21",
+     "call": "GET /articles",
+     "verdict": "ok",
+     "note": "read the call and the backend router: the route exists with this method"
+    },
+    {
+     "at": "src/app/features/article/services/articles.service.ts:28",
+     "call": "GET /articles/:param",
+     "verdict": "ok",
+     "note": "read the call and the backend router: the route exists with this method"
+    },
+    {
+     "at": "src/app/features/article/services/articles.service.ts:32",
+     "call": "DELETE /articles/:param",
+     "verdict": "ok",
+     "note": "read the call and the backend router: the route exists with this method"
+    },
+    {
+     "at": "src/app/features/article/services/articles.service.ts:36",
+     "call": "POST /articles",
+     "verdict": "ok",
+     "note": "read the call and the backend router: the route exists with this method"
+    },
+    {
+     "at": "src/app/features/article/services/articles.service.ts:41",
+     "call": "PUT /articles/:param",
+     "verdict": "ok",
+     "note": "read the call and the backend router: the route exists with this method"
+    },
+    {
+     "at": "src/app/features/article/services/articles.service.ts:48",
+     "call": "POST /articles/:param/favorite",
+     "verdict": "ok",
+     "note": "read the call and the backend router: the route exists with this method"
+    },
+    {
+     "at": "src/app/features/article/services/articles.service.ts:52",
+     "call": "DELETE /articles/:param/favorite",
+     "verdict": "ok",
+     "note": "read the call and the backend router: the route exists with this method"
+    },
+    {
+     "at": "src/app/features/article/services/comments.service.ts:12",
+     "call": "GET /articles/:param/comments",
+     "verdict": "ok",
+     "note": "read the call and the backend router: the route exists with this method"
+    },
+    {
+     "at": "src/app/features/article/services/comments.service.ts:17",
+     "call": "POST /articles/:param/comments",
+     "verdict": "ok",
+     "note": "read the call and the backend router: the route exists with this method"
+    },
+    {
+     "at": "src/app/features/article/services/comments.service.ts:24",
+     "call": "DELETE /articles/:param/comments/:param",
+     "verdict": "ok",
+     "note": "read the call and the backend router: the route exists with this method"
+    },
+    {
+     "at": "src/app/features/article/services/tags.service.ts:11",
+     "call": "GET /tags",
+     "verdict": "ok",
+     "note": "read the call and the backend router: the route exists with this method"
+    },
+    {
+     "at": "src/app/features/profile/services/profile.service.ts:19",
+     "call": "GET /profiles/:param",
+     "verdict": "ok",
+     "note": "read the call and the backend router: the route exists with this method"
+    },
+    {
+     "at": "src/app/features/profile/services/profile.service.ts:27",
+     "call": "POST /profiles/:param/follow",
+     "verdict": "ok",
+     "note": "read the call and the backend router: the route exists with this method"
+    },
+    {
+     "at": "src/app/features/profile/services/profile.service.ts:33",
+     "call": "DELETE /profiles/:param/follow",
+     "verdict": "ok",
+     "note": "read the call and the backend router: the route exists with this method"
+    },
+    {
+     "at": "src/app/core/auth/services/user.service.ts:76",
+     "call": "POST /users/login",
+     "verdict": "ok",
+     "note": "read the call and the backend router: the route exists with this method"
+    },
+    {
+     "at": "src/app/core/auth/services/user.service.ts:81",
+     "call": "POST /users",
+     "verdict": "ok",
+     "note": "read the call and the backend router: the route exists with this method"
+    },
+    {
+     "at": "src/app/core/auth/services/user.service.ts:90",
+     "call": "GET /user",
+     "verdict": "ok",
+     "note": "read the call and the backend router: the route exists with this method"
+    },
+    {
+     "at": "src/app/core/auth/services/user.service.ts:159",
+     "call": "PUT /user",
+     "verdict": "ok",
+     "note": "read the call and the backend router: the route exists with this method"
+    }
+   ]
+  }
+ ]
+}

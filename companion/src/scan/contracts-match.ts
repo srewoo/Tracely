@@ -41,9 +41,18 @@ export function closestRoutes(path: string, routes: readonly Route[]): Route[] {
     .slice(0, 3);
 }
 
+/** A route without its generic prefix, for clients that add "/api" to every call in one place (a base URL). */
+const unprefixed = (path: string): string => {
+  const parts = path.split('/').filter(Boolean);
+  while (parts.length > 1 && GENERIC.has((parts[0] ?? '').toLowerCase())) parts.shift();
+  return `/${parts.join('/')}`;
+};
+
+const serves = (call: string, route: string): boolean => pathMatch(call, route) > 0 || pathMatch(call, unprefixed(route)) > 0;
+
 /** Whether a route in `routes` serves this call: ok, path served under other methods, or no such path. */
 export function judgeCall(method: string, path: string, routes: readonly Route[]): Verdict {
-  const byPath = routes.filter((r) => pathMatch(path, r.path) > 0);
+  const byPath = routes.filter((r) => serves(path, r.path));
   if (byPath.some((r) => methodMatch(method.toUpperCase(), r.method.toUpperCase()))) return { kind: 'ok' };
   if (byPath.length > 0) {
     const served = [...new Set(byPath.flatMap((r) => r.method.toUpperCase().split('|')))];

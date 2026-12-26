@@ -55,13 +55,17 @@ export function chainRoot(text: string): string {
 }
 
 const DB_LAST = /(^|\.|_)(db|database|repo|repository|dao|model|models|store|client|collection|conn|connection|session|tx|pool|knex|prisma|mongo|mongoose|redis|orm|em|entitymanager|sql|gorm|cursor)$/i;
-const DB_CAMEL = /[a-z0-9](Repository|Repo|Dao|Model|Client|Db|DB|Store|Collection|Connection|Pool|Cursor)$/;
+const DB_CAMEL = /[a-z0-9](Repository|Repo|Dao|DAO|Model|Client|Db|DB|Store|Collection|Connection|Pool|Cursor)$/;
 const DB_PREFIX = new Set(['prisma', 'db', 'database', 'knex', 'mongo', 'mongoose', 'orm', 'em', 'tx', 'session', 'conn', 'connection', 'pool', 'gorm', 'sql', 'entitymanager']);
 const REDIS = /(^|\.|_)(redis|rdb)$|[a-z0-9]Redis$/i;
 const SERVICE = /[a-z0-9]Service$|(^|\.|_)service$/i;
 const VERBS = new Set(['find', 'findone', 'findbyid', 'findall', 'findmany', 'findunique', 'query', 'queryrow', 'querycontext', 'queryrowcontext', 'exec', 'execcontext', 'execute', 'executequery', 'save', 'insert', 'insertone', 'update', 'updateone', 'upsert', 'delete', 'deleteone', 'deletebyid', 'select', 'count', 'aggregate', 'collection', 'existsbyid']);
 const READ_VERBS = new Set(['find', 'findone', 'findbyid', 'findall', 'findmany', 'findunique', 'query']);
-const GORM = new Set(['where', 'first', 'find']);
+const GORM = new Set(['where', 'first', 'find', 'create']);
+// On a repository or DAO, a method named for what it fetches or writes (`GetAttachment`, `getUserById`) is a round trip.
+const DATA_OWNER = /(repo|repository|dao)$/i;
+const GO_STORE = /(^|\.)store$/i;
+const DATA_VERB = /^(Get|List|Find|Create|Update|Delete|Upsert|Insert|Save|Fetch|get|find|fetch|create|update|delete|upsert|insert|save)[A-Z]/;
 const REDIS_VERBS = new Set(['get', 'set', 'hget', 'hset', 'hgetall', 'del']);
 const DJANGO = new Set(['filter', 'get', 'count', 'exists', 'first', 'create', 'get_or_create']);
 const BATCH = /many|batch|bulk/i;
@@ -83,6 +87,7 @@ function isDb(root: string, method: string, args: string): boolean {
   const segs = root.split('.');
   const known = DB_LAST.test(root) || DB_CAMEL.test(lastSeg(root)) || segs.slice(0, -1).some((s) => DB_PREFIX.has(s.toLowerCase()));
   if (known && (VERBS.has(m) || (GORM.has(m) && /(^|\.)(db|gorm|tx)$/i.test(root)))) return true;
+  if (DATA_OWNER.test(lastSeg(root)) && DATA_VERB.test(method)) return true;
   return SERVICE.test(lastSeg(root)) && READ_VERBS.has(m);
 }
 
@@ -108,5 +113,7 @@ export function classifyCall(n: SyntaxNode, family: Family): IoKind | null {
   // A Redis client's Get is a cache round trip, not HTTP, even where `client.Get` usually means HTTP (Go).
   if (/redis|(^|_)rdb$/i.test(lastSeg(root))) return REDIS_VERBS.has(callee.method.toLowerCase()) || isDb(root, callee.method, callee.args) ? 'db' : null;
   if (isHttp(root, callee.method, family)) return 'http';
+  // Only in Go: a `store` elsewhere is usually state held in memory (Redux, Pinia).
+  if (family === 'go' && GO_STORE.test(root) && DATA_VERB.test(callee.method) && !BATCH.test(callee.method)) return 'db';
   return root && isDb(root, callee.method, callee.args) ? 'db' : null;
 }

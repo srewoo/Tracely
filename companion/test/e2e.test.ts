@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { EnvelopeSchema, RepoRecordSchema, RunSchema, RunStartedSchema, type Envelope } from '@tracely/shared';
+import { EnvelopeSchema, RepoRecordSchema, RunSchema, RunStartedSchema, type Envelope, VERSION } from '@tracely/shared';
 import { FrameDecoder, encodeFrame } from '../src/host/framing';
 import { COUPON_FIXTURE, makeRepo, startStubOllama, tempDir, type StubOllama } from './helpers';
 
@@ -66,7 +66,7 @@ describe('companion over stdio', () => {
 
   it('connects a clone, investigates, and serves the persisted run', async () => {
     const source = makeRepo(COUPON_FIXTURE.files);
-    expect((await client.call('1', 'hello', { extVersion: '0.4.0' })).type).toBe('hello.ok');
+    expect((await client.call('1', 'hello', { extVersion: VERSION })).type).toBe('hello.ok');
 
     const connected = await client.call('2', 'repo.connect', { kind: 'clone', url: `file://${source}` });
     const { repoId } = RepoRecordSchema.parse(connected.payload);
@@ -87,6 +87,6 @@ describe('companion over stdio', () => {
   it('answers unknown message types with BAD_REQUEST and keeps running', async () => {
     const reply = await client.call('5', 'does.not.exist', {});
     expect(reply).toMatchObject({ type: 'error', payload: { code: 'BAD_REQUEST' } });
-    expect((await client.call('6', 'hello', { extVersion: '0.4.0' })).type).toBe('hello.ok');
+    expect((await client.call('6', 'hello', { extVersion: VERSION })).type).toBe('hello.ok');
   });
 });

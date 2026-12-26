@@ -1,5 +1,4 @@
-import { readFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { readRepoText } from '../repo-read';
 
 const EXCERPT_MAX = 300;
 const escapeRe = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -12,7 +11,7 @@ export class LineReader {
   lines(file: string): Promise<string[]> {
     let hit = this.cache.get(file);
     if (!hit) {
-      hit = readFile(join(this.repoPath, file), 'utf8').then((t) => t.split('\n'), () => []);
+      hit = readRepoText(this.repoPath, file).then((t) => t?.split('\n') ?? []);
       this.cache.set(file, hit);
     }
     return hit;

@@ -1,11 +1,21 @@
 import { spawn } from 'node:child_process';
+import { mkdir } from 'node:fs/promises';
+import { dirname } from 'node:path';
 import { TracelyError, type ErrorCode } from '@tracely/shared';
 import { redact } from '../log';
-import { paths } from '../paths';
+import { which } from '../exec-env';
+import { tracelyHome } from '../paths';
+import { buildGitArgs, gitEnv, offlineEnv } from './git-args';
+import { assertSafeRepoConfig } from './repo-config';
+import { auth } from './url';
+
+export { buildGitArgs, gitEnv };
 
 export interface GitOptions {
   readonly cwd?: string;
   readonly token?: string;
+  /** The only host the token may be sent to (see auth() in url.ts). Without it the token is not passed on. */
+  readonly tokenHost?: string;
   readonly timeoutMs?: number;
   readonly okCodes?: readonly number[];
   /** Kills git when aborted. Only for network operations: local restores must always finish. */
@@ -16,21 +26,6 @@ export interface GitResult {
   readonly code: number;
   readonly stdout: string;
   readonly stderr: string;
-}
-
-export function buildGitArgs(args: readonly string[], token?: string): string[] {
-  const credential = token ? ['-c', 'credential.helper='] : [];
-  return ['-c', 'core.hooksPath=/dev/null', ...credential, ...args];
-}
-
-export function gitEnv(token?: string): NodeJS.ProcessEnv {
-  const env: NodeJS.ProcessEnv = { ...process.env, GIT_TERMINAL_PROMPT: '0', GIT_LFS_SKIP_SMUDGE: '1' };
-  delete env.TRACELY_GIT_TOKEN;
-  if (token) {
-    env.GIT_ASKPASS = paths.askpass();
-    env.TRACELY_GIT_TOKEN = token;
-  }
-  return env;
 }
 
 export function classifyGitError(stderr: string): ErrorCode {
@@ -49,13 +44,25 @@ function summary(stderr: string): string | undefined {
   return line ? line.replace(/^fatal:\s*/, '').slice(0, 300) : undefined;
 }
 
-export function runGit(args: readonly string[], opts: GitOptions = {}): Promise<GitResult> {
+/** Where git runs when there is no repository yet (clone, ls-remote): no repository's config applies. */
+async function outsideAnyRepo(): Promise<{ cwd: string; env: NodeJS.ProcessEnv }> {
+  const cwd = tracelyHome();
+  await mkdir(cwd, { recursive: true, mode: 0o700 });
+  return { cwd, env: { GIT_CEILING_DIRECTORIES: dirname(cwd) } };
+}
+
+export async function runGit(args: readonly string[], opts: GitOptions = {}): Promise<GitResult> {
+  if (opts.cwd) await assertSafeRepoConfig(opts.cwd);
+  const bin = which('git');
+  if (!bin) throw new TracelyError('INTERNAL', 'git was not found on PATH.');
+  const place = opts.cwd ? { cwd: opts.cwd, env: {} } : await outsideAnyRepo();
+  const env = { ...gitEnv(opts.token, opts.tokenHost), ...offlineEnv(args), ...place.env };
+  return spawnGit(bin, args, { ...opts, cwd: place.cwd }, env);
+}
+
+function spawnGit(bin: string, args: readonly string[], opts: GitOptions, env: NodeJS.ProcessEnv): Promise<GitResult> {
   return new Promise((resolve, reject) => {
-    const child = spawn('git', buildGitArgs(args, opts.token), {
-      cwd: opts.cwd,
-      env: gitEnv(opts.token),
-      stdio: ['ignore', 'pipe', 'pipe'],
-    });
+    const child = spawn(bin, buildGitArgs(args, opts.token), { cwd: opts.cwd, env, stdio: ['ignore', 'pipe', 'pipe'] });
     let stdout = '';
     let stderr = '';
     const timer = setTimeout(() => child.kill('SIGKILL'), opts.timeoutMs ?? 120_000);
@@ -93,7 +100,7 @@ export function cloneArgs(url: string, dir: string, ref?: string): string[] {
 
 /** The commit a remote ref points to (peeled for annotated tags), or null if the ref doesn't exist. */
 export async function remoteHead(url: string, ref: string | undefined, token?: string): Promise<string | null> {
-  const { stdout } = await runGit(['ls-remote', '--', url, ref ?? 'HEAD'], { token, timeoutMs: 30_000 });
+  const { stdout } = await runGit(['ls-remote', '--', url, ref ?? 'HEAD'], { ...auth(url, token), timeoutMs: 30_000 });
   const rows = stdout.split('\n').filter(Boolean).map((line) => line.split('\t'));
   const peeled = rows.find(([, name]) => name?.endsWith('^{}'));
   return (peeled ?? rows[0])?.[0] ?? null;

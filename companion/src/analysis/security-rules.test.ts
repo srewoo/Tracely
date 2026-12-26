@@ -124,3 +124,11 @@ describe('tls-verification-off', () => {
     expect(tls('const a = { rejectUnauthorized: false };', 'src/client.test.ts')).toEqual([]);
   });
 });
+
+describe('tls rule and token checks', () => {
+  it('does not mistake a skipped JWT signature check for a certificate check', () => {
+    const tls = (text: string): number => tlsIssues({ path: 'app/x.py', lang: 'python', text }).length;
+    expect(tls('decoded = jwt.decode(token, verify=False)')).toBe(0);
+    expect(tls('requests.get(url, verify=False)')).toBe(1);
+  });
+});

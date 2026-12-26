@@ -34,7 +34,7 @@ export interface InvestigateInput {
 
 export async function startInvestigation(input: InvestigateInput): Promise<void> {
   const provider = providerRef(input.choice.provider, settings.value);
-  const remote = !isLocalProvider(provider);
+  const remote = !isLocalProvider(provider, input.choice.model);
   if (remote && settings.value.localOnly) throw new PanelError('REMOTE_NOT_ALLOWED', 'Local-only mode is on, so remote models are blocked.');
   // The sheet only submits a remote run after the user ticked consent for this repo and provider.
   if (remote) recordConsent(input.repo.repoId, input.choice.provider);

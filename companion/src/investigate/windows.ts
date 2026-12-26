@@ -1,6 +1,6 @@
-import { lstat, readFile, realpath } from 'node:fs/promises';
-import { join, sep } from 'node:path';
+import { readRepoText } from '../repo-read';
 import type { FileHits } from './rank';
+import { isSecretFile } from './secrets';
 
 export interface FileWindow {
   readonly file: string;
@@ -37,12 +37,10 @@ export function renderWindow(w: FileWindow): string {
   return `--- ${w.file} (lines ${w.startLine}-${w.endLine}${role})\n${body}`;
 }
 
+/** The lines of a file to put in a model request: never a secret file, and never anything outside the repository. */
 export async function readInsideRepo(repoPath: string, file: string): Promise<string[] | null> {
-  const full = join(repoPath, file);
-  if ((await lstat(full)).isSymbolicLink()) return null;
-  const [real, root] = await Promise.all([realpath(full), realpath(repoPath)]);
-  if (!real.startsWith(root + sep)) return null;
-  return (await readFile(real, 'utf8')).split('\n');
+  if (isSecretFile(file)) return null;
+  return (await readRepoText(repoPath, file))?.split('\n') ?? null;
 }
 
 function truncate(w: FileWindow, budget: number): FileWindow {
