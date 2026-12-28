@@ -2,6 +2,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { SCAN_BATCH_CODE_TOKENS, SCAN_REQUEST_OVERHEAD_TOKENS, TOKENS_PER_LINE, checksWithDefaults, codeBudget, type ErrorPayload, type RepoRecord, type ScanEstimate, type ScanScope } from '@tracely/shared';
 import { estimateScan, startScan } from '../actions/verify';
 import { toErrorPayload } from '../api';
+import { defaultBase } from '../scan-wording';
 import { choiceKey, type ModelChoice } from '../settings-schema';
 import { activeRepo, scanPrefill, settings, settingsPage, sheetOpen } from '../state';
 import { ScanChecksFields } from './ScanChecksFields';
@@ -11,10 +12,11 @@ import { ModelPicker } from './ModelPicker';
 
 type ScopeKind = ScanScope['kind'];
 
-function buildScope(kind: ScopeKind, base: string, dir: string): ScanScope | null {
+function buildScope(kind: ScopeKind, base: string, dir: string, clone: boolean): ScanScope | null {
   if (kind === 'full') return { kind };
   if (kind === 'directory') return dir.trim() ? { kind, path: dir.trim() } : null;
-  return base.trim() ? { kind, base: base.trim() } : { kind };
+  if (base.trim()) return { kind, base: base.trim() };
+  return clone ? null : { kind }; // A clone has no uncommitted changes, so it needs a branch to compare with.
 }
 
 /** Debounced size estimate for the chosen scope, so limits are known before anything runs. */
@@ -52,7 +54,7 @@ function ScopeFields({ kind, setKind, base, setBase, dir, setDir, clone }: {
       </div>
       {kind === 'changed' && (
         <label class="field"><span>{clone ? 'Compare against branch' : 'Compare against (optional)'}</span>
-          <input class="input mono" placeholder={clone ? 'main' : 'working-copy changes only'} value={base} onInput={(e) => setBase(e.currentTarget.value)} />
+          <input class="input mono" placeholder={clone ? 'main' : 'uncommitted changes only'} value={base} onInput={(e) => setBase(e.currentTarget.value)} />
         </label>
       )}
       {kind === 'directory' && (
@@ -109,13 +111,25 @@ function whyBlocked(s: {
   readonly kind: ScopeKind; readonly scope: ScanScope | null; readonly estimate: ScanEstimate | null; readonly over: boolean;
   readonly confirmOver: boolean; readonly useModel: boolean; readonly choice: ModelChoice | null; readonly consent: boolean;
 }): string | null {
-  if (!s.scope) return s.kind === 'directory' ? 'Enter a directory to scan.' : 'Choose what to scan.';
+  if (!s.scope) return s.kind === 'directory' ? 'Enter a directory to scan.' : 'Enter a branch to compare against.';
   if (!s.estimate) return null; // "Estimating scope…" is already on screen.
-  if (s.estimate.files === 0) return 'Nothing to scan in this scope.';
+  if (s.estimate.files === 0) {
+    if (s.kind !== 'changed') return 'Nothing to scan in this scope.';
+    return s.scope.kind === 'changed' && s.scope.base ? `No source files differ from ${s.scope.base}. Try another branch.` : 'No uncommitted changes to source files. For committed work, enter the branch to compare against.';
+  }
   if (s.over && !s.confirmOver) return 'Confirm scanning past your line limit above.';
   if (s.useModel && !s.choice) return 'Choose a model, or untick the model review.';
   if (s.consent) return 'Confirm sending code to this model above.';
   return null;
+}
+
+/** Sets expectations before a broad review runs, with the better choice one click away. */
+function LeadsHint({ onChanged }: { readonly onChanged: () => void }) {
+  return (
+    <p class="small muted" style={{ margin: 0 }}>
+      A broad review gives leads to check, not a full list of bugs. For code you’re working on, <button type="button" class="btn-link" onClick={onChanged}>scan changed files</button>.
+    </p>
+  );
 }
 
 export function ScanForm() {
@@ -140,7 +154,7 @@ function ScanFields({ repo }: { readonly repo: RepoRecord }) {
   const [prefill] = useState(() => scanPrefill.peek());
   useEffect(() => { scanPrefill.value = null; }, []);
   const [kind, setKind] = useState<ScopeKind>(prefill?.scope.kind ?? 'changed');
-  const [base, setBase] = useState(prefill?.scope.kind === 'changed' ? prefill.scope.base ?? '' : repo.source === 'clone' ? repo.ref ?? 'main' : '');
+  const [base, setBase] = useState(prefill?.scope.kind === 'changed' ? prefill.scope.base ?? '' : defaultBase(repo));
   const [dir, setDir] = useState(prefill?.scope.kind === 'directory' ? prefill.scope.path : '');
   const [useModel, setUseModel] = useState(prefill?.useModel ?? false);
   const [checks, setChecks] = useState(() => checksWithDefaults(prefill?.checks));
@@ -150,7 +164,7 @@ function ScanFields({ repo }: { readonly repo: RepoRecord }) {
   const [confirmOver, setConfirmOver] = useState(false);
   const [error, setError] = useState<ErrorPayload | null>(null);
   const [busy, setBusy] = useState(false);
-  const scope = buildScope(kind, base, dir);
+  const scope = buildScope(kind, base, dir, repo.source === 'clone');
   const { estimate, error: estimateError } = useEstimate(repo, scope, useModel ? choice : null);
   const over = (estimate?.lines ?? 0) > settings.value.analysis.maxLines;
   const blockedReason = whyBlocked({ kind, scope, estimate, over, confirmOver, useModel, choice, consent: useModel && choice !== null && needsConsent(repo, choice, consent, true) });
@@ -177,6 +191,7 @@ function ScanFields({ repo }: { readonly repo: RepoRecord }) {
         <input type="checkbox" checked={useModel} onChange={(e) => setUseModel(e.currentTarget.checked)} />
         <span>Also ask a model to review the code</span>
       </label>
+      {useModel && kind !== 'changed' && <LeadsHint onChanged={() => setKind('changed')} />}
       {useModel && <ModelPicker value={choice} onChange={(c) => { setChoice(c); setConsent(false); }} />}
       {useModel && choice && estimate && estimate.files > 0 && <ModelEstimate estimate={estimate} choice={choice} />}
       {useModel && estimate && kind !== 'changed' && <ReuseLine estimate={estimate} reuse={reuse} setReuse={setReuse} />}

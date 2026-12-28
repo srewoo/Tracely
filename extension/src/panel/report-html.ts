@@ -1,3 +1,4 @@
+import { LEADS_NOTE, OUTCOME, isLeadScan } from './scan-wording';
 import { PROVIDER_LABELS, type Finding, type RepoRecord, type Run, type Severity } from '@tracely/shared';
 import { CATEGORY_LABEL, capitalize, coverageText, evidenceLabel, sha7, verificationText } from './format';
 import type { SourceLink } from './markdown';
@@ -89,6 +90,8 @@ function summaryHtml(run: Run, visible: readonly Finding[], hidden: number): str
   const byCategory = categories.map((c) => [CATEGORY_LABEL[c] ?? c, visible.filter((f) => (f.category ?? 'bug') === c).length] as const);
   const p = run.provenance;
   const notes = [
+    isLeadScan(run) && visible.length > 0 ? LEADS_NOTE : '',
+    run.scan?.outcome && visible.length === 0 ? OUTCOME[run.scan.outcome].text : '',
     p?.coverage ? `Reviewed ${coverageText(p.coverage)}.` : '',
     p?.verification ? verificationText(p.verification) : '',
     run.scan?.unreviewed?.length ? `Riskiest files not reviewed: ${run.scan.unreviewed.map((f) => `<code>${escapeHtml(f)}</code>`).join(', ')}.` : '',
@@ -119,7 +122,7 @@ export function runToHtml(run: Run, repo: RepoRecord | undefined, link: SourceLi
   const answer = run.answer && visible.length === 0
     ? `<h2>Works as intended (model-inferred)</h2><p>${escapeHtml(run.answer.explanation)}</p>${run.answer.evidence.map((e) => `<div>${where(e.file, e.startLine, e.endLine, link)}<pre>${escapeHtml(e.excerpt)}</pre></div>`).join('')}`
     : '';
-  const findings = visible.length > 0 ? `<h2>Findings</h2>${visible.map((f) => findingToHtml(f, link)).join('\n')}` : '';
+  const findings = visible.length > 0 ? `<h2>${isLeadScan(run) ? 'Leads to check' : 'Findings'}</h2>${visible.map((f) => findingToHtml(f, link)).join('\n')}` : '';
   return `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:">

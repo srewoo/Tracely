@@ -12,6 +12,7 @@ import { StageList } from '../components/StageList';
 import { RescanButtons, ScanSummary } from '../components/ScanSummary';
 import { coverageText, timeAgo, verificationText } from '../format';
 import { isTyping } from '../hooks';
+import { LEADS_NOTE, isLeadScan, resultCount } from '../scan-wording';
 import { activeRun, activeRunId, connectOpen, openFinding, repos, runs, settings, sheetOpen } from '../state';
 import { FindingDetail } from './FindingDetail';
 
@@ -158,13 +159,12 @@ function FindingList({ run }: { readonly run: Run }) {
   }
   const n = visible.length;
   const coverage = run.provenance?.coverage;
-  const noun = run.kind !== 'scan' && run.kind !== 'static' ? `candidate cause${n === 1 ? '' : 's'}` : `finding${n === 1 ? '' : 's'}`;
   const stoppedEarly = Boolean(coverage?.stoppedBy) || run.scan?.outcome === 'partial';
   return (
     <>
       {/* One line up top; everything about how the run went waits below the results. */}
       <p class={`small ${stoppedEarly ? 'notice' : 'muted'}`} style={{ marginBottom: '8px' }} title="Keyboard: j / k to move between findings, o to open in your editor, / to filter">
-        {n} {noun}{coverage ? ` · reviewed ${coverageText(coverage)}` : ''}
+        {resultCount(run, n)}{coverage ? ` · reviewed ${coverageText(coverage)}` : ''}
         {suppressed > 0 && !filter.showSuppressed && (
           <> · <button class="btn-link" onClick={() => setFilter({ ...filter, showSuppressed: true })}>{suppressed} previously dismissed</button></>
         )}
@@ -172,6 +172,7 @@ function FindingList({ run }: { readonly run: Run }) {
           <> · <button class="btn-link" onClick={() => setFilter({ ...filter, showUnconfirmed: true })}>{unconfirmed} the second review couldn't confirm</button></>
         )}
       </p>
+      {isLeadScan(run) && <p class="small muted" style={{ marginBottom: '8px' }}>{LEADS_NOTE}</p>}
       {run.findings.length > 2 && <FindingFilters value={filter} onChange={setFilter} languages={languagesIn(run.findings)} categories={categoriesIn(run.findings)} />}
       <ul class="finding-list">
         {visible.map((f, i) => (
@@ -206,7 +207,7 @@ export function Findings() {
     return (
       <div class="empty">
         <h2>No analyses yet</h2>
-        <p>Investigate a bug you can describe, or scan the code for risks. Start with New analysis below.</p>
+        <p>Investigate a bug you can describe, or scan your changes for risks. Start with New analysis below.</p>
       </div>
     );
   }

@@ -1,3 +1,4 @@
+import { LEADS_NOTE, OUTCOME, isLeadScan, resultCount } from './scan-wording';
 import { PROVIDER_LABELS, type Finding, type RepoRecord, type Run } from '@tracely/shared';
 import { normalizeRemote } from '../lib/git-page';
 import { capitalize, evidenceLabel, sha7 } from './format';
@@ -73,11 +74,11 @@ export function runToMarkdown(run: Run, repo: RepoRecord | undefined, link: Sour
   const header = [
     `# Tracely report: ${repo?.name ?? 'repository'}`,
     '',
-    `**Symptom:** ${run.symptom}`,
+    `**${run.kind === 'scan' ? 'Scope' : 'Symptom'}:** ${run.symptom}`,
     '',
-    `${visible.length} candidate cause${visible.length === 1 ? '' : 's'}. Findings are model-assisted and unverified unless marked otherwise.`,
+    `${resultCount(run, visible.length)}. ${isLeadScan(run) && visible.length > 0 ? `${LEADS_NOTE} ` : ''}Findings are model-assisted and unverified unless marked otherwise.`,
   ];
-  const outcome = run.scan?.outcome ? ['', `**Scan outcome:** ${run.scan.outcome}${run.scan.unreviewed?.length ? ` · riskiest files not reviewed: ${run.scan.unreviewed.map((f) => `\`${f}\``).join(', ')}` : ''}`] : [];
+  const outcome = run.scan?.outcome ? ['', `**Scan outcome:** ${OUTCOME[run.scan.outcome].text}${run.scan.unreviewed?.length ? ` Riskiest files not reviewed: ${run.scan.unreviewed.map((f) => `\`${f}\``).join(', ')}` : ''}`] : [];
   const answer = run.answer && visible.length === 0
     ? ['', '## Works as intended (model-inferred)', '', run.answer.explanation, ...run.answer.evidence.flatMap((e) => ['', where(e.file, e.startLine, e.endLine, link), fence(e.excerpt), e.excerpt, fence(e.excerpt)])]
     : [];
