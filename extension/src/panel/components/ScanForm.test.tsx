@@ -48,6 +48,42 @@ describe('ScanForm', () => {
     expect(screen.getByText(/up to ~60k tokens per request/)).toBeTruthy();
   });
 
+  it('starts on changed files, and says how to include committed work when nothing is uncommitted', async () => {
+    vi.mocked(estimateScan).mockResolvedValueOnce({ files: 0, lines: 0, paths: [] });
+    render(<ScanForm />);
+    expect(screen.getByRole('radio', { name: 'Changed files' }).getAttribute('aria-checked')).toBe('true');
+    expect(await screen.findByText(/No uncommitted changes to source files. For committed work, enter the branch/, {}, { timeout: 2000 })).toBeTruthy();
+    expect(estimateScan).toHaveBeenLastCalledWith(REPO, { kind: 'changed' }, null);
+  });
+
+  it('never compares a clone with its own branch', () => {
+    const clone: RepoRecord = { ...REPO, source: 'clone', url: 'https://github.com/o/shop.git' };
+    const base = (): string => screen.getByLabelText<HTMLInputElement>('Compare against branch').value;
+    repos.value = [{ ...clone, ref: 'feature/coupons' }];
+    render(<ScanForm />);
+    expect(base()).toBe('main');
+    cleanup();
+    for (const ref of [undefined, 'main', 'master']) {
+      repos.value = [{ ...clone, ...(ref ? { ref } : {}) }];
+      render(<ScanForm />);
+      expect(base()).toBe('');
+      expect(screen.getByText('Enter a branch to compare against.')).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Start scan' })).toHaveProperty('disabled', true);
+      cleanup();
+    }
+  });
+
+  it('says a broad model review gives leads, and switches back to changed files in one click', () => {
+    render(<ScanForm />);
+    fireEvent.click(screen.getByRole('radio', { name: 'Whole repo' }));
+    expect(screen.queryByText(/leads to check/)).toBeNull(); // Rules only: no model, no caveat.
+    fireEvent.click(screen.getByRole('checkbox', { name: /Also ask a model/ }));
+    expect(screen.getByText(/gives leads to check, not a full list of bugs/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'scan changed files' }));
+    expect(screen.getByRole('radio', { name: 'Changed files' }).getAttribute('aria-checked')).toBe('true');
+    expect(screen.queryByText(/leads to check/)).toBeNull();
+  });
+
   it('reruns an earlier scan: same scope and checks, skipping files the model already reviewed', async () => {
     settings.value = { ...DEFAULT_SETTINGS, defaultModel: { provider: 'ollama', model: 'qwen' }, analysis: { ...DEFAULT_SETTINGS.analysis, maxLines: 1_000_000 } };
     providerStatus.value = { ollama: { state: 'ready', models: [{ name: 'qwen', contextLength: 32_000 }] } };

@@ -1,4 +1,5 @@
-import type { Run, ScanReport } from '@tracely/shared';
+import type { Run } from '@tracely/shared';
+import { OUTCOME } from '../scan-wording';
 import { scanPrefill, sheetOpen } from '../state';
 import { ChecksSummary } from './ChecksSummary';
 
@@ -25,13 +26,6 @@ export function RescanButtons({ run }: { readonly run: Run }) {
     </>
   );
 }
-
-const OUTCOME: Readonly<Record<NonNullable<ScanReport['outcome']>, { readonly text: string; readonly tone: 'muted' | 'notice' }>> = {
-  findings: { text: 'Found possible problems.', tone: 'muted' },
-  clean: { text: 'Clean: the model reviewed every file in scope and found nothing.', tone: 'muted' },
-  partial: { text: "Nothing found, but the review stopped early, so this doesn't mean the code is clean.", tone: 'notice' },
-  'rules-only': { text: 'Built-in rules only: no model reviewed the code.', tone: 'muted' },
-};
 
 /** What a scan covered and concluded: outcome, how files were ranked, what it never reached, the checks, and the team config. */
 export function ScanSummary({ run }: { readonly run: Run }) {
