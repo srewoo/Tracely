@@ -1,8 +1,8 @@
 import type { RepoRecord, Run, ScanReport } from '@tracely/shared';
 
 /**
- * A model review of a whole repository or directory. With no symptom and no diff to aim at it rarely finds
- * one specific bug (0 to 1 of 10 in the held-out benchmark), so its results are called leads.
+ * A model review of a whole repository or directory. With no symptom and no diff to aim at it usually misses
+ * one specific bug (about 4 of 10 in the held-out benchmark), so its results are called leads.
  */
 export const isLeadScan = (run: Run): boolean =>
   run.kind === 'scan' && run.provenance !== null && run.scan?.scope !== undefined && run.scan.scope.kind !== 'changed';

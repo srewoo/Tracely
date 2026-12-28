@@ -1,75 +1,48 @@
-import {
-  HelloOkSchema, MIN_COMPANION, RECOVERY, TracelyError, VERSION, compareVersions, type ErrorPayload,
-} from '@tracely/shared';
+import { RECOVERY, TracelyError, type Envelope, type ErrorPayload } from '@tracely/shared';
+import type { EngineId } from '../lib/engine-messages';
 import { PanelMessageSchema, type PanelMessage, type PanelResult } from '../lib/panel-messages';
 import type { Vault } from './vault';
 
 export interface RouterDeps {
   readonly vault: Vault;
-  readonly port: { request(type: string, payload: unknown, timeoutMs?: number): Promise<unknown> };
+  readonly engine: { send(env?: Envelope): Promise<EngineId> };
 }
 
-const TIMEOUTS: Readonly<Partial<Record<string, number>>> = {
-  'repo.connect': 60_000,
-  'repo.map': 600_000,
-  'repo.deepen': 600_000,
-  'repo.cleanup': 120_000,
-  'scan.estimate': 300_000,
-  'tests.plan': 30_000,
-  'tests.run': 330_000,
-  'tests.draft': 300_000,
-  'fix.draft': 300_000,
-  'fix.apply': 60_000,
-  'git.check': 30_000,
-  'jira.check': 30_000,
-  'jira.create': 45_000,
-  'repo.refresh': 600_000,
-  'repo.status': 30_000,
-  'provider.models': 30_000,
-};
+type EngineMessage = Extract<PanelMessage, { kind: 'engine' }>;
 
-type CompanionMessage = Extract<PanelMessage, { kind: 'companion' }>;
-
-async function health(deps: RouterDeps): Promise<{ version: string }> {
-  const hello = HelloOkSchema.parse(await deps.port.request('hello', { extVersion: VERSION }));
-  if (compareVersions(hello.version, MIN_COMPANION) < 0) {
-    throw new TracelyError('VERSION_MISMATCH', `Tracely Service ${hello.version} is older than ${MIN_COMPANION}.`);
-  }
-  return { version: hello.version };
-}
-
-async function companion(deps: RouterDeps, msg: CompanionMessage): Promise<unknown> {
+/** Adds the secrets a request names, so the panel itself never holds them. */
+async function withSecrets(vault: Vault, msg: EngineMessage): Promise<Record<string, unknown>> {
   const payload: Record<string, unknown> = { ...msg.payload };
   if (msg.tokenId) {
-    payload.token = await deps.vault.secret(msg.tokenId);
+    payload.token = await vault.secret(msg.tokenId);
     if (msg.type === 'repo.connect') payload.tokenId = msg.tokenId;
   }
   if (msg.apiKeyId) {
     // scan.start nests the model ({ name, provider, apiKey }); other requests take apiKey at the top level.
-    const apiKey = await deps.vault.secret(msg.apiKeyId);
+    const apiKey = await vault.secret(msg.apiKeyId);
     const model = payload.model;
     if (typeof model === 'object' && model !== null) payload.model = { ...model, apiKey };
     else payload.apiKey = apiKey;
   }
   const review = payload.reviewModel;
   if (msg.reviewApiKeyId && typeof review === 'object' && review !== null) {
-    payload.reviewModel = { ...review, apiKey: await deps.vault.secret(msg.reviewApiKeyId) };
+    payload.reviewModel = { ...review, apiKey: await vault.secret(msg.reviewApiKeyId) };
   }
-  return deps.port.request(msg.type, payload, TIMEOUTS[msg.type]);
+  return payload;
 }
 
-async function handle(deps: RouterDeps, msg: PanelMessage): Promise<unknown> {
+async function handle({ vault, engine }: RouterDeps, msg: PanelMessage): Promise<unknown> {
   switch (msg.kind) {
-    case 'health': return health(deps);
-    case 'vault.status': return deps.vault.status();
-    case 'vault.put': return deps.vault.put({ kind: msg.credentialKind, label: msg.label, host: msg.host, secret: msg.secret });
-    case 'vault.remove': await deps.vault.remove(msg.id); return {};
-    case 'vault.clear': await deps.vault.clear(); return {};
-    case 'vault.unlock': await deps.vault.unlock(msg.passphrase); return deps.vault.status();
-    case 'vault.lock': await deps.vault.lock(); return deps.vault.status();
-    case 'vault.setPassphrase': await deps.vault.setPassphrase(msg.passphrase); return deps.vault.status();
-    case 'vault.removePassphrase': await deps.vault.removePassphrase(); return deps.vault.status();
-    case 'companion': return companion(deps, msg);
+    case 'health': return engine.send();
+    case 'vault.status': return vault.status();
+    case 'vault.put': return vault.put({ kind: msg.credentialKind, label: msg.label, host: msg.host, secret: msg.secret });
+    case 'vault.remove': await vault.remove(msg.id); return {};
+    case 'vault.clear': await vault.clear(); return {};
+    case 'vault.unlock': await vault.unlock(msg.passphrase); return vault.status();
+    case 'vault.lock': await vault.lock(); return vault.status();
+    case 'vault.setPassphrase': await vault.setPassphrase(msg.passphrase); return vault.status();
+    case 'vault.removePassphrase': await vault.removePassphrase(); return vault.status();
+    case 'engine': return engine.send({ id: msg.id, type: msg.type, payload: await withSecrets(vault, msg) });
   }
 }
 

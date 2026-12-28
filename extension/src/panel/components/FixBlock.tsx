@@ -13,7 +13,7 @@ import { Locality, needsConsent } from './Locality';
 function Loading() {
   return (
     <div role="status">
-      <span class="sr-only">Drafting a fix…</span>
+      <p class="small muted" style={{ margin: '0 0 6px' }}>Drafting a fix…</p>
       {['45%', '90%', '75%', '85%'].map((width) => <div key={width} class="skeleton skeleton-line" style={{ width }} aria-hidden="true" />)}
     </div>
   );
@@ -60,15 +60,19 @@ export function FixBlock({ run, finding, repo }: { readonly run: Run; readonly f
     try {
       if (consent) recordConsent(repo.repoId, choice.provider);
       setDraft(await draftFix(repo, run.runId, finding.id, choice));
-    } catch (err) { setError(toErrorPayload(err)); } finally { setBusy(false); }
+    } catch (err) {
+      setError(toErrorPayload(err));
+    } finally { setBusy(false); }
   };
   return (
     <section class="block">
       <h3>Fix</h3>
       <div class="stack" style={{ gap: '6px' }}>
-        {!draft && finding.fixApplied && <AppliedNote applied={finding.fixApplied} repo={repo} />}
+        {!draft && finding.fixApplied && <AppliedNote applied={finding.fixApplied} />}
         {!draft && <Locality repo={repo} choice={choice} consent={consent} onConsent={setConsent} />}
-        {!draft && !busy && <div class="row"><button class="btn btn-sm" disabled={!choice || blocked} onClick={() => void make()}>Draft a fix</button></div>}
+        {!draft && !busy && (
+          <div class="row"><button class="btn btn-sm" disabled={!choice || blocked} onClick={() => void make()}>Draft a fix</button></div>
+        )}
         {!draft && !choice && <p class="small muted">Choose a default model in Settings to draft a fix.</p>}
         {busy && <Loading />}
         {draft && <Drafted repo={repo} run={run} finding={finding} draft={draft} />}

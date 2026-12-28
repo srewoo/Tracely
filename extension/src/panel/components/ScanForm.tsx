@@ -93,15 +93,16 @@ function ModelEstimate({ estimate, choice }: { readonly estimate: ScanEstimate; 
   // Every request also carries the instructions, so many small requests cost more than the code alone.
   const tokens = code + Math.ceil(code / perRequest) * SCAN_REQUEST_OVERHEAD_TOKENS;
   const cap = settings.value.analysis.maxScanTokens;
-  const sent = Math.min(tokens, cap);
-  const share = tokens > 0 ? Math.floor((sent / tokens) * 100) : 100;
+  // Whatever the first reading leaves of the limit goes to a second one.
+  const sent = Math.min(tokens * 2, cap);
+  const share = tokens > 0 ? Math.floor((cap / tokens) * 100) : 100;
   const requests = Math.max(1, Math.ceil(sent / (perRequest + SCAN_REQUEST_OVERHEAD_TOKENS)));
   return (
     <p class="small muted" style={{ margin: 0 }}>
       Model review: about {formatTokens(sent)} tokens in ~{requests} requests.
       {tokens > cap
         ? <> Your {formatTokens(cap)}-token limit covers about {share}% of the code, highest-risk files first. <button type="button" class="btn-link" onClick={() => { settingsPage.value = 'analysis'; }}>Change limits</button></>
-        : ' Every file in scope is reviewed.'}
+        : tokens * 2 > cap ? ' Every file in scope is reviewed, and the riskiest are read a second time.' : ' Every file in scope is read twice.'}
     </p>
   );
 }

@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Run } from '@tracely/shared';
 import { health, runs } from '../state';
 import { handleEvent } from './events';
@@ -20,8 +20,12 @@ describe('handleEvent', () => {
     expect(runs.value[0]).toMatchObject({ stage: 'analyzing', filesScanned: 4 });
   });
 
-  it('switches to the health screen when the host disconnects', () => {
-    handleEvent({ id: '', type: 'host.disconnected', payload: { code: 'HOST_OFFLINE' } });
-    expect(health.value).toMatchObject({ state: 'error', code: 'HOST_OFFLINE' });
+  it('looks for a running engine when one says it stopped', async () => {
+    const sendMessage = vi.fn(async () => ({ ok: false, error: { code: 'ENGINE_STOPPED', message: 'gone' } }));
+    vi.stubGlobal('chrome', { runtime: { sendMessage } });
+    handleEvent({ id: '', type: 'engine.stopped', payload: { engineId: 'e1' } });
+    await vi.waitFor(() => expect(health.value).toMatchObject({ state: 'error', code: 'ENGINE_STOPPED' }));
+    expect(sendMessage).toHaveBeenCalledWith({ kind: 'health' });
+    vi.unstubAllGlobals();
   });
 });

@@ -1,13 +1,13 @@
 import { z } from 'zod';
 import { RunSchema, RunStartedSchema, isLocalProvider, type RepoRecord, type Run, type RunContext } from '@tracely/shared';
-import { PanelError, companion } from '../api';
+import { PanelError, engine } from '../api';
 import { credentialFor, gitTokenFor, providerRef, reviewChoice, reviewPayload, type ModelChoice } from '../settings-schema';
 import { activeRepo, activeRunId, openFinding, runs, settings, tab } from '../state';
 import { recordConsent, setDefaultModel } from './settings';
 
 export async function loadRuns(): Promise<void> {
   const repo = activeRepo.value;
-  runs.value = repo ? await companion('runs.list', { repoId: repo.repoId }, z.array(RunSchema)) : [];
+  runs.value = repo ? await engine('runs.list', { repoId: repo.repoId }, z.array(RunSchema)) : [];
   // Keep what the user is looking at; otherwise prefer the latest investigation over static checks.
   const current = activeRunId.value;
   if (current && runs.value.some((r) => r.runId === current)) return;
@@ -19,7 +19,7 @@ export function patchRun(runId: string, patch: Partial<Run>): void {
 }
 
 export async function reloadRun(runId: string): Promise<Run> {
-  const run = await companion('runs.get', { runId }, RunSchema);
+  const run = await engine('runs.get', { runId }, RunSchema);
   runs.value = [run, ...runs.value.filter((r) => r.runId !== runId)].sort((a, b) => b.startedAt.localeCompare(a.startedAt));
   return run;
 }
@@ -56,7 +56,7 @@ export async function startInvestigation(input: InvestigateInput): Promise<void>
     ...reviewFields,
   };
   const credentials = { tokenId: gitTokenFor(input.repo.url, settings.value), apiKeyId: credentialFor(input.choice.provider, settings.value), reviewApiKeyId };
-  const { runId } = await companion('run.start', payload, RunStartedSchema, credentials);
+  const { runId } = await engine('run.start', payload, RunStartedSchema, credentials);
   setDefaultModel(input.choice);
   activeRunId.value = runId;
   openFinding.value = null;
@@ -64,9 +64,9 @@ export async function startInvestigation(input: InvestigateInput): Promise<void>
   await reloadRun(runId);
 }
 
-/** Asks the companion to stop a run. A scan keeps what its model review found so far. */
+/** Asks the engine to stop a run. A scan keeps what its model review found so far. */
 export async function cancelRun(runId: string): Promise<void> {
-  await companion('run.cancel', { runId }, z.object({ cancelled: z.boolean() }));
+  await engine('run.cancel', { runId }, z.object({ cancelled: z.boolean() }));
 }
 
 export interface ReviewPatch {
@@ -77,6 +77,6 @@ export interface ReviewPatch {
 }
 
 export async function reviewFinding(runId: string, findingId: string, review: ReviewPatch): Promise<void> {
-  const run = await companion('finding.review', { runId, findingId, review }, RunSchema);
+  const run = await engine('finding.review', { runId, findingId, review }, RunSchema);
   runs.value = runs.value.map((r) => (r.runId === runId ? run : r));
 }

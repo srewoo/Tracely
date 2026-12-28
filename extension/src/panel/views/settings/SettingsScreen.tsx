@@ -1,7 +1,7 @@
 import { PROVIDER_LABELS, VERSION } from '@tracely/shared';
 import { Section } from '../../components/Section';
 import { useEscape } from '../../hooks';
-import { health, providerStatus, repos, settings, settingsPage, vault, type SettingsPage } from '../../state';
+import { providerStatus, repos, settings, settingsPage, vault, type SettingsPage } from '../../state';
 import { EditorSection } from './EditorSection';
 import { AnalysisSection } from './AnalysisSection';
 import { BrowserContextPage } from './BrowserContextPage';
@@ -67,10 +67,9 @@ function Home() {
 }
 
 function About() {
-  const h = health.value;
   return (
-    <Section title="Versions">
-      <p class="small muted mono" style={{ margin: 0 }}>Extension {VERSION} · Tracely Service {h.state === 'ok' ? h.version : 'unavailable'}</p>
+    <Section title="Version">
+      <p class="small muted mono" style={{ margin: 0 }}>Tracely {VERSION}</p>
     </Section>
   );
 }

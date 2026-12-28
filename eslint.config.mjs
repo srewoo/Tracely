@@ -4,7 +4,7 @@ import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
-  { ignores: ['**/dist/**', '**/node_modules/**', 'release/**', 'eval/results/**', 'brag-output/**', 'store-assets/**', 'companion/.ranges.mjs', 'companion/.rank.mjs', 'companion/.judged.mjs'] },
+  { ignores: ['**/dist/**', '**/node_modules/**', 'release/**', 'eval/results/**', 'brag-output/**', 'store-assets/**', 'engine/.*.mjs'] },
   js.configs.recommended,
   tseslint.configs.recommended,
   {
@@ -21,6 +21,6 @@ export default tseslint.config(
       eqeqeq: ['error', 'always'],
     },
   },
-  { files: ['companion/**', 'shared/**', 'eval/**', 'scripts/**', '*.mjs'], languageOptions: { globals: globals.node } },
+  { files: ['engine/**', 'shared/**', 'eval/**', 'scripts/**', '*.mjs'], languageOptions: { globals: globals.node } },
   { files: ['extension/**'], languageOptions: { globals: { ...globals.browser, ...globals.webextensions } } },
 );

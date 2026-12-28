@@ -1,7 +1,7 @@
-// What an eval run really cost: the companion logs the token counts the provider billed for each request.
+// What an eval run really cost: the engine logs the token counts the provider billed for each request.
 import { existsSync, readFileSync } from 'node:fs';
 
-/** Sums the companion log's "model usage" lines. Log details are JSON strings. */
+/** Sums the log's "model usage" lines. Log details are JSON strings. */
 export function readUsage(logFile) {
   const total = { requests: 0, input: 0, cached: 0, cacheWrite: 0, output: 0, reasoning: 0 };
   if (!existsSync(logFile)) return total;

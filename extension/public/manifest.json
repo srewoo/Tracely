@@ -1,14 +1,16 @@
 {
   "manifest_version": 3,
   "name": "Tracely",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Trace a bug to the code and user flow behind it, using your own model: local Ollama or your own API key.",
   "minimum_chrome_version": "120",
   "permissions": [
     "sidePanel",
-    "nativeMessaging",
+    "offscreen",
     "storage",
-    "scripting"
+    "unlimitedStorage",
+    "scripting",
+    "declarativeNetRequestWithHostAccess"
   ],
   "background": {
     "service_worker": "background.js",
@@ -25,7 +27,7 @@
     }
   },
   "content_security_policy": {
-    "extension_pages": "script-src 'self'; object-src 'self'"
+    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'"
   },
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAy08iuKWubumV4n/r/GIL7pc/8wyjFkoqdCcfG94IQXxadgOzBJvA09+K4Lv4Ccal2cHbNm0rhmqmo+PqrIrLcnVBulXVhZC/xrqzQdOM0W6goc9kWwN9L2RNDtFN79fzdlNuG75pcAbDo88YvxOPVeErs7VrhPRTOx99qgX7lLLQQzXbs78EDtSPhVgstvkJ855eQOvAWc7s+SpwEVeLhKDIEb5spCY27k0Lvt7eFOCSkUYyLbu+J03vZBwGnxibPI8n5uN5mhg/Egt9/U4dzU14hTBni5kCZ61OEQKVYHxPMMva4H+aKA06uWqgv7VX++La/IURUvJVBmWxYIYloQIDAQAB",
   "icons": {
@@ -35,14 +37,7 @@
     "128": "icons/icon-128.png"
   },
   "optional_host_permissions": [
-    "https://github.com/*",
-    "https://gitlab.com/*",
-    "https://bitbucket.org/*",
-    "https://sentry.io/*",
-    "https://*.sentry.io/*",
-    "https://*.atlassian.net/*",
-    "http://localhost/*",
-    "http://127.0.0.1/*",
-    "https://*/*"
+    "https://*/*",
+    "http://*/*"
   ]
 }

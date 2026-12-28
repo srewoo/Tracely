@@ -8,7 +8,7 @@ vi.mock('../actions/map', () => ({ loadMap: vi.fn() }));
 
 const MAP: RepoMap = {
   repoId: 'abcdef012345', sha: 'a1b2c3d4', key: 'a1b2c3d4', builtAt: '', files: 3, languages: { typescript: 3 }, tests: [],
-  routes: [], staticRunId: null, semgrep: 'no-config', truncated: false,
+  routes: [], staticRunId: null, truncated: false,
   flows: [{
     id: 'f1', name: 'POST /cart/coupon', entry: { file: 'src/server.ts', line: 2 }, tests: [], inferred: true,
     steps: [{ label: 'POST /cart/coupon', file: 'src/server.ts', line: 2 }, { label: 'Calls applyCoupon()', file: 'src/cart.ts', line: 1 }],

@@ -1,5 +1,5 @@
 import { RepoMapSchema } from '@tracely/shared';
-import { companion, toErrorPayload } from '../api';
+import { engine, toErrorPayload } from '../api';
 import { activeRepo, repoMap, repoStatus } from '../state';
 import { tokenFor } from './repos';
 import { loadRuns } from './runs';
@@ -13,7 +13,7 @@ export async function loadMap(force = false): Promise<void> {
   }
   repoMap.value = { state: 'building' };
   try {
-    const map = await companion('repo.map', { repoId: repo.repoId, ...(force ? { force: true } : {}) }, RepoMapSchema, { tokenId: tokenFor(repo) });
+    const map = await engine('repo.map', { repoId: repo.repoId, ...(force ? { force: true } : {}) }, RepoMapSchema, { tokenId: tokenFor(repo) });
     if (activeRepo.value?.repoId !== repo.repoId) return;
     repoMap.value = { state: 'ready', map };
     if (repoStatus.value) repoStatus.value = { ...repoStatus.value, mapFresh: true };

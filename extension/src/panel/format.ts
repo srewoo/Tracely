@@ -45,9 +45,9 @@ export function verificationText(v: { readonly checked: number; readonly confirm
 
 const STOPPED: Readonly<Record<string, string>> = { time: 'stopped at the time limit', tokens: 'stopped at the token limit', error: 'stopped after a model error', cancelled: 'cancelled; showing what was reviewed' };
 
-/** "412 of 412 files in 6 requests" or "120 of 412 files in 3 requests · stopped at the token limit". */
-export function coverageText(c: { readonly files: number; readonly of: number; readonly batches: number; readonly failedBatches?: number | undefined; readonly stoppedBy?: string | undefined }): string {
+/** "412 of 412 files in 6 requests · all read a second time" or "120 of 412 files in 3 requests · stopped at the token limit". */
+export function coverageText(c: { readonly files: number; readonly of: number; readonly batches: number; readonly failedBatches?: number | undefined; readonly stoppedBy?: string | undefined; readonly traced?: number | undefined }): string {
   const failed = c.failedBatches ? ` · ${c.failedBatches} request${c.failedBatches === 1 ? '' : 's'} failed and skipped` : '';
-  const base = `${c.files.toLocaleString()} of ${c.of.toLocaleString()} files in ${c.batches} request${c.batches === 1 ? '' : 's'}${failed}`;
+  const base = `${c.files.toLocaleString()} of ${c.of.toLocaleString()} files in ${c.batches} request${c.batches === 1 ? '' : 's'}${c.traced ? ` · ${c.traced === c.files ? 'all' : c.traced.toLocaleString()} read a second time` : ''}${failed}`;
   return c.stoppedBy ? `${base} · ${STOPPED[c.stoppedBy] ?? 'stopped early'}` : base;
 }

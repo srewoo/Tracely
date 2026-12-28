@@ -5,6 +5,7 @@ import { toErrorPayload } from '../api';
 import type { ModelChoice } from '../settings-schema';
 import { activeRepo, analysisPrefill, settings, sheetOpen } from '../state';
 import { ContextFieldsView, EMPTY_CONTEXT, compactContext, type ContextFields } from './AnalysisFields';
+import { folderName } from '../links';
 import { ErrorPanel } from './ErrorPanel';
 import { Locality, needsConsent, sourceNote } from './Locality';
 import { ModelPicker } from './ModelPicker';
@@ -63,7 +64,7 @@ export function InvestigateForm() {
         {repo.localPath && (
           <label class="check">
             <input type="checkbox" checked={localChanges} onChange={(e) => setLocalChanges(e.currentTarget.checked)} />
-            <span>Include my uncommitted changes from <span class="mono">{repo.localPath}</span></span>
+            <span>Include my uncommitted changes from <span class="mono">{folderName(repo.localPath)}</span></span>
           </label>
         )}
         {error && <ErrorPanel error={error} />}

@@ -62,8 +62,7 @@ const JiraAuthSchema = z.object({
   apiBase: z.string().url().optional(),
 });
 
-export const CompanionRequests = {
-  hello: z.object({ extVersion: z.string() }),
+export const EngineRequests = {
   'repo.list': z.object({}),
   'repo.connect': RepoConnectSchema,
   'repo.status': RepoWithTokenSchema,
@@ -94,17 +93,6 @@ export const CompanionRequests = {
     /** Skip files this model already reviewed and that have not changed since, reusing that review's findings. */
     reuse: z.boolean().optional(),
   }),
-  'tests.plan': z.object({ repoId: RepoIdSchema, testFile: z.string().min(1).max(1024) }),
-  'tests.run': z.object({
-    repoId: RepoIdSchema,
-    testFile: z.string().min(1).max(1024),
-    /** The user saw the command and working directory and chose to run it. */
-    confirmed: z.literal(true),
-    /** The user's per-run choice to let a sandboxed test use the network. */
-    allowNetwork: z.boolean().optional(),
-    runId: z.string().regex(/^[\w-]{1,64}$/).optional(),
-    findingId: z.string().min(1).max(64).optional(),
-  }),
   'tests.draft': z.object({
     runId: z.string().regex(/^[\w-]{1,64}$/),
     findingId: z.string().min(1).max(64),
@@ -121,7 +109,7 @@ export const CompanionRequests = {
     apiKey: z.string().min(1).max(4096).optional(),
     allowRemote: z.boolean().optional(),
   }).strict(),
-  /** Applies the companion's own stored draft. It takes no patch text. */
+  /** Applies Tracely's own stored draft. It takes no patch text. */
   'fix.apply': z.object({
     runId: z.string().regex(/^[\w-]{1,64}$/),
     findingId: z.string().min(1).max(64),
@@ -160,14 +148,12 @@ export const CompanionRequests = {
     }),
   }),
 } as const;
-export type CompanionRequestType = keyof typeof CompanionRequests;
-export type CompanionRequest<T extends CompanionRequestType> = z.infer<(typeof CompanionRequests)[T]>;
-export const COMPANION_REQUEST_TYPES = Object.keys(CompanionRequests) as [
-  CompanionRequestType,
-  ...CompanionRequestType[],
+export type EngineRequestType = keyof typeof EngineRequests;
+export type EngineRequest<T extends EngineRequestType> = z.infer<(typeof EngineRequests)[T]>;
+export const ENGINE_REQUEST_TYPES = Object.keys(EngineRequests) as [
+  EngineRequestType,
+  ...EngineRequestType[],
 ];
-
-export const HelloOkSchema = z.object({ version: z.string(), minExt: z.string() });
 
 export const RepoRecordSchema = z.object({
   repoId: RepoIdSchema,

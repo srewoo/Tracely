@@ -33,7 +33,7 @@ export const checksWithDefaults = (c: ScanChecks | undefined): Required<ScanChec
 export const DependencyReportSchema = z.object({
   /** checked: at least one source answered. none: no manifest or lockfile in scope. failed: nothing could be checked. */
   status: z.enum(['checked', 'none', 'failed']),
-  /** What answered, e.g. "govulncheck", "osv-scanner", "OSV.dev". */
+  /** What answered, e.g. "OSV.dev". */
   sources: z.array(z.string().max(60)).max(10),
   /** Manifests and lockfiles read, repository-relative. */
   manifests: z.array(z.string().max(1024)).max(50),
@@ -47,8 +47,6 @@ export const InfraReportSchema = z.object({
   dockerfiles: z.number().int().nonnegative(),
   kubernetes: z.number().int().nonnegative(),
   migrations: z.number().int().nonnegative(),
-  /** External linters that ran in addition to the built-in rules, e.g. "hadolint". */
-  tools: z.array(z.string().max(60)).max(10),
 });
 export type InfraReport = z.infer<typeof InfraReportSchema>;
 

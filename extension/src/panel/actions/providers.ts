@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { PROVIDER_LABELS, ProviderModelSchema, isCloudModel, isLocalProvider, type ProviderKind, type ProviderModel } from '@tracely/shared';
-import { companion, toErrorPayload } from '../api';
+import { engine, toErrorPayload } from '../api';
 import { PROVIDER_HOSTS, PROVIDER_ORDER, credentialFor, providerRef } from '../settings-schema';
 import { providerStatus, readyModels, settings, type ProviderStatus } from '../state';
 import { setDefaultModel, updateSettings } from './settings';
@@ -36,7 +36,7 @@ export async function checkProvider(kind: ProviderKind): Promise<void> {
   const apiKeyId = credentialFor(kind, settings.value);
   setStatus(kind, { state: 'checking' });
   try {
-    const models = await companion('provider.models', { provider: providerRef(kind, settings.value) }, z.array(ProviderModelSchema), { apiKeyId });
+    const models = await engine('provider.models', { provider: providerRef(kind, settings.value) }, z.array(ProviderModelSchema), { apiKeyId });
     setStatus(kind, { state: 'ready', models: usable(kind, withManual(kind, models)) });
   } catch (err) {
     const error = toErrorPayload(err);
@@ -126,5 +126,5 @@ export async function setAllowedProviders(allowed: readonly ProviderKind[] | nul
 
 /** Asks the provider whether this exact model is usable with the saved key. */
 export async function checkModelReachable(kind: ProviderKind, model: string): Promise<void> {
-  await companion('provider.check', { provider: providerRef(kind, settings.value), model }, z.object({ reachable: z.literal(true) }), { apiKeyId: credentialFor(kind, settings.value) });
+  await engine('provider.check', { provider: providerRef(kind, settings.value), model }, z.object({ reachable: z.literal(true) }), { apiKeyId: credentialFor(kind, settings.value) });
 }

@@ -1,4 +1,4 @@
-// Scoring for eval/static.mjs: compares what the companion reported with the hand-checked labels in
+// Scoring for eval/static.mjs: compares what the engine reported with the hand-checked labels in
 // static-cases.json. Pure functions over a shared tally; no I/O.
 
 export const CHECKS = ['Routes', 'UI call -> route links', 'Frontend calls read', 'Contract mismatches', 'Dockerfile', 'Kubernetes', 'SQL migrations', 'N+1', 'Security', 'Lockfile parsing'];
@@ -6,7 +6,7 @@ const SECURITY = new Set(['sql-built-from-strings', 'command-built-from-strings'
 
 export function newTally() {
   const counts = Object.fromEntries(CHECKS.map((c) => [c, { tp: 0, fp: 0, fn: 0 }]));
-  return { counts, missed: [], wrong: [], unlabelled: [], notScored: [], outOfScope: [], notes: [] };
+  return { counts, high: { tp: 0, fp: 0 }, missed: [], wrong: [], unlabelled: [], notScored: [], outOfScope: [], notes: [] };
 }
 
 const hit = (tally, check, kind, detail) => {
@@ -94,14 +94,16 @@ const labelFor = (labels, rule, p) => labels
   .filter((l) => l.rule === rule && l.file === p.file && distance(l, p.line) <= 1)
   .sort((a, b) => distance(a, p.line) - distance(b, p.line))[0];
 
-function scorePlace(tally, c, rule, check, p, seen, title) {
+function scorePlace(tally, c, rule, check, p, seen, title, severity) {
   const label = labelFor(c.labels ?? [], rule, p);
   const where = `${c.name}: ${rule} ${p.file}:${p.line}`;
   if (!label) { tally.unlabelled.push(`[${check}] ${where}  ${title}`); return; }
   if (seen.has(label)) return;
   seen.add(label);
+  // Counted again on their own: a low-severity "check this" is not the same mistake as a high-severity false alarm.
+  if (check === 'Security' && severity !== 'low' && ['real', 'wrong'].includes(label.verdict)) tally.high[label.verdict === 'real' ? 'tp' : 'fp']++;
   if (label.verdict === 'real') hit(tally, check, 'tp', '');
-  else if (label.verdict === 'wrong') hit(tally, check, 'fp', `${where}  (${label.note})`);
+  else if (label.verdict === 'wrong') hit(tally, check, 'fp', `${where} [${severity}]  (${label.note})`);
   else if (label.verdict === 'outOfScope') tally.outOfScope.push(`found: ${where}`);
 }
 
@@ -112,7 +114,7 @@ export function scoreFindings(tally, c, findings) {
     const rule = ruleOf(f);
     const check = checkOf(rule);
     if (!check) { for (const p of places(f)) tally.notScored.push(`${c.name}: ${rule} ${p.file}:${p.line}`); continue; }
-    for (const p of places(f)) scorePlace(tally, c, rule, check, p, seen, f.title);
+    for (const p of places(f)) scorePlace(tally, c, rule, check, p, seen, f.title, f.severity);
   }
   for (const label of (c.labels ?? []).filter((l) => !seen.has(l))) {
     const where = `${c.name}: ${label.rule} ${label.file}:${label.line}  (${label.note})`;

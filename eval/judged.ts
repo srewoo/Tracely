@@ -1,15 +1,17 @@
 // Second-review replay (npm run eval:judged [-- --model <name>] [repo ...]): reruns the skeptic pass on every
 // scan finding you have judged useful or incorrect in Tracely, and scores what a scan would keep against your
-// verdicts. Reads ~/.tracely (or TRACELY_HOME); the findings' code never leaves the repositories it came from
-// except to the model, exactly as in a scan. Costs real tokens. Key: OPENAI_API_KEY from the environment or .env.
+// verdicts. Reads the folder Tracely 0.5 and earlier kept (~/.tracely, or TRACELY_HOME);
+// the findings' code never leaves the repositories it came from except to the model, exactly as in a scan. Costs real tokens. Key: OPENAI_API_KEY from the environment or .env.
 import { existsSync, readFileSync } from 'node:fs';
+import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Finding, ProviderKind, RunStart } from '@tracely/shared';
-import { contextBudget } from '../companion/src/investigate/model-pass';
-import { skepticPass } from '../companion/src/investigate/skeptic';
-import { loadRepos } from '../companion/src/repo/registry';
-import { runsFor } from '../companion/src/store/runs';
+import { contextBudget } from '../engine/src/investigate/model-pass';
+import { skepticPass } from '../engine/src/investigate/skeptic';
+import { setUpNode } from '../engine/src/platform/node';
+import { loadRepos } from '../engine/src/repo/registry';
+import { runsFor } from '../engine/src/store/runs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const argv = process.argv.slice(2);
@@ -32,6 +34,7 @@ interface Row { repo: string; useful: number; incorrect: number; keptUseful: num
 
 const key = envKey();
 if (PROVIDER !== 'ollama' && !key) { console.error('Set OPENAI_API_KEY (environment or .env).'); process.exit(1); }
+setUpNode(process.env.TRACELY_HOME ?? join(homedir(), '.tracely'));
 const repos = await loadRepos();
 const rows: Row[] = [];
 for (const repo of repos.filter((r) => only.length === 0 || only.includes(r.name))) {

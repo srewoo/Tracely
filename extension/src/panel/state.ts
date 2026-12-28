@@ -4,12 +4,13 @@ import type { ErrorCode, ErrorPayload, ProviderKind, ProviderModel, RepoMap, Rep
 import type { GitPage } from '../lib/git-page';
 import type { ContextPage } from '../lib/page-context';
 import type { VaultStatus } from '../lib/panel-messages';
+import type { Access } from './access';
 import { loadPref, savePref } from './prefs';
 import { DEFAULT_SETTINGS, PROVIDER_ORDER, type Settings } from './settings-schema';
 
 export type Health =
   | { readonly state: 'checking' }
-  | { readonly state: 'ok'; readonly version: string }
+  | { readonly state: 'ok'; readonly engineId: string }
   | { readonly state: 'error'; readonly code: ErrorCode; readonly message: string };
 
 export type Tab = 'findings' | 'flows' | 'overview';
@@ -24,6 +25,8 @@ export type ProviderStatus =
 
 export const health = signal<Health>({ state: 'checking' });
 export const notice = signal<ErrorPayload | null>(null);
+/** Permission Chrome wants the user to give, waiting for a click in the access bar. */
+export const accessNeeded = signal<Access | null>(null);
 export const vault = signal<VaultStatus | null>(null);
 export const repos = signal<readonly RepoRecord[] | null>(null);
 export const activeRepoId = signal<string | null>(loadPref('activeRepo', z.string().nullable(), null));

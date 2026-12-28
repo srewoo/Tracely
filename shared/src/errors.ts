@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 export const ErrorCodeSchema = z.enum([
-  'HOST_NOT_INSTALLED', 'HOST_OFFLINE', 'VERSION_MISMATCH', 'CLONE_AUTH', 'CLONE_NETWORK', 'CLONE_NOT_FOUND', 'DISK', 'BAD_URL',
+  'ENGINE_STOPPED', 'HOST_ACCESS', 'FOLDER_ACCESS', 'CLONE_AUTH', 'CLONE_NETWORK', 'CLONE_NOT_FOUND', 'DISK', 'BAD_URL',
   'NOT_A_REPO', 'OLLAMA_UNREACHABLE', 'MODEL_MISSING', 'CONTEXT_LIMIT', 'MODEL_OUTPUT_INVALID',
   'NO_CANDIDATE_FILES', 'PROVIDER_AUTH', 'RATE_LIMITED', 'PROVIDER_UNREACHABLE', 'PROVIDER_REJECTED', 'MODEL_REFUSED',
   'REMOTE_NOT_ALLOWED', 'BAD_REQUEST', 'CANCELLED', 'REPO_BUSY', 'VAULT_LOCKED', 'INTERNAL',
@@ -14,15 +14,15 @@ export interface Recovery {
 }
 
 export const RECOVERY: Readonly<Record<ErrorCode, Recovery>> = {
-  HOST_NOT_INSTALLED: { message: "Tracely Service isn't installed.", action: 'Run: npm run build && npm run install-host' },
-  HOST_OFFLINE: { message: 'Tracely Service stopped.', action: 'Retry' },
-  VERSION_MISMATCH: { message: 'The extension and Tracely Service versions are incompatible.', action: 'Rebuild both, run npm run install-host, then reload the extension' },
+  ENGINE_STOPPED: { message: 'Tracely stopped while working on this.', action: 'Retry' },
+  HOST_ACCESS: { message: 'Chrome needs your permission before Tracely can connect to this site.', action: 'Allow access and try again' },
+  FOLDER_ACCESS: { message: 'Chrome needs your permission to read this folder again.', action: 'Allow access and try again' },
   CLONE_AUTH: { message: 'The Git host needs a valid access token for this repository.', action: 'Add or replace the token in Settings → Git access' },
   CLONE_NETWORK: { message: "Couldn't reach the Git host.", action: 'Check your connection and retry' },
   CLONE_NOT_FOUND: { message: 'Repository, branch, or tag not found.', action: 'Check the URL, the ref, and what the token can access' },
-  DISK: { message: 'Not enough disk space.', action: 'Free up space or use a local folder' },
+  DISK: { message: 'Not enough disk space.', action: 'Free up space, or connect a folder you already have' },
   BAD_URL: { message: 'Only https://, ssh://, and user@host:path Git URLs are supported.', action: 'Fix the URL' },
-  NOT_A_REPO: { message: "That folder isn't a Git repository.", action: 'Pick the repository root' },
+  NOT_A_REPO: { message: "That folder isn't a Git repository.", action: 'Pick the top folder of the repository, the one that contains .git' },
   OLLAMA_UNREACHABLE: { message: "Couldn't reach Ollama.", action: 'Run `ollama serve` and check the endpoint in Settings' },
   MODEL_MISSING: { message: "That model isn't installed in Ollama.", action: 'Pick another model or run `ollama pull <model>`' },
   CONTEXT_LIMIT: { message: 'The request is too large for this model.', action: 'Shorten the symptom or pick a model with a larger context' },
@@ -38,7 +38,7 @@ export const RECOVERY: Readonly<Record<ErrorCode, Recovery>> = {
   CANCELLED: { message: 'The analysis was cancelled.', action: 'Start a new analysis when you are ready' },
   REPO_BUSY: { message: 'Another analysis is using this repository.', action: 'Wait for it to finish, or cancel it, then retry' },
   VAULT_LOCKED: { message: 'Saved keys and tokens are locked.', action: 'Unlock them with your passphrase' },
-  INTERNAL: { message: 'Something went wrong in Tracely.', action: 'Retry. Details are in ~/.tracely/logs' },
+  INTERNAL: { message: 'Something went wrong in Tracely.', action: 'Retry' },
 };
 
 export class TracelyError extends Error {

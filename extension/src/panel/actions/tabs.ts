@@ -1,5 +1,6 @@
 import { parseGitPage } from '../../lib/git-page';
 import { PERMISSION_GROUPS, classifyPage, originsFor, type PermissionGroup } from '../../lib/page-context';
+import { sitesInUse } from '../access';
 import { customHosts, type Settings } from '../settings-schema';
 import { activeContext, activePage, settings } from '../state';
 import { reportError } from './errors';
@@ -82,6 +83,8 @@ export async function disableGroup(group: PermissionGroup): Promise<void> {
   const stillNeeded = new Set<string>([
     ...(s.detectRepos ? originsFor('repos', hosts) : []),
     ...(s.detectIssues ? originsFor('issues', hosts) : []),
+    // Cloning, Jira and a local model use the same sites.
+    ...sitesInUse(s),
   ]);
   const origins = originsFor(group, hosts).filter((o) => !stillNeeded.has(o));
   if (origins.length > 0) await chrome.permissions.remove({ origins });

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { COMPANION_REQUEST_TYPES, EnvelopeSchema, ErrorPayloadSchema } from '@tracely/shared';
+import { ENGINE_REQUEST_TYPES, EnvelopeSchema, ErrorPayloadSchema } from '@tracely/shared';
 
 export const CredentialKindSchema = z.enum(['git', 'provider', 'tracker']);
 export type CredentialKind = z.infer<typeof CredentialKindSchema>;
@@ -23,8 +23,6 @@ export const VaultStatusSchema = z.object({
 });
 export type VaultStatus = z.infer<typeof VaultStatusSchema>;
 
-export const HealthOkSchema = z.object({ version: z.string() });
-
 const kind = <K extends string>(k: K) => z.literal(k);
 
 export const PanelMessageSchema = z.discriminatedUnion('kind', [
@@ -44,9 +42,11 @@ export const PanelMessageSchema = z.discriminatedUnion('kind', [
     secret: z.string().min(1).max(4096),
   }),
   z.object({ kind: kind('vault.remove'), id: z.string().min(1) }),
+  /** The answer only says the engine took the request; its reply follows as an event with the same id. */
   z.object({
-    kind: kind('companion'),
-    type: z.enum(COMPANION_REQUEST_TYPES),
+    kind: kind('engine'),
+    id: z.string().uuid(),
+    type: z.enum(ENGINE_REQUEST_TYPES),
     payload: z.record(z.string(), z.unknown()),
     tokenId: z.string().optional(),
     apiKeyId: z.string().optional(),

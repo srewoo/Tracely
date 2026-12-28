@@ -16,7 +16,7 @@ export interface Filter {
 
 export const NO_FILTER: Filter = { severity: 'all', confidence: 'all', language: 'all', status: 'all', query: '', showSuppressed: false };
 
-// Same languages the companion parses; any other file counts as "Other".
+// Same languages the engine parses; any other file counts as "Other".
 const LANGUAGES: Readonly<Record<string, string>> = {
   ts: 'TypeScript', mts: 'TypeScript', cts: 'TypeScript', tsx: 'TypeScript',
   js: 'JavaScript', jsx: 'JavaScript', mjs: 'JavaScript', cjs: 'JavaScript',

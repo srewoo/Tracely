@@ -2,7 +2,9 @@ import { useEffect } from 'preact/hooks';
 import { bootstrap } from './actions/boot';
 import { reportError } from './actions/errors';
 import { subscribeEvents } from './actions/events';
+import { watchEngine } from './actions/health';
 import { watchActiveTab } from './actions/tabs';
+import { AccessBar } from './components/AccessBar';
 import { AnalysisSheet } from './components/AnalysisSheet';
 import { ConnectSheet } from './components/ConnectSheet';
 import { DetectedRepoBanner } from './components/DetectedRepoBanner';
@@ -33,10 +35,11 @@ export function App() {
   useEffect(() => {
     boot();
     const unsubscribe = subscribeEvents();
+    const unwatch = watchEngine();
     // Coming back to the panel re-checks the repository, which catches branch switches and edits.
     const onFocus = (): void => { if (document.visibilityState === 'visible') void refreshStatus().catch(reportError); };
     document.addEventListener('visibilitychange', onFocus);
-    return () => { unsubscribe(); document.removeEventListener('visibilitychange', onFocus); };
+    return () => { unsubscribe(); unwatch(); document.removeEventListener('visibilitychange', onFocus); };
   }, []);
   const { detectRepos, detectIssues, captureLocalhost } = settings.value;
   useEffect(() => watchActiveTab(), [detectRepos, detectIssues, captureLocalhost]);
@@ -64,6 +67,7 @@ export function App() {
     <div class="app">
       <Header />
       <UnlockBar />
+      <AccessBar onGranted={boot} />
       <NoticeBar />
       {/* The connect form offers the open tab itself, so the banner only shows once a repo exists. */}
       {hasRepos && <DetectedRepoBanner />}

@@ -1,12 +1,11 @@
 /**
- * The one parser for Git remote URLs. The extension uses it to choose a token and the companion to
- * validate and bind that token, so both must agree on which host a URL names.
+ * The one parser for Git remote URLs. The extension uses it to choose a token and the engine to
+ * validate and contact that address, so both must agree on which host a URL names.
  */
 export interface RemoteUrl {
-  readonly protocol: 'https' | 'ssh' | 'scp' | 'file';
-  /** Lower-case ASCII (punycode), with a non-default port. Empty for file URLs. */
+  /** Lower-case ASCII (punycode), with a non-default port. */
   readonly host: string;
-  /** The URL with its host normalised. */
+  /** The https address. A browser cannot speak SSH, so SSH forms name the same repository over https. */
   readonly url: string;
 }
 
@@ -31,27 +30,26 @@ function https(authority: string, path: string): RemoteUrl | null {
   if (/[@%]/.test(authority)) return null;
   const u = parsed(`https://${authority}/`);
   if (!u || u.username || u.password || !HOST.test(u.host)) return null;
-  return { protocol: 'https', host: u.host, url: `https://${u.host}${path}` };
+  return { host: u.host, url: `https://${u.host}${path}` };
 }
 
+/** The SSH user and port mean nothing over https. */
 function ssh(authority: string, path: string): RemoteUrl | null {
   const at = authority.lastIndexOf('@');
-  const user = at === -1 ? '' : authority.slice(0, at);
   const host = authority.slice(at + 1).toLowerCase();
-  if ((at !== -1 && !SSH_USER.test(user)) || !HOST.test(host)) return null;
-  return { protocol: 'ssh', host, url: `ssh://${user ? `${user}@` : ''}${host}${path}` };
+  if ((at !== -1 && !SSH_USER.test(authority.slice(0, at))) || !HOST.test(host)) return null;
+  return https(host.replace(/:\d+$/, ''), path);
 }
 
-/** Null when the text is not an unambiguous https, ssh, user@host:path, or file URL. */
+/** Null when the text is not an unambiguous https, ssh, or user@host:path URL. */
 export function parseRemoteUrl(raw: string): RemoteUrl | null {
   const url = raw.trim();
-  if (FORBIDDEN.test(url) || url.startsWith('-')) return null;
-  if (/^file:\/\/[^?#]+$/i.test(url)) return { protocol: 'file', host: '', url };
+  if (FORBIDDEN.test(url)) return null;
   const web = WEB.exec(url);
   if (web) {
     const [, scheme = '', authority = '', path = ''] = web;
     return scheme.toLowerCase() === 'https' ? https(authority, path) : ssh(authority, path);
   }
   const scp = SCP.exec(url);
-  return scp ? { protocol: 'scp', host: (scp[2] ?? '').toLowerCase(), url } : null;
+  return scp ? https((scp[2] ?? '').toLowerCase(), `/${(scp[3] ?? '').replace(/^\/+/, '')}`) : null;
 }

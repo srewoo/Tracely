@@ -1,6 +1,6 @@
 import type { Finding, MappedFlow } from '@tracely/shared';
 import { useEscape } from '../hooks';
-import { editorLink } from '../editor';
+import { fileLinks, linkProps } from '../links';
 import { activeRepo, activeRunId, openFinding, openFlow, repoMap, runs, settings, tab } from '../state';
 import { loadMap } from '../actions/map';
 import { SeverityGlyph } from '../components/SeverityGlyph';
@@ -13,12 +13,12 @@ function linkedFindings(flow: MappedFlow): Array<{ runId: string; finding: Findi
     .map((finding) => ({ runId: run.runId, finding })));
 }
 
-function FlowDetail({ flow }: { readonly flow: MappedFlow }) {
+function FlowDetail({ flow, sha }: { readonly flow: MappedFlow; readonly sha: string }) {
   const repo = activeRepo.value;
   const back = (): void => { openFlow.value = null; };
   useEscape(back);
   const linked = linkedFindings(flow);
-  const link = (file: string, line: number): string | undefined => (repo ? editorLink(settings.value.editor, repo.path, file, line) : undefined);
+  const link = fileLinks(repo ?? undefined, sha, settings.value);
   return (
     <article class="detail" aria-labelledby="flow-title">
       <button class="btn btn-ghost btn-sm back" onClick={back}>← Flows</button>
@@ -27,7 +27,7 @@ function FlowDetail({ flow }: { readonly flow: MappedFlow }) {
       <section class="block">
         <h3>Steps</h3>
         <ol class="steps">
-          {flow.steps.map((s, i) => <li key={i}><span>{s.label}</span><a class="mono small" href={link(s.file, s.line)}>{s.file}:{s.line}</a></li>)}
+          {flow.steps.map((s, i) => <li key={i}><span>{s.label}</span><a class="mono small" {...linkProps(link(s.file, s.line))}>{s.file}:{s.line}</a></li>)}
         </ol>
       </section>
       <section class="block">
@@ -59,7 +59,7 @@ export function Flows() {
   }
   const flows = state.map.flows;
   const open = flows.find((f) => f.id === openFlow.value);
-  if (open) return <FlowDetail flow={open} />;
+  if (open) return <FlowDetail flow={open} sha={state.map.sha} />;
   if (flows.length === 0) {
     return (
       <div class="empty">

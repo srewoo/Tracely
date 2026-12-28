@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'preact/hooks';
-import type { RepoRecord, Run } from '@tracely/shared';
+import type { Run } from '@tracely/shared';
 import { ErrorPanel } from '../components/ErrorPanel';
 import { EvidenceFigure } from '../components/Excerpt';
-import { editorLink } from '../editor';
+import { fileLinks, type LinkFor } from '../links';
 import { FindingCard } from '../components/FindingCard';
 import { FindingFilters, NO_FILTER, categoriesIn, filterFindings, languagesIn, type Filter } from '../components/FindingFilters';
 import { downloadText, remoteOf, runToJson, runToMarkdown, sourceLinker } from '../markdown';
@@ -106,8 +106,7 @@ async function exportRun(run: Run, format: ExportFormat): Promise<void> {
 }
 
 /** The model's case that the code already handles the symptom, with the lines it relied on. */
-function NoIssue({ answer, repo }: { readonly answer: NonNullable<Run['answer']>; readonly repo: RepoRecord | undefined }) {
-  const link = (file: string, line: number): string | undefined => (repo ? editorLink(settings.value.editor, repo.path, file, line) : undefined);
+function NoIssue({ answer, link }: { readonly answer: NonNullable<Run['answer']>; readonly link: LinkFor }) {
   return (
     <div class="stack">
       <div class="empty" style={{ paddingBottom: 0 }}>
@@ -115,7 +114,7 @@ function NoIssue({ answer, repo }: { readonly answer: NonNullable<Run['answer']>
         <p>{answer.explanation}</p>
         <p class="small muted">Model-inferred. Check the lines below. If you can still reproduce the problem, add the exact error or steps and run it again.</p>
       </div>
-      {answer.evidence.map((e, i) => <EvidenceFigure key={i} evidence={e} href={link(e.file, e.startLine)} />)}
+      {answer.evidence.map((e, i) => <EvidenceFigure key={i} evidence={e} link={link(e.file, e.startLine)} />)}
     </div>
   );
 }
@@ -126,17 +125,18 @@ function FindingList({ run }: { readonly run: Run }) {
   const { visible, suppressed, unconfirmed } = filterFindings(run.findings, filter);
   useFindingKeys(visible.length, focus, setFocus);
   const repo = (repos.value ?? []).find((r) => r.repoId === run.repoId);
+  const link = fileLinks(repo, run.provenance?.sha, settings.value);
   if (run.answer && run.findings.every((f) => f.disputed)) {
     return (
       <>
-        <NoIssue answer={run.answer} repo={repo} />
+        <NoIssue answer={run.answer} link={link} />
         {run.findings.length > 0 && (
           <>
             <p class="small muted">Candidates the second review disputed. Check them if the problem still reproduces:</p>
             <ul class="finding-list">
               {run.findings.map((f, i) => (
                 <li key={f.id}>
-                  <FindingCard finding={f} runId={run.runId} repoPath={repo?.path ?? ''} editor={settings.value.editor} index={i} onOpen={() => { openFinding.value = f.id; }} />
+                  <FindingCard finding={f} runId={run.runId} link={link} index={i} onOpen={() => { openFinding.value = f.id; }} />
                 </li>
               ))}
             </ul>
@@ -177,7 +177,7 @@ function FindingList({ run }: { readonly run: Run }) {
       <ul class="finding-list">
         {visible.map((f, i) => (
           <li key={f.id}>
-            <FindingCard finding={f} runId={run.runId} repoPath={repo?.path ?? ''} editor={settings.value.editor} index={i} onOpen={() => { openFinding.value = f.id; }} />
+            <FindingCard finding={f} runId={run.runId} link={link} index={i} onOpen={() => { openFinding.value = f.id; }} />
           </li>
         ))}
       </ul>

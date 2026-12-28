@@ -21,7 +21,7 @@ export const EvidenceSchema = z.object({
   startLine: z.number().int().positive(),
   endLine: z.number().int().positive(),
   excerpt: z.string(),
-  /** static: found by a rule or Semgrep; test: a failing test run; model-inferred: cited by the model. */
+  /** static: found by a rule; test: a failing test run, only in runs from before 0.6; model-inferred: cited by the model. */
   type: z.enum(['model-inferred', 'static', 'test']),
 });
 export type Evidence = z.infer<typeof EvidenceSchema>;
@@ -110,6 +110,8 @@ export const ProvenanceSchema = z.object({
     files: z.number().int().nonnegative(),
     of: z.number().int().nonnegative(),
     batches: z.number().int().nonnegative(),
+    /** Of `files`, how many also got the second, input-tracing reading. */
+    traced: z.number().int().nonnegative().optional(),
     /** Batches skipped because the provider failed on them after retries. */
     failedBatches: z.number().int().nonnegative().optional(),
     stoppedBy: z.enum(['time', 'tokens', 'error', 'cancelled']).optional(),
@@ -237,7 +239,6 @@ export const RepoMapSchema = z.object({
   clientCalls: z.object({ found: z.number().int().nonnegative(), linked: z.number().int().nonnegative() }).optional(),
   tests: z.array(TestLinkSchema),
   staticRunId: z.string().nullable(),
-  semgrep: z.enum(['used', 'not-installed', 'no-config', 'failed']),
   /** HTTP calls in frontend code (capped), for checking them against other repositories' routes. */
   calls: z.array(z.object({ method: z.string(), path: z.string(), file: z.string(), line: z.number().int().positive() })).max(1000).optional(),
   truncated: z.boolean(),
@@ -250,24 +251,6 @@ export const ScanEstimateSchema = z.object({
   reviewed: z.number().int().nonnegative().optional(),
 });
 export type ScanEstimate = z.infer<typeof ScanEstimateSchema>;
-
-/** The OS sandbox around a test process. network: whether the process can use it. */
-export const SandboxSchema = z.object({ kind: z.enum(['sandbox-exec', 'bwrap', 'none']), network: z.boolean() });
-export type Sandbox = z.infer<typeof SandboxSchema>;
-
-export const TestPlanSchema = z.object({ command: z.array(z.string()), display: z.string(), cwd: z.string(), runner: z.string(), sandbox: SandboxSchema });
-export type TestPlan = z.infer<typeof TestPlanSchema>;
-
-export const TestResultSchema = z.object({
-  status: z.enum(['passed', 'failed', 'error']),
-  exitCode: z.number().int().nullable(),
-  output: z.string(),
-  durationMs: z.number().int().nonnegative(),
-  command: z.string(),
-  cwd: z.string(),
-  sandbox: SandboxSchema,
-});
-export type TestResult = z.infer<typeof TestResultSchema>;
 
 export const TestDraftSchema = z.object({ path: z.string(), code: z.string(), explanation: z.string() });
 export type TestDraft = z.infer<typeof TestDraftSchema>;

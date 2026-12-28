@@ -36,8 +36,7 @@ export function ChecksSummary({ report }: { readonly report: ChecksReport }) {
       {report.dependencies && <DependencyLine d={report.dependencies} />}
       {infra && (
         <p class="small muted">
-          Config and infrastructure: {plural(infra.dockerfiles, 'Dockerfile')}, {plural(infra.kubernetes, 'Kubernetes manifest')}, {plural(infra.migrations, 'migration')} checked
-          {infra.tools.length > 0 ? ` (also ${infra.tools.join(', ')})` : ''}.
+          Config and infrastructure: {plural(infra.dockerfiles, 'Dockerfile')}, {plural(infra.kubernetes, 'Kubernetes manifest')}, {plural(infra.migrations, 'migration')} checked.
         </p>
       )}
       {performance && performance.ruleFindings > 0 && <p class="small muted">Performance: {plural(performance.ruleFindings, 'database or network call')} inside a loop.</p>}

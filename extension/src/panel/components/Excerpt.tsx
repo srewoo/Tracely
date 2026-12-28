@@ -1,4 +1,5 @@
 import type { Evidence } from '@tracely/shared';
+import { linkProps, type FileLink } from '../links';
 
 const TAGS: Readonly<Record<Evidence['type'], string>> = { 'model-inferred': 'model inference', static: 'static rule', test: 'failing test' };
 
@@ -13,13 +14,13 @@ export function Excerpt({ evidence }: { readonly evidence: Evidence }) {
   );
 }
 
-/** One cited range: an editor link, what kind of evidence it is, and the lines themselves. */
-export function EvidenceFigure({ evidence, href }: { readonly evidence: Evidence; readonly href: string | undefined }) {
+/** One cited range: a link to it, what kind of evidence it is, and the lines themselves. */
+export function EvidenceFigure({ evidence, link }: { readonly evidence: Evidence; readonly link: FileLink | undefined }) {
   return (
     <figure class="evidence">
       <figcaption class="mono small">
         <span class="tag">{TAGS[evidence.type]}</span>
-        <a href={href}>{evidence.file}:{evidence.startLine}–{evidence.endLine}</a>
+        <a {...linkProps(link)}>{evidence.file}:{evidence.startLine}–{evidence.endLine}</a>
       </figcaption>
       <Excerpt evidence={evidence} />
     </figure>

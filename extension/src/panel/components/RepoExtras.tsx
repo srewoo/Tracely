@@ -1,8 +1,10 @@
 import { useState } from 'preact/hooks';
 import type { RepoRecord, RepoStatus } from '@tracely/shared';
 import { reportError } from '../actions/errors';
-import { deepenHistory, linkWorkingCopy } from '../actions/repos';
+import { deepenHistory, linkWorkingCopy, pickFolder, setDiskPath } from '../actions/repos';
 import { toErrorPayload } from '../api';
+import { folderName } from '../links';
+import { settings } from '../state';
 
 const MAX_DEPTH = 500;
 
@@ -23,38 +25,60 @@ export function HistoryRow({ status }: { readonly status: RepoStatus | null }) {
   );
 }
 
-/** Links the user's own checkout so its uncommitted edits can be analyzed; Tracely only reads it. */
+/** Links the user's own checkout so its uncommitted edits can be analyzed. It changes only when a fix is applied. */
 export function WorkingCopyLink({ repo }: { readonly repo: RepoRecord }) {
-  const [path, setPath] = useState('');
-  const [editing, setEditing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   if (repo.source !== 'clone') return null;
-  const save = async (value: string | null): Promise<void> => {
+  const act = async (work: () => Promise<void>): Promise<void> => {
     setError(null);
-    try {
-      await linkWorkingCopy(value);
-      setEditing(false);
-    } catch (err) {
-      setError(toErrorPayload(err).message);
-    }
+    try { await work(); } catch (err) { setError(toErrorPayload(err).message); }
   };
-  if (repo.localPath && !editing) {
+  const link = async (): Promise<void> => {
+    const path = await pickFolder();
+    if (path) await linkWorkingCopy(path);
+  };
+  return (
+    <>
+      {repo.localPath ? (
+        <div class="row small">
+          <span class="muted truncate">Working copy: <span class="mono">{folderName(repo.localPath)}</span></span>
+          <span class="spacer" />
+          <button class="btn-link" onClick={() => void act(() => linkWorkingCopy(null))}>Unlink</button>
+        </div>
+      ) : <button class="btn-link small" onClick={() => void act(link)}>Link your working copy to analyze uncommitted changes…</button>}
+      {error && <p class="field-error" role="alert">{error}</p>}
+    </>
+  );
+}
+
+/** Chrome never says where a picked folder is, so "Open in editor" needs the path from the user. */
+export function DiskPath({ repo }: { readonly repo: RepoRecord }) {
+  const saved = settings.value.diskPaths[repo.repoId] ?? '';
+  const [editing, setEditing] = useState(false);
+  const [path, setPath] = useState(saved);
+  const save = (e: Event): void => {
+    e.preventDefault();
+    setDiskPath(repo.repoId, path.trim());
+    setEditing(false);
+  };
+  if (!editing) {
     return (
       <div class="row small">
-        <span class="muted truncate" title={repo.localPath}>Working copy: <span class="mono">{repo.localPath}</span></span>
-        <span class="spacer" />
-        <button class="btn-link" onClick={() => void save(null)}>Unlink</button>
+        {saved && <span class="muted truncate" title={saved}>Opens in editor from: <span class="mono">{saved}</span></span>}
+        {saved && <span class="spacer" />}
+        <button class="btn-link" onClick={() => { setPath(saved); setEditing(true); }}>{saved ? 'Change' : 'Set the folder path to open findings in your editor'}</button>
       </div>
     );
   }
-  if (!editing) return <button class="btn-link small" onClick={() => setEditing(true)}>Link your working copy to analyze uncommitted changes</button>;
   return (
-    <form class="stack" style={{ gap: '6px' }} onSubmit={(e) => { e.preventDefault(); void save(path.trim()); }}>
+    <form class="stack" style={{ gap: '6px' }} onSubmit={save}>
+      <label class="field"><span>Full path of this repository on your computer</span>
+        <input class="input mono" spellcheck={false} placeholder="/Users/you/code/shop" value={path} onInput={(e) => setPath(e.currentTarget.value)} />
+      </label>
       <div class="row">
-        <input class="input mono" aria-label="Working copy path" placeholder="/Users/you/code/shop" value={path} onInput={(e) => setPath(e.currentTarget.value)} />
-        <button class="btn btn-sm" type="submit" disabled={!path.trim()}>Link</button>
+        <button class="btn btn-sm" type="submit">Save</button>
+        <button class="btn btn-sm" type="button" onClick={() => setEditing(false)}>Cancel</button>
       </div>
-      {error && <p class="field-error">{error}</p>}
     </form>
   );
 }

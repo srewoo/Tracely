@@ -1,5 +1,5 @@
 import { GitCheckOkSchema, type GitHostKind } from '@tracely/shared';
-import { companion } from '../api';
+import { engine } from '../api';
 import { settings } from '../state';
 import { updateSettings } from './settings';
 import { addToken, removeToken } from './vault';
@@ -17,7 +17,7 @@ export async function saveGitToken(kind: GitHostKind, secret: string): Promise<s
   const id = await addToken({ credentialKind: 'git', label: GIT_HOST_LABELS[kind], host, secret });
   let account: string;
   try {
-    ({ account } = await companion('git.check', { kind, host }, GitCheckOkSchema, { tokenId: id }));
+    ({ account } = await engine('git.check', { kind, host }, GitCheckOkSchema, { tokenId: id }));
   } catch (err) {
     await removeToken(id);
     throw err;

@@ -1,5 +1,5 @@
-import { RunStartedSchema, ScanEstimateSchema, TestDraftSchema, TestPlanSchema, TestResultSchema, isLocalProvider, type RepoRecord, type ScanChecks, type ScanScope, type TestDraft, type TestPlan, type TestResult } from '@tracely/shared';
-import { PanelError, companion } from '../api';
+import { RunStartedSchema, ScanEstimateSchema, TestDraftSchema, isLocalProvider, type RepoRecord, type ScanChecks, type ScanScope, type TestDraft } from '@tracely/shared';
+import { PanelError, engine } from '../api';
 import { credentialFor, gitTokenFor, providerRef, reviewChoice, reviewPayload, type ModelChoice } from '../settings-schema';
 import { activeRunId, openFinding, settings, tab } from '../state';
 import { reloadRun } from './runs';
@@ -17,7 +17,7 @@ export function modelFields(repo: RepoRecord, choice: ModelChoice): { provider: 
 export function estimateScan(repo: RepoRecord, scope: ScanScope, choice: ModelChoice | null = null) {
   const review = choice ? reviewChoice(choice, settings.value) : null;
   const reviewedBy = choice ? { reviewedBy: { model: choice.model, ...(review ? { reviewModel: review.model } : {}) } } : {};
-  return companion('scan.estimate', { repoId: repo.repoId, scope, ...reviewedBy }, ScanEstimateSchema, { tokenId: gitTokenFor(repo.url, settings.value) });
+  return engine('scan.estimate', { repoId: repo.repoId, scope, ...reviewedBy }, ScanEstimateSchema, { tokenId: gitTokenFor(repo.url, settings.value) });
 }
 
 export interface ScanOptions {
@@ -36,7 +36,7 @@ export async function startScan(repo: RepoRecord, scope: ScanScope, choice: Mode
     recordConsent(repo.repoId, review.provider);
   }
   const { reviewApiKeyId, ...reviewFields } = reviewPayload(review, settings.value);
-  const { runId } = await companion('scan.start', {
+  const { runId } = await engine('scan.start', {
     repoId: repo.repoId, scope, maxMinutes: settings.value.analysis.maxMinutes, ...(model ? { model, ...reviewFields } : {}),
     maxRequestTokens: settings.value.analysis.maxRequestTokens, maxScanTokens: settings.value.analysis.maxScanTokens,
     ...(options.checks ? { checks: options.checks } : {}), ...(options.reuse && model ? { reuse: true } : {}),
@@ -47,16 +47,6 @@ export async function startScan(repo: RepoRecord, scope: ScanScope, choice: Mode
   await reloadRun(runId);
 }
 
-export const planTest = (repo: RepoRecord, testFile: string): Promise<TestPlan> =>
-  companion('tests.plan', { repoId: repo.repoId, testFile }, TestPlanSchema);
-
-/** Only called after the user saw the exact command and working directory and confirmed. */
-export async function runTest(repo: RepoRecord, testFile: string, link?: { runId: string; findingId: string }, allowNetwork = false): Promise<TestResult> {
-  const result = await companion('tests.run', { repoId: repo.repoId, testFile, confirmed: true, ...(allowNetwork ? { allowNetwork } : {}), ...(link ?? {}) }, TestResultSchema);
-  if (link) await reloadRun(link.runId);
-  return result;
-}
-
 export function draftTest(repo: RepoRecord, runId: string, findingId: string, choice: ModelChoice): Promise<TestDraft> {
-  return companion('tests.draft', { runId, findingId, model: choice.model, ...modelFields(repo, choice) }, TestDraftSchema, { apiKeyId: credentialFor(choice.provider, settings.value) });
+  return engine('tests.draft', { runId, findingId, model: choice.model, ...modelFields(repo, choice) }, TestDraftSchema, { apiKeyId: credentialFor(choice.provider, settings.value) });
 }

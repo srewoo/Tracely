@@ -38,6 +38,8 @@ describe('gitHostFor', () => {
 
   it('describes model review coverage', () => {
     expect(coverageText({ files: 412, of: 412, batches: 6 })).toBe('412 of 412 files in 6 requests');
+    expect(coverageText({ files: 412, of: 412, batches: 6, traced: 412 })).toBe('412 of 412 files in 6 requests · all read a second time');
+    expect(coverageText({ files: 412, of: 412, batches: 6, traced: 30 })).toBe('412 of 412 files in 6 requests · 30 read a second time');
     expect(coverageText({ files: 3, of: 4, batches: 2, failedBatches: 1 })).toBe('3 of 4 files in 2 requests · 1 request failed and skipped');
     expect(coverageText({ files: 1, of: 2_000, batches: 1, stoppedBy: 'tokens' })).toBe('1 of 2,000 files in 1 request · stopped at the token limit');
   });

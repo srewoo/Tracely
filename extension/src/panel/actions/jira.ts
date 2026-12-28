@@ -1,5 +1,5 @@
 import { GitCheckOkSchema, JiraCreatedSchema, type Finding, type Run } from '@tracely/shared';
-import { companion } from '../api';
+import { engine } from '../api';
 import { remoteOf, sourceLinker } from '../markdown';
 import { findingToJira, issueTitle } from '../share';
 import { repos, settings } from '../state';
@@ -17,7 +17,7 @@ export async function saveJira(site: string, email: string, secret: string): Pro
   const id = await addToken({ credentialKind: 'tracker', label: email || 'Jira', host: site, secret });
   let account: string;
   try {
-    ({ account } = await companion('jira.check', { site, ...(email ? { email } : {}) }, GitCheckOkSchema, { tokenId: id }));
+    ({ account } = await engine('jira.check', { site, ...(email ? { email } : {}) }, GitCheckOkSchema, { tokenId: id }));
   } catch (err) {
     await removeToken(id);
     throw err;
@@ -39,7 +39,7 @@ export async function postToJira(run: Run, finding: Finding, projectKey: string,
   if (!tokenId) throw new Error('Add a Jira token in Settings → Git & Jira access first.');
   const repo = (repos.value ?? []).find((r) => r.repoId === run.repoId);
   const link = sourceLinker(remoteOf(repo, settings.value.git.gitlab.host), run.provenance?.sha);
-  const created = await companion('jira.create', {
+  const created = await engine('jira.create', {
     ...auth(), projectKey, issueType, summary: issueTitle(finding), description: findingToJira(finding, run, repo, link),
   }, JiraCreatedSchema, { tokenId });
   updateSettings((s) => ({ ...s, jira: { ...s.jira, projectKey, issueType } }));

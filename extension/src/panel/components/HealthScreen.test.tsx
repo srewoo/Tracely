@@ -10,26 +10,19 @@ afterEach(() => {
 });
 
 describe('HealthScreen', () => {
-  it('shows the install command when the host is missing', () => {
-    health.value = { state: 'error', code: 'HOST_NOT_INSTALLED', message: 'missing' };
-    render(<HealthScreen onRetry={() => undefined} />);
-    expect(screen.getByText('Install Tracely Service')).toBeTruthy();
-    expect(screen.getByText('npm run build && npm run install-host')).toBeTruthy();
-  });
-
-  it('offers a retry, with the reinstall command tucked away, when the service stopped', () => {
+  it('says why the engine did not start, and offers a retry', () => {
     const onRetry = vi.fn();
-    health.value = { state: 'error', code: 'HOST_OFFLINE', message: 'Tracely Service stopped.' };
+    health.value = { state: 'error', code: 'ENGINE_STOPPED', message: "Tracely's analysis engine didn't start." };
     render(<HealthScreen onRetry={onRetry} />);
-    expect(screen.getByText('npm run build && npm run install-host').closest('details')?.open).toBe(false);
+    expect(screen.getByText("Tracely's analysis engine didn't start.")).toBeTruthy();
     fireEvent.click(screen.getByText('Retry now'));
     expect(onRetry).toHaveBeenCalledTimes(1);
   });
 
-  it('polls for the service while it is missing', () => {
+  it('keeps trying by itself', () => {
     vi.useFakeTimers();
     const onRetry = vi.fn();
-    health.value = { state: 'error', code: 'HOST_NOT_INSTALLED', message: 'missing' };
+    health.value = { state: 'error', code: 'ENGINE_STOPPED', message: 'x' };
     render(<HealthScreen onRetry={onRetry} />);
     vi.advanceTimersByTime(6100);
     expect(onRetry).toHaveBeenCalledTimes(2);

@@ -11,7 +11,7 @@ export function sourceNote(repo: RepoRecord): string {
   return sha ? `Analyzes Tracely's copy at ${sha7(sha)}.` : 'Tracely clones the repository when the analysis starts.';
 }
 
-/** The context window one request fills, computed exactly as the companion does. */
+/** The context window one request fills, computed exactly as the engine does. */
 export function requestWindow(choice: ModelChoice): number {
   const reported = readyModels.value.find((r) => r.provider === choice.provider && r.model.name === choice.model)?.model.contextLength;
   const local = isLocalProvider(providerRef(choice.provider, settings.value), choice.model);

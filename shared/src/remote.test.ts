@@ -14,11 +14,13 @@ describe('parseRemoteUrl', () => {
   });
 
   it('normalises the host and keeps the path', () => {
-    expect(parseRemoteUrl('https://GitHub.com:443/Acme/Shop.git')).toEqual({ protocol: 'https', host: 'github.com', url: 'https://github.com/Acme/Shop.git' });
+    expect(parseRemoteUrl('https://GitHub.com:443/Acme/Shop.git')).toEqual({ host: 'github.com', url: 'https://github.com/Acme/Shop.git' });
     expect(parseRemoteUrl('https://bücher.example/r')?.host).toBe('xn--bcher-kva.example');
     expect(parseRemoteUrl('https://git.acme.io:8443/r')?.host).toBe('git.acme.io:8443');
-    expect(parseRemoteUrl('git@GitHub.com:acme/shop.git')).toMatchObject({ protocol: 'scp', host: 'github.com' });
-    expect(parseRemoteUrl('ssh://git@host/acme/shop.git')).toMatchObject({ protocol: 'ssh', host: 'host' });
+    expect(parseRemoteUrl('git@GitHub.com:acme/shop.git')).toEqual({ host: 'github.com', url: 'https://github.com/acme/shop.git' });
+    expect(parseRemoteUrl('ssh://git@host/acme/shop.git')).toEqual({ host: 'host', url: 'https://host/acme/shop.git' });
+    expect(parseRemoteUrl('ssh://git@host:2222/acme/shop.git')?.url).toBe('https://host/acme/shop.git');
+    expect(parseRemoteUrl('file:///tmp/r')).toBeNull();
   });
 });
 

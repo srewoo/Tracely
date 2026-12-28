@@ -1,24 +1,31 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/preact';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { connectRepo } from '../actions/repos';
+import { connectRepo, pickFolder } from '../actions/repos';
 import { DEFAULT_SETTINGS } from '../settings-schema';
 import { settings } from '../state';
 import { RepoConnect } from './RepoConnect';
 
-vi.mock('../actions/repos', () => ({ connectRepo: vi.fn(async () => undefined) }));
+vi.mock('../actions/repos', () => ({ connectRepo: vi.fn(async () => undefined), pickFolder: vi.fn() }));
 vi.mock('../actions/tabs', () => ({ enableDetection: vi.fn(async () => false) }));
 
 beforeEach(() => { settings.value = DEFAULT_SETTINGS; });
 afterEach(cleanup);
 
 describe('RepoConnect', () => {
-  it('connects a local folder by absolute path', async () => {
+  it("connects the folder picked in Chrome's dialog, and shows its name only", async () => {
     const onDone = vi.fn();
     render(<RepoConnect onDone={onDone} />);
     fireEvent.click(screen.getByRole('radio', { name: 'Local folder' }));
-    fireEvent.input(screen.getByLabelText('Folder path'), { target: { value: '  /Users/me/shop ' } });
+    const connect = screen.getByRole('button', { name: 'Connect' }) as HTMLButtonElement;
+    vi.mocked(pickFolder).mockResolvedValueOnce(null);
+    fireEvent.click(screen.getByRole('button', { name: 'Choose folder…' }));
+    await waitFor(() => expect(pickFolder).toHaveBeenCalled());
+    expect(connect.disabled).toBe(true);
+    vi.mocked(pickFolder).mockResolvedValueOnce('/folders/id-1/shop');
+    fireEvent.click(screen.getByRole('button', { name: 'Choose folder…' }));
+    await waitFor(() => expect(screen.getByText('shop')).toBeTruthy());
     fireEvent.click(screen.getByRole('button', { name: 'Connect' }));
-    await waitFor(() => expect(connectRepo).toHaveBeenCalledWith({ kind: 'folder', path: '/Users/me/shop' }));
+    await waitFor(() => expect(connectRepo).toHaveBeenCalledWith({ kind: 'folder', path: '/folders/id-1/shop' }));
     expect(onDone).toHaveBeenCalled();
   });
 

@@ -2,9 +2,10 @@ import { useEffect, useState } from 'preact/hooks';
 import type { ErrorPayload } from '@tracely/shared';
 import { GIT_HOST_LABELS } from '../actions/git';
 import { reportError } from '../actions/errors';
-import { connectRepo } from '../actions/repos';
+import { connectRepo, pickFolder } from '../actions/repos';
 import { enableDetection } from '../actions/tabs';
 import { toErrorPayload } from '../api';
+import { folderName } from '../links';
 import { gitHostFor, gitTokenFor } from '../settings-schema';
 import { activePage, connectPrefill, settings, settingsPage } from '../state';
 import { ErrorPanel } from './ErrorPanel';
@@ -87,12 +88,22 @@ function UrlFields({ url, setUrl, gitRef, setGitRef }: {
 }
 
 function FolderField({ path, setPath }: { readonly path: string; readonly setPath: (v: string) => void }) {
+  const [error, setError] = useState<ErrorPayload | null>(null);
+  const pick = async (): Promise<void> => {
+    setError(null);
+    try {
+      const picked = await pickFolder();
+      if (picked) setPath(picked);
+    } catch (err) { setError(toErrorPayload(err)); }
+  };
   return (
     <div class="field">
-      <label class="field"><span>Folder path</span>
-        <input class="input mono" placeholder="/Users/you/code/shop" spellcheck={false} aria-describedby="folder-hint" value={path} onInput={(e) => setPath(e.currentTarget.value)} />
-      </label>
-      <span id="folder-hint" class="small muted">Tracely analyzes your files as they are, including uncommitted changes. It never writes to this folder.</span>
+      <div class="row">
+        <button type="button" class="btn" aria-describedby="folder-hint" onClick={() => void pick()}>{path ? 'Choose another folder…' : 'Choose folder…'}</button>
+        {path && <span class="mono truncate">{folderName(path)}</span>}
+      </div>
+      <span id="folder-hint" class="small muted">Pick the repository's top folder, the one with .git in it. Tracely analyzes your files as they are, including uncommitted changes, and only writes there if you apply a drafted fix.</span>
+      {error && <ErrorPanel error={error} />}
     </div>
   );
 }
@@ -111,7 +122,7 @@ export function RepoConnect({ first = false, onDone, cancellable = true }: {
   useEffect(() => { connectPrefill.value = null; }, []);
   const markEdited = useTabPrefill(setUrl, setGitRef);
   const editUrl = (v: string): void => { markEdited(); setUrl(v); };
-  const ready = (mode === 'url' ? url.trim() : path.trim()) !== '' && !busy;
+  const ready = (mode === 'url' ? url.trim() : path) !== '' && !busy;
 
   const submit = async (e: Event): Promise<void> => {
     e.preventDefault();
@@ -120,7 +131,7 @@ export function RepoConnect({ first = false, onDone, cancellable = true }: {
     setError(null);
     try {
       await connectRepo(mode === 'folder'
-        ? { kind: 'folder', path: path.trim() }
+        ? { kind: 'folder', path }
         : { kind: 'clone', url: url.trim(), ...(gitRef.trim() ? { ref: gitRef.trim() } : {}) });
       onDone?.();
     } catch (err) {

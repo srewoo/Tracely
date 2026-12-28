@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-/** A drafted fix. The panel shows it; the companion keeps its own copy for `fix.apply`. */
+/** A drafted fix. The panel shows it; the engine keeps its own copy for `fix.apply`. */
 export const FixDraftSchema = z.object({
   /** Names this exact patch, so what was reviewed is what gets applied. */
   id: z.string(),

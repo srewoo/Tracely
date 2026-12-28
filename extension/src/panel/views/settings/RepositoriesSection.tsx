@@ -2,7 +2,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { RepoStatusSchema, type RepoRecord } from '@tracely/shared';
 import { reportError } from '../../actions/errors';
 import { deleteRepo } from '../../actions/repos';
-import { companion } from '../../api';
+import { engine } from '../../api';
 import { CleanupClones } from '../../components/CleanupClones';
 import { Section } from '../../components/Section';
 import { formatBytes } from '../../format';
@@ -17,7 +17,7 @@ function useCloneSizes(list: readonly RepoRecord[]): Sizes {
   useEffect(() => {
     let live = true;
     for (const repoId of clones.split(',').filter(Boolean)) {
-      companion('repo.status', { repoId }, RepoStatusSchema)
+      engine('repo.status', { repoId }, RepoStatusSchema)
         .then((s) => { if (live) setSizes((prev) => ({ ...prev, [repoId]: s.cloned ? s.sizeBytes : null })); })
         .catch(() => undefined); // Size is informational; a failed lookup just shows no size.
     }
@@ -37,7 +37,7 @@ function RepoRow({ repo, size }: { readonly repo: RepoRecord; readonly size: num
     <li class="list-row" style={{ flexWrap: 'wrap' }}>
       <div style={{ flex: 1, minWidth: 0 }}>
         <div>{repo.name} <span class="small muted">· {sizeText}</span></div>
-        <div class="small muted mono truncate" title={repo.url ?? repo.path}>{repo.url ?? repo.path}</div>
+        {repo.url && <div class="small muted mono truncate" title={repo.url}>{repo.url}</div>}
       </div>
       {confirming ? (
         <div class="confirm" style={{ width: '100%' }}>
@@ -79,7 +79,7 @@ export function RepositoriesSection() {
   const sizes = useCloneSizes(list);
   const clones = list.filter((r) => r.source === 'clone');
   return (
-    <Section title="Repositories" hint="Deleting a managed clone removes Tracely's copy and frees the disk space. Your own folders are never modified.">
+    <Section title="Repositories" hint="Deleting a managed clone removes Tracely's copy and frees the disk space. Disconnecting a folder leaves its files alone.">
       {list.length === 0 ? <p class="muted">No repositories connected.</p> : (
         <ul class="plain-list">{list.map((r) => <RepoRow key={r.repoId} repo={r} size={sizes[r.repoId]} />)}</ul>
       )}

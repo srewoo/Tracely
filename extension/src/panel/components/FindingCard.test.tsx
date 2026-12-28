@@ -1,6 +1,9 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/preact';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { Finding } from '@tracely/shared';
+import type { Finding, RepoRecord } from '@tracely/shared';
+import type { Editor } from '../editor';
+import { fileLinks } from '../links';
+import { DEFAULT_SETTINGS } from '../settings-schema';
 import { FindingCard } from './FindingCard';
 
 vi.mock('../actions/runs', () => ({ reviewFinding: vi.fn(async () => undefined) }));
@@ -15,11 +18,14 @@ const FINDING: Finding = {
   ],
   verify: 'v',
 };
+const REPO: RepoRecord = { repoId: 'abcdef012345', source: 'folder', name: 'shop', path: '/folders/1/shop', createdAt: '' };
+const at = (editor: Editor) => fileLinks(REPO, undefined, { ...DEFAULT_SETTINGS, editor, diskPaths: { [REPO.repoId]: '/Users/me/shop' } });
+
 afterEach(cleanup);
 
 describe('FindingCard', () => {
   it('shows severity as text, the primary location, and an editor link', () => {
-    render(<FindingCard finding={FINDING} repoPath="/Users/me/shop" editor="vscode" index={0} onOpen={() => undefined} />);
+    render(<FindingCard finding={FINDING} link={at('vscode')} index={0} onOpen={() => undefined} />);
     expect(screen.getByText('High')).toBeTruthy();
     expect(screen.getByText('Medium confidence')).toBeTruthy();
     expect(screen.getByText('src/cart/pricing.ts:1 · +1 file')).toBeTruthy();
@@ -28,7 +34,7 @@ describe('FindingCard', () => {
 
   it('opens details from the title', () => {
     const onOpen = vi.fn();
-    render(<FindingCard finding={FINDING} repoPath="/r" editor="vscode" index={0} onOpen={onOpen} />);
+    render(<FindingCard finding={FINDING} link={() => undefined} index={0} onOpen={onOpen} />);
     fireEvent.click(screen.getByRole('button', { name: FINDING.title }));
     expect(onOpen).toHaveBeenCalled();
   });
@@ -37,7 +43,7 @@ describe('FindingCard', () => {
 describe('FindingCard feedback', () => {
   it('rates a finding useful, and asks why when marked incorrect', async () => {
     const { reviewFinding } = await import('../actions/runs');
-    render(<FindingCard finding={FINDING} runId="r-1" repoPath="/r" editor="vscode" index={0} onOpen={() => undefined} />);
+    render(<FindingCard finding={FINDING} runId="r-1" link={() => undefined} index={0} onOpen={() => undefined} />);
     fireEvent.click(screen.getByRole('button', { name: 'Useful' }));
     expect(reviewFinding).toHaveBeenCalledWith('r-1', 'f1', { verdict: 'useful' });
     fireEvent.click(screen.getByRole('button', { name: 'Incorrect' }));
@@ -46,7 +52,7 @@ describe('FindingCard feedback', () => {
   });
 
   it('builds JetBrains Toolbox links from the project folder', () => {
-    render(<FindingCard finding={FINDING} repoPath="/Users/me/shop" editor="jetbrains" index={0} onOpen={() => undefined} />);
+    render(<FindingCard finding={FINDING} link={at('jetbrains')} index={0} onOpen={() => undefined} />);
     expect(screen.getByRole('link', { name: 'Open in editor' }).getAttribute('href'))
       .toBe('jetbrains://idea/navigate/reference?project=shop&path=src%2Fcart%2Fpricing.ts:1');
   });

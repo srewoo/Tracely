@@ -4,9 +4,11 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { languageOf, parse } from '../companion/src/analysis/parser';
-import { definitionsIn } from '../companion/src/analysis/symbols';
+import { languageOf, parse } from '../engine/src/analysis/parser';
+import { definitionsIn } from '../engine/src/analysis/symbols';
+import { setUpNode } from '../engine/src/platform/node';
 
+setUpNode(tmpdir());
 const root = process.cwd();
 const file = join(root, 'eval/cases.json');
 const cases = JSON.parse(readFileSync(file, 'utf8'));

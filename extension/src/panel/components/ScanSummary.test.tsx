@@ -53,14 +53,14 @@ describe('ScanSummary', () => {
       outcome: 'findings', reused: { files: 40, findings: 3 },
       report: {
         dependencies: { status: 'checked', sources: ['OSV.dev'], manifests: ['package-lock.json'], packages: 120, vulnerable: 2 },
-        infra: { dockerfiles: 1, kubernetes: 2, migrations: 0, tools: ['hadolint'] },
+        infra: { dockerfiles: 1, kubernetes: 2, migrations: 0 },
         tests: { testFiles: 5, sourceFiles: 30, covered: 12, riskiestUntested: ['src/pay.ts'] },
         contracts: { calls: 9, checked: 4, mismatched: 1, repos: ['orders-api'], unmapped: ['billing'] },
       },
     })} />);
     expect(screen.getByText(/Reused earlier reviews of 40 unchanged files \(3 findings shown again\)/)).toBeTruthy();
     expect(screen.getByText(/120 packages in 1 manifest checked with OSV.dev; 2 findings/)).toBeTruthy();
-    expect(screen.getByText(/1 Dockerfile, 2 Kubernetes manifests, 0 migrations checked \(also hadolint\)/)).toBeTruthy();
+    expect(screen.getByText(/1 Dockerfile, 2 Kubernetes manifests, 0 migrations checked/)).toBeTruthy();
     expect(screen.getByText(/12 of 30 source files have a test/)).toBeTruthy();
     expect(screen.getByText(/4 of 9 API calls target orders-api; 1 don’t match any route/)).toBeTruthy();
     expect(screen.getByText(/Not compared yet: billing/)).toBeTruthy();

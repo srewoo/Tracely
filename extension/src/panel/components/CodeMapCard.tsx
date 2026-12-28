@@ -2,13 +2,6 @@ import { loadMap } from '../actions/map';
 import { reportError } from '../actions/errors';
 import { activeRunId, repoMap, tab } from '../state';
 
-const SEMGREP: Readonly<Record<string, string>> = {
-  used: 'Semgrep rules from this repo were run',
-  'not-installed': 'Semgrep not installed',
-  'no-config': 'No Semgrep rules in this repo',
-  failed: 'Semgrep failed; see logs',
-};
-
 const LANG_LABELS: Readonly<Record<string, string>> = { typescript: 'TypeScript', tsx: 'TSX', javascript: 'JavaScript', python: 'Python', java: 'Java', go: 'Go', ruby: 'Ruby', 'c-sharp': 'C#', php: 'PHP', rust: 'Rust', cpp: 'C/C++' };
 
 /** The static picture of the repository, available without any model. */
@@ -35,8 +28,6 @@ export function CodeMapCard() {
             <button class="chip chip-btn" onClick={() => { tab.value = 'flows'; }}>{state.map.flows.length} flows</button>
             <span class="chip">{state.map.tests.length} test files</span>
             {state.map.staticRunId && <button class="chip chip-btn" onClick={() => { activeRunId.value = state.map.staticRunId; tab.value = 'findings'; }}>Static checks</button>}
-            {/* Only worth a chip when Semgrep actually ran or broke; "not installed" is the normal case. */}
-            {(state.map.semgrep === 'used' || state.map.semgrep === 'failed') && <span class={`chip${state.map.semgrep === 'failed' ? ' chip-warn' : ''}`}>{SEMGREP[state.map.semgrep]}</span>}
           </div>
         </>
       )}

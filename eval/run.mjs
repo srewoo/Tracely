@@ -1,19 +1,19 @@
 #!/usr/bin/env node
-// Real-model eval: runs the built companion against pinned public repos and scores the results
+// Real-model eval: runs Tracely's engine against pinned public repos and scores the results
 // against hand-checked labels in cases.json. Costs real tokens (each run prints what it billed); never run in CI.
 // Key: OPENAI_API_KEY from the environment or the repo's .env (never printed). Usage: npm run eval:real [-- <repo>]
-import { execFileSync, spawn } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { loadEngine, startEngine } from './engine.mjs';
 import { costOf, readUsage, usageLine } from './usage.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const MAIN = join(ROOT, 'companion/dist/main.js');
-// Usage: node eval/run.mjs [--model <name>] [--cases <file>] [--diff] [--scan-only] [--why] [--repeat <n>] [repo ...]
+// Usage: node eval/run.mjs [--model <name>] [--cases <file>] [--diff] [--scan-only] [--why] [--repeat <n>] [--max-scan-tokens <n>] [--max-minutes <n>] [--out <file>] [repo ...]
 const argv = process.argv.slice(2);
-const VALUE_FLAGS = ['--model', '--cases', '--repeat'];
+const VALUE_FLAGS = ['--model', '--cases', '--repeat', '--max-scan-tokens', '--max-minutes', '--out'];
 const flagValue = (name) => (argv.includes(name) ? argv[argv.indexOf(name) + 1] : undefined);
 // --cases: another case file in the same shape, e.g. eval/cases-heldout.json (bugs no prompt was tuned on).
 const CASES_FILE = flagValue('--cases') ?? 'eval/cases.json';
@@ -27,6 +27,8 @@ const WHY = argv.includes('--why');
 // --repeat N: run everything N times. One run of a dozen cases swings by several either way (the same
 // code scored 2 to 5 of 12 on diff reviews), so compare means over repeats, never single runs.
 const REPEAT = Math.max(1, Number(flagValue('--repeat') ?? 1));
+// --out: where to save the results (eval/compare.mjs runs many of these at once and reads each file).
+const OUT = flagValue('--out');
 const only = argv.filter((a, i) => !a.startsWith('--') && !VALUE_FLAGS.includes(argv[i - 1]));
 
 function envKey() {
@@ -38,54 +40,20 @@ function envKey() {
 }
 const KEY = envKey();
 if (!KEY) { console.error('Set OPENAI_API_KEY (environment or .env) to run the eval.'); process.exit(1); }
-if (!existsSync(MAIN)) { console.error('Run npm run build first.'); process.exit(1); }
 const scrub = (s) => String(s).replaceAll(KEY, '<key>');
 
-const home = mkdtempSync(join(tmpdir(), 'tracely-eval-'));
-const child = spawn(process.execPath, [MAIN], { env: { ...process.env, TRACELY_HOME: home } });
-child.stderr.on('data', () => {});
+const engine = startEngine(await loadEngine());
+const { call, runToEnd, logFile } = engine;
 function printWhy() {
-  const file = join(home, 'logs/companion.log');
-  if (!WHY || !existsSync(file)) return;
+  if (!WHY || !existsSync(logFile)) return;
   console.log('\nSecond review, per finding it did not confirm:');
-  for (const line of readFileSync(file, 'utf8').split('\n').filter(Boolean)) {
+  for (const line of readFileSync(logFile, 'utf8').split('\n').filter(Boolean)) {
     const entry = JSON.parse(line);
     if (entry.message.startsWith('second review ')) console.log(`  ${entry.message.replace('second review ', '')}: ${entry.detail ?? ''}`);
   }
 }
-const stop = (code) => { printWhy(); child.kill(); rmSync(home, { recursive: true, force: true }); process.exit(code); };
+const stop = (code) => { printWhy(); engine.stop(); process.exit(code); };
 process.on('unhandledRejection', (e) => { console.error('eval failed:', scrub(e?.message ?? e)); stop(1); });
-
-// Native messaging framing: 4-byte little-endian length, then JSON.
-const frame = (o) => { const b = Buffer.from(JSON.stringify(o)); const h = Buffer.alloc(4); h.writeUInt32LE(b.length); return Buffer.concat([h, b]); };
-let buf = Buffer.alloc(0);
-const waiting = new Map();
-let onRun = () => {};
-child.stdout.on('data', (d) => {
-  buf = Buffer.concat([buf, d]);
-  while (buf.length >= 4 && buf.length >= 4 + buf.readUInt32LE(0)) {
-    const len = buf.readUInt32LE(0);
-    const msg = JSON.parse(buf.subarray(4, 4 + len).toString());
-    buf = buf.subarray(4 + len);
-    if (['run.progress', 'run.done', 'run.error'].includes(msg.type)) { onRun(msg); continue; }
-    waiting.get(msg.id)?.(msg);
-    waiting.delete(msg.id);
-  }
-});
-let seq = 0;
-async function call(type, payload) {
-  const id = String(++seq);
-  const msg = await new Promise((r) => { waiting.set(id, r); child.stdin.write(frame({ id, type, payload })); });
-  if (msg.type === 'error') throw new Error(`${type}: ${msg.payload.code} ${msg.payload.message}`);
-  return msg.payload;
-}
-async function runToEnd(type, payload) {
-  const t0 = Date.now();
-  const ended = new Promise((r) => { onRun = (m) => { if (m.type !== 'run.progress') r(m); }; });
-  const { runId } = await call(type, payload);
-  await ended;
-  return { run: await call('runs.get', { runId }), secs: Math.round((Date.now() - t0) / 1000) };
-}
 
 // A citation counts if it lands in the function the label is in (when that function is small enough to
 // be specific), or within a few lines of the labeled lines otherwise.
@@ -102,15 +70,27 @@ function near(e, label) {
 const mentions = (f, label) => (label.keywords ?? []).every((group) => group.some((k) => `${f.title} ${f.summary}`.toLowerCase().includes(k)));
 const matches = (f, labels) => labels.find((l) => f.evidence.some((e) => near(e, l)) && mentions(f, l));
 
+/** Whether the second review threw the known bug out: rejected findings are only in the log. */
+function rejectedKnownBug(labels) {
+  if (!existsSync(logFile)) return false;
+  return readFileSync(logFile, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)).some((entry) => {
+    const m = /^second review rejected: (.*) \((.+):(\d+)\)$/.exec(entry.message);
+    if (!m) return false;
+    const line = Number(m[3]);
+    return labels.some((l) => near({ file: m[2], startLine: line, endLine: line }, l) && mentions({ title: m[1], summary: entry.detail ?? '' }, l));
+  });
+}
+
 const provider = { kind: cases.model.provider };
-const { maxRequestTokens, maxScanTokens, maxMinutes } = cases.limits;
+const { maxRequestTokens } = cases.limits;
+const maxMinutes = Number(flagValue('--max-minutes') ?? cases.limits.maxMinutes);
+const maxScanTokens = Number(flagValue('--max-scan-tokens') ?? cases.limits.maxScanTokens);
 const results = [];
 /** Everything billed so far, over all repeats. */
 function billed() {
-  const usage = readUsage(join(home, 'logs/companion.log'));
+  const usage = readUsage(logFile);
   return { usage, cost: costOf(usage, cases.prices?.[MODEL]) };
 }
-await call('hello', { extVersion: JSON.parse(readFileSync(join(ROOT, 'companion/package.json'), 'utf8')).version });
 await call('provider.check', { provider, model: MODEL, apiKey: KEY });
 
 const failed = [];
@@ -145,7 +125,8 @@ async function diffCase(c) {
     const modelFindings = scan.run.findings.filter((f) => f.evidence.some((e) => e.type === 'model-inferred'));
     const real = modelFindings.filter((f) => matches(f, c.labels.real));
     results.push({
-      repo: c.name, diff: true, files: scan.run.filesScanned, found: real.length > 0, findings: modelFindings.length,
+      repo: c.name, diff: true, files: scan.run.filesScanned, found: real.length > 0, findings: modelFindings.length, shown: modelFindings.filter((f) => !f.unconfirmed).length,
+      foundShown: real.some((f) => !f.unconfirmed), rejected: rejectedKnownBug(c.labels.real), coverage: scan.run.provenance?.coverage ?? null,
       titles: modelFindings.map((f) => `${matches(f, c.labels.real) ? 'REAL ' : '?    '} [${f.confidence}] ${f.title} (${f.evidence[0]?.file}:${f.evidence[0]?.startLine})`),
       tokens: scan.run.provenance?.promptTokens ?? 0, secs: scan.secs, error: scan.run.error ?? null,
     });
@@ -169,7 +150,7 @@ if (DIFF) {
   console.log(`Input tokens (Tracely's estimate): ${tokensDiff.toLocaleString()}`);
   console.log(usageLine(bill.usage, bill.cost, MODEL));
   mkdirSync(join(ROOT, 'eval/results'), { recursive: true });
-  writeFileSync(join(ROOT, 'eval/results', `diff-${new Date().toISOString().replace(/[:.]/g, '-')}.json`), `${JSON.stringify({ model: MODEL, cases: CASES_FILE, ...bill, results }, null, 2)}\n`);
+  writeFileSync(OUT ?? join(ROOT, 'eval/results', `diff-${new Date().toISOString().replace(/[:.]/g, '-')}.json`), `${JSON.stringify({ model: MODEL, cases: CASES_FILE, ...bill, results }, null, 2)}\n`);
   stop(0);
 }
 
@@ -204,7 +185,7 @@ async function evalCase(c) {
     repo: c.name, routesOk, routes: map.routes.length, fromTests,
     investigate: { ok: Boolean(invOk), pinpointed, disputedHit, findings: inv.run.findings.length, verification: inv.run.provenance?.verification ?? null, answer: inv.run.answer?.explanation ?? null, top: top?.title ?? null, tokens: inv.run.provenance?.promptTokens ?? 0, secs: inv.secs },
     scan: {
-      model: modelFindings.length, heldBack: heldBack.length, foundHeldBack: heldBack.some((f) => matches(f, c.labels.real)), found: known.length > 0 ? real.length > 0 : null, real: real.length, extra: extra.length, wrong: wrong.length, unlabeled: modelFindings.length - real.length - extra.length - wrong.length,
+      model: modelFindings.length, heldBack: heldBack.length, foundHeldBack: heldBack.some((f) => matches(f, c.labels.real)), rejected: rejectedKnownBug(c.labels.real), found: known.length > 0 ? real.length > 0 : null, real: real.length, extra: extra.length, wrong: wrong.length, unlabeled: modelFindings.length - real.length - extra.length - wrong.length,
       verification: scan.run.provenance?.verification ?? null, coverage: scan.run.provenance?.coverage ?? null,
       titles: modelFindings.map((f) => `${matches(f, c.labels.real) ? 'REAL ' : matches(f, c.labels.extra ?? []) ? 'EXTRA' : matches(f, c.labels.wrong) ? 'WRONG' : '?    '} [${f.confidence}] ${f.title} (${f.evidence[0]?.file}:${f.evidence[0]?.startLine})`),
       tokens: scan.run.provenance?.promptTokens ?? 0, secs: scan.secs,
@@ -242,7 +223,7 @@ const bill = billed();
 console.log(`Input tokens (Tracely's estimate): ${tokens.toLocaleString()}`);
 console.log(usageLine(bill.usage, bill.cost, MODEL));
 mkdirSync(join(ROOT, 'eval/results'), { recursive: true });
-const out = join(ROOT, 'eval/results', `${new Date().toISOString().replace(/[:.]/g, '-')}.json`);
+const out = OUT ?? join(ROOT, 'eval/results', `${new Date().toISOString().replace(/[:.]/g, '-')}.json`);
 writeFileSync(out, `${JSON.stringify({ model: MODEL, cases: CASES_FILE, scanOnly: SCAN_ONLY, ...bill, results }, null, 2)}\n`);
 console.log(`Saved ${out.replace(`${ROOT}/`, '')}`);
 stop(0);

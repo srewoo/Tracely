@@ -1,7 +1,7 @@
 import type { ProviderKind } from './providers';
 
 /**
- * How much a model may be sent. The companion and the panel both use these, so the estimate the user
+ * How much a model may be sent. The engine and the panel both use these, so the estimate the user
  * sees before a run is the budget the run actually uses.
  */
 

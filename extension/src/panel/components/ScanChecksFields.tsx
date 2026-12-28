@@ -29,7 +29,7 @@ export function ScanChecksFields({ value, onChange }: { readonly value: Checks; 
             <span>{label} <span class="muted small">· {hint}</span></span>
           </label>
         ))}
-        <label class="check" title="Sends package names and versions (never code) to a vulnerability database: govulncheck’s and osv-scanner’s if installed, otherwise OSV.dev.">
+        <label class="check" title="Sends package names and versions (never code) to the OSV.dev vulnerability database.">
           <input type="checkbox" checked={deps} disabled={localOnly}
             onChange={(e) => onChange({ ...value, dependencies: e.currentTarget.checked })} />
           <span>Vulnerable dependencies <span class="muted small">· {localOnly ? 'off in local-only mode' : 'sends package names online'}</span></span>

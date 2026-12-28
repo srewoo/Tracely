@@ -61,6 +61,8 @@ export const SettingsSchema = z.object({
   /** When set, only these providers may be used. */
   allowedProviders: z.array(ProviderKindSchema).nullable().default(null),
   autoCleanup: z.boolean().default(false),
+  /** repoId → where the user says that repository is on this computer. Only used to build editor links. */
+  diskPaths: z.record(z.string(), z.string().max(4096)).default({}),
   analysis: z.object({
     maxLines: z.number().int().min(1000).max(5_000_000).default(250_000),
     maxMinutes: z.number().int().min(1).max(120).default(15),
@@ -110,7 +112,7 @@ export function parseChoiceKey(key: string): ModelChoice | null {
 /** Which saved Git token a remote URL should use: by host, with GitLab at its configured (possibly self-managed) host. */
 export function gitHostFor(url: string | undefined, s: Settings): GitHostKind | null {
   if (!url) return null;
-  // The companion's parser, so both agree on the host the token goes to.
+  // The engine's parser, so both agree on the host the token goes to.
   const host = parseRemoteUrl(url)?.host;
   if (!host) return null;
   if (host === 'github.com') return 'github';

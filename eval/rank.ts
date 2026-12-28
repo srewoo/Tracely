@@ -6,18 +6,19 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { buildMap } from '../companion/src/analysis/map';
-import { isTestFile } from '../companion/src/analysis/tests';
-import { connectFolder } from '../companion/src/repo/connect';
-import { getRun } from '../companion/src/store/runs';
-import { recencyScores } from '../companion/src/scan/recency';
-import { riskRanking } from '../companion/src/scan/risk';
-import { rankForModel } from '../companion/src/scan/scan';
-import { scopeWithFocus } from '../companion/src/scan/scope';
+import { buildMap } from '../engine/src/analysis/map';
+import { isTestFile } from '../engine/src/analysis/tests';
+import { setUpNode } from '../engine/src/platform/node';
+import { connectFolder } from '../engine/src/repo/connect';
+import { getRun } from '../engine/src/store/runs';
+import { recencyScores } from '../engine/src/scan/recency';
+import { riskRanking } from '../engine/src/scan/risk';
+import { rankForModel } from '../engine/src/scan/scan';
+import { scopeWithFocus } from '../engine/src/scan/scope';
 
-// Bundled to companion/.rank.mjs, so cases.json is one directory up.
+// Bundled to engine/.rank.mjs, so cases.json is one directory up.
 const cases = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'eval', 'cases.json'), 'utf8'));
-process.env.TRACELY_HOME = mkdtempSync(join(tmpdir(), 'rank-home-'));
+setUpNode(mkdtempSync(join(tmpdir(), 'rank-home-')));
 const rows: string[] = [];
 const stats: Record<string, Array<{ n: number; before: number; after: number }>> = { 'no history': [], history: [] };
 for (const depth of [1, 200]) {

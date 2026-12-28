@@ -27,13 +27,13 @@
   <h1>Tracely Privacy Policy</h1>
   <p class="muted">Effective December 28, 2026</p>
 
-  <p>Tracely is a Chrome extension that traces a reported bug to the code behind it. It runs entirely on your computer, together with a small companion service you install locally. Tracely has no server. Its authors receive no data from it: no analytics, no telemetry, and no crash reports.</p>
+  <p>Tracely is a Chrome extension that traces a reported bug to the code behind it. It runs entirely on your computer. Tracely has no server. Its authors receive no data from it: no analytics, no telemetry, and no crash reports.</p>
 
   <h2>What Tracely stores, and where</h2>
   <ul>
     <li><strong>Settings</strong> are stored in your browser and are not synced.</li>
     <li><strong>Credentials</strong> such as AI provider API keys, Git tokens, and a Jira token are encrypted in your browser with a key that cannot be exported. They are never synced and never shown in full.</li>
-    <li><strong>Repository clones and analysis history</strong> are stored in the <code>.tracely</code> folder in your home directory.</li>
+    <li><strong>Repository clones and analysis history</strong> are stored in the extension's private storage in your browser. For a folder you choose, Tracely keeps a reference to it and reads your files where they are.</li>
     <li><strong>Fix drafts</strong> are stored there too. A draft holds the patch with the surrounding source lines as they are in your files, without redaction, and is deleted with its analysis or repository.</li>
   </ul>
 
@@ -41,15 +41,15 @@
   <p>Data goes only to the services you set up or choose, as listed here. Most of it moves when you take an action. Some moves by itself while you use Tracely: it asks each provider you configured for its list of models (sending that provider's key), checks a connected clone against its Git host (sending that host's token) and updates the clone before an analysis, and checks a token when you save it.</p>
   <ul>
     <li><strong>AI providers.</strong> Tracely sends selected source code, your symptom description, and any issue text or page errors you attach to an AI provider only when you pick that provider and confirm, once per repository. That provider's own privacy policy then applies. With a local model through Ollama, or with local-only mode on, Tracely sends no code to a model off your computer. Ollama cloud models run on Ollama's servers: models named that way are treated as remote providers and need your confirmation, and before sending code to any other model through the Ollama provider, Tracely asks Ollama whether it runs elsewhere and sends nothing if it does or if Ollama can't answer. An OpenAI-compatible endpoint on your computer is treated as local except for models with cloud names, and Tracely can't tell where such a server sends your request. Text that looks like a secret is redacted before it is sent to a model; pattern matching can miss some.</li>
-    <li><strong>Vulnerability databases.</strong> Only if you turn on the dependency check for a scan, the names, versions, and ecosystems of the packages your lockfiles pin are sent to OSV.dev, or looked up by <code>osv-scanner</code> or <code>govulncheck</code> in their databases if you have them installed. No code is sent. The check is off in local-only mode.</li>
+    <li><strong>Vulnerability databases.</strong> Only if you turn on the dependency check for a scan, the names, versions, and ecosystems of the packages your lockfiles pin are sent to OSV.dev. No code is sent. The check is off in local-only mode.</li>
     <li><strong>Git hosts.</strong> A Git token is sent only to the host it belongs to, such as GitHub or GitLab, to clone or update a repository you connected.</li>
     <li><strong>Jira.</strong> If you connect Jira, your token (and, for Jira Cloud, your account email) is sent only to the Jira site you entered. When you click <em>Create issue</em>, that site receives the project key and issue type and an issue containing: the finding's title, severity, confidence, evidence label, summary, and trigger; any runtime evidence (console errors or failed requests captured from your browser); the inferred flow with its step descriptions, file paths, and line numbers; the cited lines of code; how to verify it and any fix direction; links to those lines on your Git host, which include the repository's owner and name and the commit; and the repository name, commit, model, provider, and whether it ran locally.</li>
     <li><strong>GitHub and GitLab issues.</strong> Clicking <em>Open issue</em> opens the host's new-issue page with the finding in the page address: the same contents as a Jira issue, plus your review status and note, shortened if it is long. The host therefore receives the finding as soon as the page opens, even if you never submit the issue.</li>
   </ul>
   <p>Quoted lines are redacted as described for AI providers before they reach the panel, exports, Jira, or issue links. Exports you download are not sent anywhere by Tracely.</p>
 
-  <h2>Running tests</h2>
-  <p>Tracely runs a repository's tests only after you confirm. On macOS, and on Linux with bubblewrap installed, they run in a sandbox that limits what they can write and read and turns the network off unless you allow it. The sandbox is not a virtual machine: files outside your home folder, and some toolchain folders inside it, stay readable. On Windows, and on Linux without bubblewrap, there is no sandbox and tests run with your user's permissions, including network access.</p>
+  <h2>Your folders</h2>
+  <p>Tracely reads a folder only after you choose it and Chrome confirms your permission. It writes there only when you apply a drafted fix, which needs a second permission, and then changes only the files it listed. It never runs code from your repositories.</p>
 
   <h2>Web pages Tracely reads</h2>
   <p>Each of these is off by default and asks for its own site permission when you turn it on.</p>
@@ -68,7 +68,7 @@
   </ul>
 
   <h2>Deleting your data</h2>
-  <p>You can delete saved credentials and repository clones at any time in Tracely's settings. Delete the <code>.tracely</code> folder in your home directory to remove analysis history. Uninstalling the extension removes its browser storage.</p>
+  <p>You can delete saved credentials and repository clones at any time in Tracely's settings. Deleting a repository there also deletes its analysis history. Uninstalling the extension removes everything it stored; your own folders are left as they are. Versions before 0.6 used a separate program that kept its data in a <code>.tracely</code> folder in your home directory; you can delete that folder.</p>
 
   <h2>Changes</h2>
   <p>If this policy changes, the new version will be published at this address with a new effective date.</p>

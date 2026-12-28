@@ -4,24 +4,22 @@
   "type": "module",
   "workspaces": [
     "shared",
-    "companion",
+    "engine",
     "extension"
   ],
   "scripts": {
-    "build": "npm run build -w @tracely/companion && npm run build -w @tracely/extension",
+    "build": "npm run build -w @tracely/extension",
     "test": "npm run test --workspaces --if-present",
-    "typecheck": "tsc -p shared && tsc -p companion && tsc -p extension",
-    "install-host": "node companion/dist/install-host.js",
-    "setup": "sh scripts/install.sh",
+    "typecheck": "tsc -p shared && tsc -p engine && tsc -p extension",
     "package:extension": "sh scripts/package-extension.sh",
-    "package:macos": "sh scripts/build-macos-pkg.sh",
     "eval:real": "node eval/run.mjs",
+    "eval:compare": "node eval/compare.mjs",
     "eval:static": "node eval/static.mjs",
-    "eval:ranges": "esbuild eval/function-ranges.ts --bundle --platform=node --format=esm --external:@vscode/tree-sitter-wasm --outfile=companion/.ranges.mjs --log-level=warning && node companion/.ranges.mjs; rm -f companion/.ranges.mjs",
+    "eval:ranges": "esbuild eval/function-ranges.ts --bundle --platform=node --format=esm --external:@vscode/tree-sitter-wasm --outfile=engine/.ranges.mjs --log-level=warning && node engine/.ranges.mjs; rm -f engine/.ranges.mjs",
     "lint": "eslint .",
     "check": "npm run typecheck && npm run lint && npm test",
-    "eval:rank": "esbuild eval/rank.ts --bundle --platform=node --format=esm --external:@vscode/tree-sitter-wasm --outfile=companion/.rank.mjs --log-level=warning && node companion/.rank.mjs; rm -f companion/.rank.mjs",
-    "eval:judged": "esbuild eval/judged.ts --bundle --platform=node --format=esm --external:@vscode/tree-sitter-wasm --outfile=companion/.judged.mjs --log-level=warning && node companion/.judged.mjs"
+    "eval:rank": "esbuild eval/rank.ts --bundle --platform=node --format=esm --external:@vscode/tree-sitter-wasm --outfile=engine/.rank.mjs --log-level=warning && node engine/.rank.mjs; rm -f engine/.rank.mjs",
+    "eval:judged": "esbuild eval/judged.ts --bundle --platform=node --format=esm --external:@vscode/tree-sitter-wasm --outfile=engine/.judged.mjs --log-level=warning && node engine/.judged.mjs"
   },
   "devDependencies": {
     "@eslint/js": "~10.0.1",

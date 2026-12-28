@@ -1,12 +1,11 @@
-import { z } from 'zod';
-import { ErrorCodeSchema, RECOVERY, RunFinishedSchema, RunProgressSchema, type Envelope } from '@tracely/shared';
+import { ENGINE_STOPPED_EVENT } from '../../lib/engine-messages';
+import { RunFinishedSchema, RunProgressSchema, type Envelope } from '@tracely/shared';
 import { onEvent } from '../api';
-import { activeRepo, health, runs } from '../state';
+import { activeRepo, runs } from '../state';
 import { reportError } from './errors';
+import { checkHealth } from './health';
 import { refreshStatus } from './repos';
 import { patchRun, reloadRun } from './runs';
-
-const DisconnectSchema = z.object({ code: ErrorCodeSchema });
 
 async function finishRun(runId: string): Promise<void> {
   const run = await reloadRun(runId);
@@ -26,11 +25,9 @@ export function handleEvent(env: Envelope): void {
       if (p.success && runs.value.some((r) => r.runId === p.data.runId)) void finishRun(p.data.runId).catch(reportError);
       return;
     }
-    case 'host.disconnected': {
-      const p = DisconnectSchema.safeParse(env.payload);
-      if (p.success) health.value = { state: 'error', code: p.data.code, message: RECOVERY[p.data.code].message };
+    case ENGINE_STOPPED_EVENT:
+      void checkHealth();
       return;
-    }
     default:
       return;
   }

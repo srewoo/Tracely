@@ -3,7 +3,7 @@ import type { RepoRecord, RepoStatus } from '@tracely/shared';
 import { reportError } from '../actions/errors';
 import { refreshClone } from '../actions/repos';
 import { formatBytes, sha7, timeAgo } from '../format';
-import { HistoryRow, WorkingCopyLink } from './RepoExtras';
+import { DiskPath, HistoryRow, WorkingCopyLink } from './RepoExtras';
 
 function commitText(repo: RepoRecord, status: RepoStatus | null): string {
   if (!status) return 'checking…';
@@ -39,13 +39,14 @@ export function RepoCard({ repo, status }: { readonly repo: RepoRecord; readonly
         <span class="chip">{isClone ? 'Managed clone' : 'Local folder'}</span>
       </div>
       <p class="small muted mono" style={{ margin: '6px 0 0' }}>{facts.join(' · ')}</p>
-      <p class="small muted mono truncate" style={{ margin: '2px 0 0' }} title={repo.url ?? repo.path}>{repo.url ?? repo.path}</p>
+      {repo.url && <p class="small muted mono truncate" style={{ margin: '2px 0 0' }} title={repo.url}>{repo.url}</p>}
       {status?.fresh === false && <p class="notice" style={{ marginTop: '8px' }}>The remote branch has moved. The next analysis refreshes automatically.</p>}
       <details class="manage">
         <summary class="small muted">Manage</summary>
         <div class="stack" style={{ gap: '6px', marginTop: '6px' }}>
           <HistoryRow status={status} />
           <WorkingCopyLink repo={repo} />
+          <DiskPath key={repo.repoId} repo={repo} />
           {isClone && status?.cloned && (
             <div class="row">
               <button class="btn btn-sm" disabled={busy} onClick={() => void refresh()}>{busy ? 'Refreshing…' : 'Refresh clone'}</button>

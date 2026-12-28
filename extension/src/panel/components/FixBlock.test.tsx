@@ -26,6 +26,7 @@ async function drafted(repo?: RepoRecord) {
   show(repo);
   fireEvent.click(screen.getByRole('button', { name: 'Draft a fix' }));
   await waitFor(() => expect(screen.getByText('Checks expiry.')).toBeTruthy());
+  expect(screen.getByText(/not tested/)).toBeTruthy();
 }
 const button = (name: string) => screen.queryByRole('button', { name });
 
@@ -49,13 +50,13 @@ describe('FixBlock', () => {
     expect(button('Copy patch')).toBeTruthy();
     expect(button('Save as .patch')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Apply to working copy…' }));
-    expect(screen.getByText('/work/shop')).toBeTruthy();
+    expect(screen.getByText('shop')).toBeTruthy();
     expect(screen.getByText('src/cart.ts')).toBeTruthy();
     expect(applyFix).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Apply patch' }));
     await waitFor(() => expect(screen.getByText(/Fix applied to/)).toBeTruthy());
     expect(applyFix).toHaveBeenCalledWith('r1', 'f1', DRAFT.id);
-    expect(button('Run tests')).toBeTruthy();
+    expect(screen.getByText(/run your tests there/)).toBeTruthy();
   });
 
   it('says what failed when applying is refused', async () => {
@@ -73,7 +74,7 @@ describe('FixBlock', () => {
     cleanup();
     await drafted({ ...clone, localPath: '/work/mine' });
     fireEvent.click(screen.getByRole('button', { name: 'Apply to working copy…' }));
-    expect(screen.getByText('/work/mine')).toBeTruthy();
+    expect(screen.getByText('mine')).toBeTruthy();
   });
 
   it('shows a failed draft, and an earlier applied fix', async () => {
